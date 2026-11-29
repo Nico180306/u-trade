@@ -6,6 +6,7 @@ import { LoginPage } from '../features/auth/pages/LoginPage'
 import { ProfilePage } from '../features/auth/pages/ProfilePage'
 import { RegisterPage } from '../features/auth/pages/RegisterPage'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
+import { QrSpikePage } from '../features/qr-spike/pages/QrSpikePage'
 import { BecomeSellerPage } from '../features/seller-onboarding/pages/BecomeSellerPage'
 import { PublicSellerProfilePage } from '../features/seller-onboarding/pages/PublicSellerProfilePage'
 import { SellerProfilePage } from '../features/seller-onboarding/pages/SellerProfilePage'
@@ -24,6 +25,7 @@ const router = createBrowserRouter([
       { path: '/profile', element: <ProfilePage /> },
       { path: '/sellers/:id', element: <PublicSellerProfilePage /> },
       { path: '/bootstrap-check', element: <BootstrapCheckPage /> },
+      { path: '/spike-qr', element: <QrSpikePage /> },
       {
         element: <RequireAuth />,
         children: [{ path: '/become-seller', element: <BecomeSellerPage /> }],

@@ -1,0 +1,359 @@
+import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
+import { apiRequest } from '../../api/client'
+import { getErrorMessage } from '../utils/errorMessages'
+import { Alert } from './Alert'
+import { Badge } from './Badge'
+import { Button } from './Button'
+
+export type CloudinaryUploadPurpose = 'sale_item' | 'seller_logo'
+
+export interface CloudinaryUploadResult {
+  imageUrl: string
+  imagePublicId: string
+}
+
+// TODO: migrar a schema.d.ts tras merge de feature/sales-management-be
+export interface CloudinaryUploadSignatureResponse {
+  cloud_name: string
+  api_key: string
+  timestamp: number
+  signature: string
+  folder: string
+  max_file_size: number
+  allowed_formats: string[]
+}
+
+interface CloudinaryUploadApiResponse {
+  secure_url?: unknown
+  public_id?: unknown
+  error?: {
+    message?: unknown
+  }
+}
+
+export interface CloudinaryImageUploaderProps {
+  purpose: CloudinaryUploadPurpose
+  currentImageUrl?: string | null
+  onUploaded: (result: CloudinaryUploadResult) => void
+  disabled?: boolean
+  label?: string
+  hint?: string
+  id?: string
+  className?: string
+}
+
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const MIME_TO_CLOUDINARY_FORMAT: Record<string, string[]> = {
+  'image/jpeg': ['jpg', 'jpeg'],
+  'image/png': ['png'],
+  'image/webp': ['webp'],
+}
+const MAX_FILE_SIZE_BYTES = 3 * 1024 * 1024 // 3 MB
+
+function formatFileSizeMb(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function mapCloudinaryErrorMessage(status: number, rawMessage?: string): string {
+  const normalized = (rawMessage ?? '').toLowerCase()
+  if (normalized.includes('file size too large') || status === 413) {
+    return 'La imagen excede el tamaño máximo permitido de 3 MB.'
+  }
+  if (normalized.includes('invalid image file') || normalized.includes('format')) {
+    return 'El archivo no es una imagen válida. Usa formato JPG, PNG o WebP.'
+  }
+  if (normalized.includes('invalid signature') || status === 401) {
+    return 'La autorización de subida expiró o no es válida. Intenta seleccionar la imagen nuevamente.'
+  }
+  if (status >= 500) {
+    return 'El servicio de imágenes (Cloudinary) no respondió correctamente. Inténtalo de nuevo en unos segundos.'
+  }
+  return 'No se pudo subir la imagen a Cloudinary. Verifica el archivo e inténtalo de nuevo.'
+}
+
+export function CloudinaryImageUploader({
+  purpose,
+  currentImageUrl = null,
+  onUploaded,
+  disabled = false,
+  label,
+  hint = 'Formatos permitidos: JPG, PNG o WebP. Tamaño máximo: 3 MB.',
+  id,
+  className = '',
+}: CloudinaryImageUploaderProps) {
+  const generatedId = useId()
+  const inputId = id ?? generatedId
+  const messageId = `${inputId}-message`
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const localPreviewUrlRef = useRef<string | null>(null)
+
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null)
+  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null)
+  const [isUploading, setIsUploading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (localPreviewUrlRef.current) {
+        URL.revokeObjectURL(localPreviewUrlRef.current)
+        localPreviewUrlRef.current = null
+      }
+    }
+  }, [])
+
+  function replaceLocalPreview(nextUrl: string | null) {
+    if (localPreviewUrlRef.current) {
+      URL.revokeObjectURL(localPreviewUrlRef.current)
+    }
+    localPreviewUrlRef.current = nextUrl
+    setLocalPreviewUrl(nextUrl)
+  }
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    // Limpiar el input para permitir volver a seleccionar el mismo archivo tras un reintento.
+    event.target.value = ''
+
+    if (!file || disabled || isUploading) {
+      return
+    }
+
+    setErrorMessage(null)
+    setStatusMessage(null)
+
+    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+      setErrorMessage('Formato no permitido. Selecciona una imagen JPG, PNG o WebP.')
+      return
+    }
+
+    if (file.size <= 0) {
+      setErrorMessage('El archivo seleccionado está vacío.')
+      return
+    }
+
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      setErrorMessage(
+        `La imagen pesa ${formatFileSizeMb(file.size)} y supera el límite de 3 MB.`,
+      )
+      return
+    }
+
+    const previewUrl = URL.createObjectURL(file)
+    replaceLocalPreview(previewUrl)
+    setIsUploading(true)
+
+    try {
+      // 1. Solicitar parámetros firmados al backend (cookie de sesión + X-CSRFToken vía apiRequest).
+      let signatureData: CloudinaryUploadSignatureResponse
+      try {
+        signatureData = await apiRequest<CloudinaryUploadSignatureResponse>(
+          '/media/upload-signature/',
+          {
+            method: 'POST',
+            body: { purpose },
+          },
+        )
+      } catch (error) {
+        replaceLocalPreview(null)
+        setErrorMessage(
+          getErrorMessage(
+            error,
+            'No se pudo obtener la autorización para subir la imagen. Inténtalo de nuevo.',
+          ),
+        )
+        return
+      }
+
+      if (
+        !signatureData.cloud_name ||
+        !signatureData.api_key ||
+        !signatureData.signature ||
+        !signatureData.folder ||
+        !Number.isFinite(signatureData.timestamp)
+      ) {
+        replaceLocalPreview(null)
+        setErrorMessage(
+          'La respuesta de firma de imagen está incompleta. Inténtalo de nuevo más tarde.',
+        )
+        return
+      }
+
+      if (
+        typeof signatureData.max_file_size === 'number' &&
+        signatureData.max_file_size > 0 &&
+        file.size > signatureData.max_file_size
+      ) {
+        replaceLocalPreview(null)
+        setErrorMessage(
+          `La imagen supera el límite autorizado (${formatFileSizeMb(signatureData.max_file_size)}).`,
+        )
+        return
+      }
+
+      if (Array.isArray(signatureData.allowed_formats) && signatureData.allowed_formats.length > 0) {
+        const normalizedAllowed = signatureData.allowed_formats.map((fmt) => fmt.toLowerCase())
+        const fileFormats = MIME_TO_CLOUDINARY_FORMAT[file.type] ?? []
+        const isAllowedByServer = fileFormats.some((fmt) => normalizedAllowed.includes(fmt))
+        if (!isAllowedByServer) {
+          replaceLocalPreview(null)
+          setErrorMessage('El formato de imagen no está habilitado por el servidor.')
+          return
+        }
+      }
+
+      // 2. Subida directa firmada a Cloudinary SIN credentials ni X-CSRFToken,
+      // enviando estrictamente los campos firmados (file, api_key, timestamp, signature, folder).
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('api_key', signatureData.api_key)
+      formData.append('timestamp', String(signatureData.timestamp))
+      formData.append('signature', signatureData.signature)
+      formData.append('folder', signatureData.folder)
+
+      let uploadResponse: Response
+      try {
+        uploadResponse = await fetch(
+          `https://api.cloudinary.com/v1_1/${encodeURIComponent(signatureData.cloud_name)}/image/upload`,
+          {
+            method: 'POST',
+            credentials: 'omit',
+            body: formData,
+          },
+        )
+      } catch {
+        replaceLocalPreview(null)
+        setErrorMessage(
+          'No se pudo conectar con Cloudinary para subir la imagen. Revisa tu conexión e inténtalo de nuevo.',
+        )
+        return
+      }
+
+      let payload: CloudinaryUploadApiResponse | null = null
+      try {
+        payload = (await uploadResponse.json()) as CloudinaryUploadApiResponse
+      } catch {
+        payload = null
+      }
+
+      if (!uploadResponse.ok) {
+        replaceLocalPreview(null)
+        const rawCloudinaryError =
+          typeof payload?.error?.message === 'string' ? payload.error.message : undefined
+        setErrorMessage(mapCloudinaryErrorMessage(uploadResponse.status, rawCloudinaryError))
+        return
+      }
+
+      const secureUrl = typeof payload?.secure_url === 'string' ? payload.secure_url : ''
+      const publicId = typeof payload?.public_id === 'string' ? payload.public_id : ''
+
+      if (!secureUrl || !publicId) {
+        replaceLocalPreview(null)
+        setErrorMessage(
+          'Cloudinary respondió sin la URL o identificador de la imagen. Inténtalo nuevamente.',
+        )
+        return
+      }
+
+      setUploadedUrl(secureUrl)
+      setStatusMessage('Imagen subida correctamente.')
+      onUploaded({ imageUrl: secureUrl, imagePublicId: publicId })
+    } finally {
+      setIsUploading(false)
+    }
+  }
+
+  const effectiveLabel =
+    label ?? (purpose === 'seller_logo' ? 'Logo del emprendimiento' : 'Foto del producto')
+  const previewSrc = localPreviewUrl ?? uploadedUrl ?? currentImageUrl ?? null
+  const isLogo = purpose === 'seller_logo'
+
+  return (
+    <div className={['flex flex-col gap-2', className].filter(Boolean).join(' ')}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label htmlFor={inputId} className="text-sm font-medium text-ink-900">
+          {effectiveLabel}
+        </label>
+        {isUploading && <Badge variant="info">Subiendo imagen…</Badge>}
+        {!isUploading && statusMessage && <Badge variant="success">Lista</Badge>}
+      </div>
+
+      <div className="rounded-2xl border border-line bg-canvas p-3.5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div
+            className={[
+              'relative flex shrink-0 items-center justify-center overflow-hidden border border-line bg-surface text-xs font-medium text-ink-500',
+              isLogo ? 'h-20 w-20 rounded-2xl' : 'h-28 w-full rounded-xl sm:w-28',
+            ].join(' ')}
+          >
+            {previewSrc ? (
+              <img
+                src={previewSrc}
+                alt={effectiveLabel}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span className="px-2 text-center">Sin imagen</span>
+            )}
+
+            {isUploading && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-center bg-ink-900/50"
+              >
+                <span className="h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              </div>
+            )}
+          </div>
+
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <input
+              ref={fileInputRef}
+              id={inputId}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={disabled || isUploading}
+              aria-describedby={messageId}
+              aria-invalid={errorMessage ? true : undefined}
+              onChange={(event) => void handleFileChange(event)}
+              className="sr-only"
+            />
+
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              fullWidth
+              loading={isUploading}
+              disabled={disabled}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {isUploading
+                ? 'Subiendo imagen…'
+                : previewSrc
+                  ? 'Cambiar imagen'
+                  : 'Seleccionar imagen'}
+            </Button>
+
+            <p id={messageId} className="text-xs text-ink-500">
+              {hint}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {errorMessage && (
+        <Alert variant="error" className="text-xs">
+          {errorMessage}
+        </Alert>
+      )}
+
+      {!errorMessage && statusMessage && (
+        <p role="status" className="text-xs font-medium text-feedback-success">
+          ✓ {statusMessage}
+        </p>
+      )}
+    </div>
+  )
+}

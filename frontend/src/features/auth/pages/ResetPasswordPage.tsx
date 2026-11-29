@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Input } from '../../../shared/components'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
+import { PasswordRequirements } from '../components/PasswordRequirements'
 import { usePasswordResetConfirm } from '../hooks'
+import { validatePasswordClient } from '../utils/passwordValidation'
 
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams()
@@ -11,20 +13,27 @@ export function ResetPasswordPage() {
 
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [submittedAttempt, setSubmittedAttempt] = useState(false)
   const [clientError, setClientError] = useState<string | null>(null)
   const [completed, setCompleted] = useState(false)
 
   const confirmMutation = usePasswordResetConfirm()
   const fieldErrors = getFieldErrors(confirmMutation.error)
+  const passwordValidation = validatePasswordClient(newPassword, { confirmPassword })
 
   const hasValidParams = uid.length > 0 && token.length > 0
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setSubmittedAttempt(true)
     setClientError(null)
 
-    if (newPassword !== confirmPassword) {
-      setClientError('Las contraseñas no coinciden.')
+    if (!passwordValidation.isValid) {
+      setClientError(
+        passwordValidation.passwordError ??
+          passwordValidation.confirmError ??
+          'Revisa los requisitos de tu nueva contraseña.',
+      )
       return
     }
 
@@ -88,8 +97,15 @@ export function ResetPasswordPage() {
             autoComplete="new-password"
             placeholder="Mínimo 8 caracteres"
             value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            error={fieldErrors.new_password ?? fieldErrors.password}
+            onChange={(event) => {
+              setNewPassword(event.target.value)
+              if (clientError) setClientError(null)
+            }}
+            error={
+              (submittedAttempt ? passwordValidation.passwordError : null) ??
+              fieldErrors.new_password ??
+              fieldErrors.password
+            }
             required
           />
 
@@ -100,8 +116,18 @@ export function ResetPasswordPage() {
             autoComplete="new-password"
             placeholder="Repite tu nueva contraseña"
             value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
+            onChange={(event) => {
+              setConfirmPassword(event.target.value)
+              if (clientError) setClientError(null)
+            }}
+            error={submittedAttempt ? (passwordValidation.confirmError ?? undefined) : undefined}
             required
+          />
+
+          <PasswordRequirements
+            rules={passwordValidation.rules}
+            hasValue={newPassword.length > 0 || confirmPassword.length > 0}
+            showErrors={submittedAttempt}
           />
 
           <Button type="submit" fullWidth size="lg" loading={confirmMutation.isPending}>
