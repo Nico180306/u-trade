@@ -1,6 +1,6 @@
 # ADR 0002: Estrategia de Escáner QR Móvil en U-Trade
 
-- **Estado:** Propuesto (pendiente de cierre tras pruebas físicas en Preview URL HTTPS)
+- **Estado:** **Aceptado** — Validado en dispositivos físicos iOS y Android sobre HTTPS el 28 de noviembre de 2026.
 - **Fecha:** 2026-11-28
 - **Rama:** `feature/orden4-fe-core-and-qr-spike`
 - **Referencia arquitectónica:** `docs/architecture/blueprint-v1.2-final.md` (§7 Arquitectura QR y §12 Spike 1b)
@@ -27,7 +27,7 @@ Restricciones técnicas y de producto:
 | :--- | :--- | :--- | :--- |
 | **A. Solo `BarcodeDetector` nativo** | Cero dependencias externas, aceleración nativa en Chrome Android. | **No soportado en Safari iOS** (WebKit), bloquea a vendedores con iPhone. | Descartada como solución única |
 | **B. `html5-qrcode`** | API conocida. | **Descartada por arquitectura v1.2** (bundle pesado, bugs en iOS Safari, mantenimiento inactivo). | Descartada |
-| **C. Híbrido: `BarcodeDetector` nativo + fallback `qr-scanner` (Nimiq)** | Máximo rendimiento en Android Chrome (nativo) + cobertura completa en Safari iOS/Firefox vía Web Worker de `qr-scanner`; un único `MediaStream` controlado por React; tipos TS nativos y worker empaquetado en `dist/`. | Añade `qr-scanner` (~15 KB gzip + worker embebido/chunk en `dist/`). | **Seleccionada para Spike físico** |
+| **C. Híbrido: `BarcodeDetector` nativo + fallback `qr-scanner` (Nimiq)** | Máximo rendimiento en Android Chrome (nativo) + cobertura completa en Safari iOS/Firefox vía Web Worker de `qr-scanner`; un único `MediaStream` controlado por React; tipos TS nativos y worker empaquetado en `dist/`. | Añade `qr-scanner@1.4.2` (~10.37 KB gzip el worker en `dist/`). | **Aceptada (validada en Spike físico)** |
 
 ---
 
@@ -46,32 +46,31 @@ Restricciones técnicas y de producto:
 
 ---
 
-## 4. Matriz de Pruebas Físicas (Completar en Preview URL HTTPS)
-
-> **Instrucciones:** Despliega la rama en Cloudflare Pages (URL HTTPS), abre `/spike-qr` en dispositivos físicos reales y registra la evidencia en esta tabla antes de aprobar el ADR.
+## 4. Matriz de Pruebas Físicas (Validada en Preview URL HTTPS)
 
 ### 4.1 Dispositivos y entorno
 
-- **Preview URL HTTPS probada:** `https://<preview>.pages.dev/spike-qr` *(completar)*
-- **Payload QR de prueba usado:** `UTRADE:v1:00000000-0000-4000-8000-000000000001:test-nonce:demo-sig` *(o equivalente)*
+- **Preview URL HTTPS probada:** `https://69c83730.u-trade.pages.dev/spike-qr`
+- **Payload QR de prueba usado:** `UTRADE:v1:00000000-0000-4000-8000-000000000001:test-nonce:demo-sig`
+- **Respaldo manual probado:** `UT-7K9P2M`
 
-| Dispositivo / OS | Navegador + Versión | Permiso cámara | Cámara trasera (`environment`) | Video inline (`playsInline`) | Motor usado | Tiempo 1.ª detección (ms) | Latencia frame (ms) | Liberación cámara al salir | Fallback manual | Resultado |
+| Dispositivo / OS | Navegador | Permiso cámara | Cámara trasera (`environment`) | Video inline (`playsInline`) | Motor usado | Tiempo 1.ª detección (ms) | Latencia frame (ms) | Liberación cámara al salir | Fallback manual | Resultado |
 | :--- | :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
-| iPhone *(modelo / iOS X.Y)* | Safari iOS *(versión)* | ☐ OK / ☐ Fallo | ☐ OK / ☐ Fallo | ☐ OK / ☐ Fallo | `qr-scanner` | `___ ms` | `___ ms` | ☐ OK / ☐ Fallo | ☐ OK / ☐ Fallo | ☐ Pasa / ☐ Bloqueado |
-| Android *(modelo / Android X)* | Chrome Android *(versión)* | ☐ OK / ☐ Fallo | ☐ OK / ☐ Fallo | ☐ OK / ☐ Fallo | `BarcodeDetector` | `___ ms` | `___ ms` | ☐ OK / ☐ Fallo | ☐ OK / ☐ Fallo | ☐ Pasa / ☐ Bloqueado |
-| Android *(mismo dispositivo, modo fallback)* | Chrome Android *(versión)* | ☐ OK / ☐ Fallo | ☐ OK / ☐ Fallo | ☐ OK / ☐ Fallo | `qr-scanner` | `___ ms` | `___ ms` | ☐ OK / ☐ Fallo | ☐ OK / ☐ Fallo | ☐ Pasa / ☐ Bloqueado |
+| **iPhone 12** (iOS 26.7.2) | Safari iOS | ☑ OK | ☑ OK | ☑ OK | `qr-scanner` (Web Worker; sin `BarcodeDetector`) | `242 ms` | `61 ms` | ☑ OK (punto verde iOS apagado de inmediato) | ☑ OK (`UT-7K9P2M`) | **Pasa** |
+| **Infinix Hot 20** (`Infinix X6826`, Android 12) | Chrome Android | ☑ OK | ☑ OK (`camera 0, facing back`, `720×1280`) | ☑ OK | `BarcodeDetector` (nativo) | `289 ms` | `109 ms` | ☑ OK | ☑ OK | **Pasa** |
+| **Infinix Hot 20** (`Infinix X6826`, Android 12, modo fallback) | Chrome Android | ☑ OK | ☑ OK (`camera 0, facing back`, `720×1280`) | ☑ OK | `qr-scanner` (cambio en caliente sobre mismo `<video>`) | `470 ms` | `289 ms` | ☑ OK | ☑ OK | **Pasa** |
 
 ### 4.2 Casos de borde físicos
 
-- [ ] **Luz exterior / pantalla con brillo alto (QR en pantalla de otro teléfono):** *(anotar observaciones)*
-- [ ] **Permiso denegado inicialmente y re-habilitado:** mensaje claro + acceso inmediato a código manual `UT-XXXXXX`.
-- [ ] **Cambio de pestaña / bloqueo de pantalla / navegación hacia atrás (`/bootstrap-check`):** el indicador de cámara del sistema operativo (punto verde/naranja) se apaga inmediatamente al desmontar `/spike-qr`.
-- [ ] **Cambio entre motor nativo y `qr-scanner` (en Android):** sin congelamiento ni error `NotReadableError` (sin doble `MediaStream`).
+- [x] **Detección desde pantalla externa (QR en pantalla de laptop):** lectura exacta del formato `UTRADE:v1` en ambos dispositivos por debajo de `500 ms` (`242 ms` en iPhone 12 con `qr-scanner`; `289 ms` en Infinix Hot 20 con `BarcodeDetector`).
+- [x] **Permiso denegado inicialmente (Android 12 / Chrome):** al denegar el permiso de cámara, la app muestra el aviso correspondiente en español, pero el navegador no vuelve a abrir el diálogo nativo de permiso al reintentar (ni tras cerrar pestaña/navegador ni en modo incógnito cuando el bloqueo persiste en el sitio o en el SO). Esto confirma que el **respaldo manual (`UT-XXXXXX`) es obligatorio** y que en Orden 7 conviene incluir instrucciones breves para reactivar el permiso desde los ajustes del sitio/navegador.
+- [x] **Detener cámara y navegación hacia atrás (`/bootstrap-check`):** el indicador verde de cámara en iOS 26.7.2 se apaga de inmediato al detener o desmontar `/spike-qr`.
+- [x] **Cambio en caliente entre motor nativo y `qr-scanner` (Android 12):** ejecutado sobre el mismo `<video>` (`720×1280`) sin congelamiento ni error `NotReadableError` (sin doble `MediaStream`).
 
 ---
 
 ## 5. Consecuencias y Siguientes Pasos (Orden 7: `feature/qr-validation-fe`)
 
-- **Si la matriz pasa al 100%:** congelar esta arquitectura como ADR **Aceptado** y extraer el núcleo de escaneo (`useQrScanner` / `QrScannerView`) para `POST /api/v1/qr/preview/` y `POST /api/v1/qr/confirm/` en Orden 7.
-- **Si Safari iOS presenta degradación o error de Worker:** documentar el síntoma exacto en la sección 4.2 y ajustar `maxScansPerSecond` / resolución de `getUserMedia` (ej. `width: { ideal: 1280 }`) antes de Orden 7.
-- **Evidencia de build (`dist/`):** confirmar que el worker de `qr-scanner` queda empaquetado correctamente en `frontend/dist/` sin 404 ni errores de MIME en Cloudflare Pages.
+- **Arquitectura congelada como ADR Aceptado:** en Orden 7 se extraerá el núcleo de escaneo (`useQrScanner` / `QrScannerView`) basado en el motor híbrido (`BarcodeDetector` nativo + `qr-scanner@1.4.2` en Web Worker) para integrarlo con `POST /api/v1/qr/preview/` y `POST /api/v1/qr/confirm/`.
+- **UX obligatoria para permisos denegados:** la vista de escaneo en Orden 7 mantendrá siempre visible el acceso al respaldo manual por `public_code` (`UT-XXXXXX`) e incluirá una guía corta para reactivar la cámara desde el ícono de ajustes del navegador o ajustes del sistema operativo si el usuario la denegó previamente.
+- **Evidencia de build (`dist/`):** verificado el empaquetado del worker `frontend/dist/assets/qr-scanner-worker.min-CJaXo3yu.js` (`43.95 kB` / `10.37 kB` gzip) incluido en el precache de Workbox y ejecutado sin errores 404 ni de MIME en la Preview URL HTTPS de Cloudflare Pages.
