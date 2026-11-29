@@ -183,6 +183,13 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "ErrorCodeEnum": "apps.core.exceptions.ErrorCode",
+        # Se fijan los nombres existentes para que agregar `sales` no renombre los enums que ya
+        # consume el frontend (PurposeEnum, StatusEnum).
+        "PurposeEnum": "apps.accounts.models.OTPPurpose",
+        "StatusEnum": "apps.sellers.models.SellerApplicationStatus",
+        "SaleStatusEnum": "apps.sales.models.SaleStatus",
+        "PaymentMethodEnum": "apps.sales.models.PaymentMethod",
+        "UploadPurposeEnum": "apps.sales.media.UploadPurpose",
     },
 }
 

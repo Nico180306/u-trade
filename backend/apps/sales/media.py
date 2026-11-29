@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlparse
 
 import cloudinary
 from cloudinary.utils import api_sign_request
+from django.db import models
 from rest_framework import status
 
 from apps.core.exceptions import DomainError
@@ -18,7 +19,17 @@ from apps.core.exceptions import DomainError
 CLOUDINARY_HOST = "res.cloudinary.com"
 UPLOAD_HOST = "api.cloudinary.com"
 ROOT_FOLDER = "utrade"
-PURPOSE_FOLDERS = {"sales": f"{ROOT_FOLDER}/sales", "logos": f"{ROOT_FOLDER}/logos"}
+
+
+class UploadPurpose(models.TextChoices):
+    SALES = "sales", "Imagen de producto de una venta"
+    LOGOS = "logos", "Logo del emprendimiento"
+
+
+PURPOSE_FOLDERS = {
+    UploadPurpose.SALES.value: f"{ROOT_FOLDER}/sales",
+    UploadPurpose.LOGOS.value: f"{ROOT_FOLDER}/logos",
+}
 ALLOWED_FORMATS = "jpg,png,webp"
 MAX_FILE_SIZE_BYTES = 3 * 1024 * 1024  # 3 MB
 SIGNATURE_VALIDITY_SECONDS = 10 * 60

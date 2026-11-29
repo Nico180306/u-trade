@@ -11,9 +11,16 @@ from apps.accounts.models import User
 from apps.core.email import EmailService
 from apps.core.exceptions import DomainError
 from apps.core.services import record_audit
+from apps.sales.media import validate_cloudinary_asset
 from apps.sellers.models import SellerApplication, SellerApplicationStatus, SellerProfile
 
-PROFILE_EDITABLE_FIELDS = ("venture_name", "description", "contact_phone")
+PROFILE_EDITABLE_FIELDS = (
+    "venture_name",
+    "description",
+    "contact_phone",
+    "logo_url",
+    "logo_public_id",
+)
 
 
 def _pending_error() -> DomainError:
@@ -222,8 +229,11 @@ def reject_seller_application(
 
 @transaction.atomic
 def update_seller_profile(user: User, **changes) -> SellerProfile:
-    """Edita solo venture_name, description y contact_phone. logo_url/logo_public_id se
-    escribirán con validación contra Cloudinary en feature/sales-management-be."""
+    """Edita venture_name, description, contact_phone y, opcionalmente, el logo.
+
+    logo_url y logo_public_id se validan siempre contra Cloudinary (nuestro cloud, carpeta
+    utrade/): ambos juntos o ninguno. Enviar ambos vacíos quita el logo.
+    """
     profile = SellerProfile.objects.select_for_update().filter(user=user, is_active=True).first()
     if profile is None:
         raise DomainError(
@@ -231,6 +241,17 @@ def update_seller_profile(user: User, **changes) -> SellerProfile:
             "Necesitas un perfil de vendedor activo.",
             status_code=status.HTTP_403_FORBIDDEN,
         )
+
+    if "logo_url" in changes or "logo_public_id" in changes:
+        logo_url = changes.get("logo_url", profile.logo_url) or ""
+        logo_public_id = changes.get("logo_public_id", profile.logo_public_id) or ""
+        validate_cloudinary_asset(logo_url, logo_public_id)
+        # Ambos vacíos = sin logo; en la base se guarda NULL (así lo definió SellerProfile).
+        changes = {
+            **changes,
+            "logo_url": logo_url or None,
+            "logo_public_id": logo_public_id or None,
+        }
 
     update_fields = [field for field in PROFILE_EDITABLE_FIELDS if field in changes]
     for field in update_fields:

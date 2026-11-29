@@ -105,3 +105,24 @@ def admin_user(db) -> User:
     return User.objects.create_user(
         email="admin@example.com", password=USER_PASSWORD, is_staff=True
     )
+
+
+def _client_for(email: str):
+    from apps.core.testing import bootstrap_csrf, login, make_client
+
+    client = bootstrap_csrf(make_client())
+    response = login(client, email=email)
+    assert response.status_code == 200, response.content
+    return client
+
+
+@pytest.fixture
+def seller_client(seller_profile):
+    """Cliente HTTP autenticado como el vendedor de `seller_profile` (ana@example.com)."""
+    return _client_for("ana@example.com")
+
+
+@pytest.fixture
+def other_seller_client(other_seller_profile):
+    """Cliente HTTP autenticado como otro vendedor (luis@example.com)."""
+    return _client_for("luis@example.com")

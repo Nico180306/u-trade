@@ -227,6 +227,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '429':
           content:
             application/json:
@@ -418,6 +424,590 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthUnavailableResponse'
+          description: ''
+  /api/v1/media/upload-signature/:
+    post:
+      operationId: media_upload_signature
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Firma una subida directa de imagen a Cloudinary (jpg, png, webp; hasta
+        3 MB).
+      tags:
+      - media
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadSignatureRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadSignature'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/:
+    get:
+      operationId: seller_sales_list
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Ventas del vendedor, de la más reciente a la más antigua.
+      parameters:
+      - in: query
+        name: status
+        schema:
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - CANCELLED
+          type: string
+          minLength: 1
+        description: |-
+          * `DRAFT` - Borrador
+          * `PUBLISHED` - Publicada
+          * `CANCELLED` - Cancelada
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sale'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    post:
+      operationId: seller_sales_create
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Crea una venta en borrador.
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaleCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/:
+    get:
+      operationId: seller_sales_retrieve
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    patch:
+      operationId: seller_sales_update
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Edita una venta (no si está cancelada o ya terminó).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSaleUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/cancel/:
+    post:
+      operationId: seller_sales_cancel
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Cancela un borrador o una venta publicada que no ha terminado.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/duplicate/:
+    post:
+      operationId: seller_sales_duplicate
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Duplica la venta y sus productos activos en un nuevo borrador.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/items/:
+    get:
+      operationId: seller_sale_items_list
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SaleItem'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    post:
+      operationId: seller_sale_items_create
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaleItemCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleItem'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/items/{item_id}/:
+    patch:
+      operationId: seller_sale_items_update
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Edita un producto. En venta publicada el stock solo cambia con adjust-stock.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSaleItemUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleItem'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    delete:
+      operationId: seller_sale_items_delete
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: Sin contenido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/items/{item_id}/adjust-stock/:
+    post:
+      operationId: seller_sale_items_adjust_stock
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Suma o resta stock (delta) en una venta publicada que no ha terminado.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockAdjustRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleItem'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/publish/:
+    post:
+      operationId: seller_sales_publish
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Publica un borrador con al menos un producto activo.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
   /api/v1/sellers/{id}/:
     get:
@@ -708,6 +1298,16 @@ components:
       - SELLER_APPLICATION_NOT_PENDING
       - REJECTION_REASON_REQUIRED
       - NOT_A_SELLER
+      - INVALID_MEDIA_ASSET
+      - MEDIA_NOT_CONFIGURED
+      - SALE_PHASE_INVALID
+      - SALE_REQUIRES_ITEMS
+      - SALE_INVALID_SCHEDULE
+      - STOCK_EDIT_REQUIRES_DELTA
+      - ITEM_HAS_RESERVATIONS
+      - INSUFFICIENT_STOCK
+      - INVALID_STOCK_ADJUSTMENT
+      - SELLER_HAS_ACTIVE_SALES
       type: string
       description: |-
         * `VALIDATION_ERROR` - Validation Error
@@ -743,6 +1343,16 @@ components:
         * `SELLER_APPLICATION_NOT_PENDING` - Seller Application Not Pending
         * `REJECTION_REASON_REQUIRED` - Rejection Reason Required
         * `NOT_A_SELLER` - Not A Seller
+        * `INVALID_MEDIA_ASSET` - Invalid Media Asset
+        * `MEDIA_NOT_CONFIGURED` - Media Not Configured
+        * `SALE_PHASE_INVALID` - Sale Phase Invalid
+        * `SALE_REQUIRES_ITEMS` - Sale Requires Items
+        * `SALE_INVALID_SCHEDULE` - Sale Invalid Schedule
+        * `STOCK_EDIT_REQUIRES_DELTA` - Stock Edit Requires Delta
+        * `ITEM_HAS_RESERVATIONS` - Item Has Reservations
+        * `INSUFFICIENT_STOCK` - Insufficient Stock
+        * `INVALID_STOCK_ADJUSTMENT` - Invalid Stock Adjustment
+        * `SELLER_HAS_ACTIVE_SALES` - Seller Has Active Sales
     ErrorResponse:
       type: object
       description: Formato uniforme de errores de la API (solo documentación OpenAPI).
@@ -886,10 +1496,70 @@ components:
         phone_number:
           type: string
           maxLength: 20
+    PatchedSaleItemUpdateRequest:
+      type: object
+      description: |-
+        Incluye initial_stock y available_stock para que, en una venta publicada, el servicio
+        responda STOCK_EDIT_REQUIRES_DELTA en lugar de ignorarlos en silencio.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        initial_stock:
+          type: integer
+          minimum: 1
+        available_stock:
+          type: integer
+          minimum: 0
+        image_url:
+          type: string
+          maxLength: 500
+        image_public_id:
+          type: string
+          maxLength: 255
+        max_per_buyer:
+          type: integer
+          minimum: 1
+        display_order:
+          type: integer
+          minimum: 0
+        is_active:
+          type: boolean
+    PatchedSaleUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 140
+        description:
+          type: string
+          maxLength: 2000
+        location_text:
+          type: string
+          minLength: 1
+          maxLength: 255
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        accepted_payment_methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodEnum'
     PatchedSellerProfileUpdateRequest:
       type: object
-      description: logo_url/logo_public_id no son editables todavía (validación Cloudinary
-        en Orden 4).
+      description: El logo se valida contra Cloudinary en services (INVALID_MEDIA_ASSET).
       properties:
         venture_name:
           type: string
@@ -904,6 +1574,26 @@ components:
           minLength: 1
           maxLength: 20
           pattern: ^\+?[0-9][0-9 \-]{6,18}$
+        logo_url:
+          type: string
+          nullable: true
+          maxLength: 500
+        logo_public_id:
+          type: string
+          nullable: true
+          maxLength: 255
+    PaymentMethodEnum:
+      enum:
+      - CASH
+      - TRANSFER
+      - DEUNA
+      - PEIGO
+      type: string
+      description: |-
+        * `CASH` - Efectivo
+        * `TRANSFER` - Transferencia
+        * `DEUNA` - DeUna
+        * `PEIGO` - Peigo
     PurposeEnum:
       enum:
       - BUYER_EMAIL
@@ -940,6 +1630,213 @@ components:
       - accept_terms
       - email
       - password
+    Sale:
+      type: object
+      description: '`phase` se calcula en cada respuesta con sale_phase(); nunca se
+        guarda.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        location_text:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        accepted_payment_methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SaleStatusEnum'
+          readOnly: true
+        phase:
+          type: string
+          nullable: true
+          readOnly: true
+        cloned_from:
+          type: string
+          format: uuid
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleItem'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - accepted_payment_methods
+      - cloned_from
+      - created_at
+      - description
+      - ends_at
+      - id
+      - items
+      - location_text
+      - phase
+      - starts_at
+      - status
+      - title
+      - updated_at
+    SaleCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 140
+        description:
+          type: string
+          maxLength: 2000
+        location_text:
+          type: string
+          minLength: 1
+          maxLength: 255
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        accepted_payment_methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodEnum'
+      required:
+      - accepted_payment_methods
+      - ends_at
+      - location_text
+      - starts_at
+      - title
+    SaleItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        image_url:
+          type: string
+          format: uri
+          readOnly: true
+        image_public_id:
+          type: string
+          readOnly: true
+        initial_stock:
+          type: integer
+          readOnly: true
+        available_stock:
+          type: integer
+          readOnly: true
+        max_per_buyer:
+          type: integer
+          readOnly: true
+        display_order:
+          type: integer
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available_stock
+      - created_at
+      - description
+      - display_order
+      - id
+      - image_public_id
+      - image_url
+      - initial_stock
+      - is_active
+      - max_per_buyer
+      - name
+      - unit_price
+      - updated_at
+    SaleItemCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        initial_stock:
+          type: integer
+          minimum: 1
+        image_url:
+          type: string
+          maxLength: 500
+        image_public_id:
+          type: string
+          maxLength: 255
+        max_per_buyer:
+          type: integer
+          minimum: 1
+        display_order:
+          type: integer
+          minimum: 0
+        is_active:
+          type: boolean
+      required:
+      - initial_stock
+      - name
+      - unit_price
+    SaleStatusEnum:
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - CANCELLED
+      type: string
+      description: |-
+        * `DRAFT` - Borrador
+        * `PUBLISHED` - Publicada
+        * `CANCELLED` - Cancelada
     SellerApplication:
       type: object
       properties:
@@ -1124,6 +2021,13 @@ components:
         * `PENDING` - Pendiente
         * `APPROVED` - Aprobada
         * `REJECTED` - Rechazada
+    StockAdjustRequest:
+      type: object
+      properties:
+        delta:
+          type: integer
+      required:
+      - delta
     UisekOTPRequestRequest:
       type: object
       properties:
@@ -1134,6 +2038,53 @@ components:
           maxLength: 254
       required:
       - uisek_email
+    UploadPurposeEnum:
+      enum:
+      - sales
+      - logos
+      type: string
+      description: |-
+        * `sales` - Imagen de producto de una venta
+        * `logos` - Logo del emprendimiento
+    UploadSignature:
+      type: object
+      properties:
+        cloud_name:
+          type: string
+        api_key:
+          type: string
+        upload_url:
+          type: string
+          format: uri
+        timestamp:
+          type: integer
+        expires_at:
+          type: integer
+        signature:
+          type: string
+        folder:
+          type: string
+        allowed_formats:
+          type: string
+        max_file_size_bytes:
+          type: integer
+      required:
+      - allowed_formats
+      - api_key
+      - cloud_name
+      - expires_at
+      - folder
+      - max_file_size_bytes
+      - signature
+      - timestamp
+      - upload_url
+    UploadSignatureRequestRequest:
+      type: object
+      properties:
+        purpose:
+          $ref: '#/components/schemas/UploadPurposeEnum'
+      required:
+      - purpose
     UserMe:
       type: object
       properties:

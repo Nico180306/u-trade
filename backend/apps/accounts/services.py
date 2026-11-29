@@ -24,6 +24,7 @@ from apps.accounts.validators import is_disposable_email, is_uisek_email
 from apps.core.email import EmailService
 from apps.core.exceptions import DomainError
 from apps.core.services import record_audit
+from apps.sales.selectors import seller_has_blocking_published_sales
 from apps.sellers.services import deactivate_seller_profile_for_anonymization
 
 ANONYMIZED_FULL_NAME = "Usuario eliminado"
@@ -218,8 +219,13 @@ def anonymize_user_account(user: User) -> None:
     """
     locked = User.objects.select_for_update().get(pk=user.pk)
 
-    # TODO(feature/sales-management-be): bloquear si el vendedor tiene ventas PUBLISHED
-    #   activas o futuras (DomainError), antes de cualquier modificación.
+    if seller_has_blocking_published_sales(locked):
+        raise DomainError(
+            "SELLER_HAS_ACTIVE_SALES",
+            "No puedes eliminar tu cuenta mientras tengas ventas publicadas próximas, "
+            "activas o en conciliación. Cancélalas o espera a que cierren.",
+            status_code=status.HTTP_409_CONFLICT,
+        )
     # TODO(feature/reservations-engine-be): cancelar las reservas CONFIRMED del usuario que
     #   correspondan, restaurando stock vía reservations.services.
     deactivate_seller_profile_for_anonymization(locked)
