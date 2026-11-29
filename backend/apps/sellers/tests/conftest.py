@@ -51,3 +51,15 @@ def other_client(db):
     client = bootstrap_csrf(make_client(client_ip="203.0.113.99"))
     assert login(client, email="otro@example.com").status_code == 200
     return client
+
+
+@pytest.fixture
+def cloudinary_test():
+    """Cloud de prueba para validar el logo; restaura la configuración al terminar."""
+    import cloudinary
+
+    previous = cloudinary.config()
+    saved = (previous.cloud_name, previous.api_key, previous.api_secret)
+    cloudinary.config(cloud_name="utrade-test", api_key="123456789", api_secret="secreto-prueba")
+    yield
+    cloudinary.config(cloud_name=saved[0], api_key=saved[1], api_secret=saved[2])

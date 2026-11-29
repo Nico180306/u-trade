@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.sellers",
+    "apps.sales",
 ]
 
 MIDDLEWARE = [
@@ -179,6 +180,7 @@ REST_FRAMEWORK = {
         "password_reset": "20/hour",
         "otp_request": "30/15m",
         "otp_verify": "60/minute",
+        "media_signature": "30/hour",
     },
 }
 
@@ -194,6 +196,13 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "ErrorCodeEnum": "apps.core.exceptions.ErrorCode",
+        # Se fijan los nombres existentes para que agregar `sales` no renombre los enums que ya
+        # consume el frontend (PurposeEnum, StatusEnum).
+        "PurposeEnum": "apps.accounts.models.OTPPurpose",
+        "StatusEnum": "apps.sellers.models.SellerApplicationStatus",
+        "SaleStatusEnum": "apps.sales.models.SaleStatus",
+        "PaymentMethodEnum": "apps.sales.models.PaymentMethod",
+        "UploadPurposeEnum": "apps.sales.media.UploadPurpose",
     },
 }
 

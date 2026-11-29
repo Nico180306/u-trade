@@ -136,7 +136,7 @@ class AccountDeleteView(APIView):
         operation_id="auth_me_delete",
         tags=TAG,
         request=AccountDeleteSerializer,
-        responses={204: NO_CONTENT, 400: ERR, 403: ERR, 429: ERR},
+        responses={204: NO_CONTENT, 400: ERR, 403: ERR, 409: ERR, 429: ERR},
     )
     def post(self, request):
         serializer = AccountDeleteSerializer(data=request.data)

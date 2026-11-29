@@ -56,8 +56,6 @@ def test_active_seller_updates_allowed_fields_only(logged_client, seller_profile
         {
             "venture_name": "Brownies Premium",
             "contact_phone": "+593 99 123 4567",
-            "logo_url": "https://evil.example.com/logo.png",
-            "logo_public_id": "evil",
             "avg_rating": "5.00",
             "is_active": False,
         },
@@ -208,3 +206,54 @@ def test_get_me_rejects_inactive_sellers(logged_client, seller_profile):
 
 def test_get_me_requires_authentication(api_client, seller_profile):
     assert_error(api_client.get(ME), 403, "NOT_AUTHENTICATED")
+
+
+# --- Logo validado contra Cloudinary ----------------------------------------------------------
+
+LOGO_URL = "https://res.cloudinary.com/utrade-test/image/upload/v1/utrade/logos/ana.png"
+LOGO_ID = "utrade/logos/ana"
+
+
+def test_seller_can_set_a_logo_from_our_cloudinary(logged_client, seller_profile, cloudinary_test):
+    response = logged_client.patch(
+        ME, {"logo_url": LOGO_URL, "logo_public_id": LOGO_ID}, format="json"
+    )
+
+    assert response.status_code == 200, response.content
+    assert response.json()["logo_url"] == LOGO_URL
+    seller_profile.refresh_from_db()
+    assert seller_profile.logo_public_id == LOGO_ID
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"logo_url": "https://evil.example.com/logo.png", "logo_public_id": LOGO_ID},
+        {"logo_url": LOGO_URL, "logo_public_id": "otra/carpeta/ana"},
+        {"logo_url": LOGO_URL},
+        {"logo_public_id": LOGO_ID},
+    ],
+    ids=["otro_dominio", "carpeta_ajena", "solo_url", "solo_public_id"],
+)
+def test_invalid_logo_is_rejected_and_nothing_changes(
+    logged_client, seller_profile, cloudinary_test, payload
+):
+    response = logged_client.patch(
+        ME, {"venture_name": "No debe cambiar", **payload}, format="json"
+    )
+
+    assert_error(response, 400, "INVALID_MEDIA_ASSET")
+    seller_profile.refresh_from_db()
+    assert seller_profile.venture_name == "Brownies de Ana"
+    assert seller_profile.logo_url is None and seller_profile.logo_public_id is None
+
+
+def test_empty_logo_fields_remove_the_logo(logged_client, seller_profile, cloudinary_test):
+    seller_profile.logo_url, seller_profile.logo_public_id = LOGO_URL, LOGO_ID
+    seller_profile.save()
+
+    response = logged_client.patch(ME, {"logo_url": "", "logo_public_id": ""}, format="json")
+
+    assert response.status_code == 200, response.content
+    seller_profile.refresh_from_db()
+    assert seller_profile.logo_url is None and seller_profile.logo_public_id is None

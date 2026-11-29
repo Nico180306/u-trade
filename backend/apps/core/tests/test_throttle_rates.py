@@ -39,6 +39,7 @@ def test_ip_rates_are_calibrated_for_campus_nat(settings):
         "password_reset": "20/hour",
         "otp_request": "30/15m",
         "otp_verify": "60/minute",
+        "media_signature": "30/hour",
     }
 
 

@@ -96,8 +96,14 @@ class SellerOwnProfileSerializer(serializers.ModelSerializer):
 
 
 class SellerProfileUpdateSerializer(serializers.Serializer):
-    """logo_url/logo_public_id no son editables todavía (validación Cloudinary en Orden 4)."""
+    """El logo se valida contra Cloudinary en services (INVALID_MEDIA_ASSET)."""
 
     venture_name = serializers.CharField(max_length=100, required=False)
     description = serializers.CharField(max_length=1000, required=False)
     contact_phone = _phone_field(required=False)
+    logo_url = serializers.CharField(
+        max_length=500, required=False, allow_blank=True, allow_null=True
+    )
+    logo_public_id = serializers.CharField(
+        max_length=255, required=False, allow_blank=True, allow_null=True
+    )
