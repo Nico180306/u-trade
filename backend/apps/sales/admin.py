@@ -45,6 +45,13 @@ class ScheduledSaleAdmin(ReadOnlyAdmin):
     inlines = (SaleItemInline,)
     actions = ("cancel_sales",)
 
+    def has_change_permission(self, request, obj=None):
+        """La lista conserva el permiso "change" que exige la acción de cancelar; el formulario
+        de una venta concreta queda en solo lectura para que nadie la guarde sin services.py."""
+        if obj is not None:
+            return False
+        return super().has_change_permission(request, obj)
+
     @admin.display(description="Fase")
     def phase(self, sale: ScheduledSale) -> str:
         return sale_phase(sale) or "—"

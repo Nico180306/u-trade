@@ -149,3 +149,68 @@ def test_delete_endpoint_returns_409_for_a_seller_with_active_sales(
     assert_error(response, 409, "SELLER_HAS_ACTIVE_SALES")
     seller_profile.user.refresh_from_db()
     assert seller_profile.user.is_active
+
+
+# --- Formulario de cambio de solo lectura (vía HTTP) -----------------------------------------
+
+
+@pytest.fixture
+def superuser_client(db):
+    from django.test import Client
+
+    from apps.accounts.models import User
+
+    superuser = User.objects.create_superuser(email="root@example.com", password="x-Clave-123")
+    client = Client()
+    client.force_login(superuser)
+    return client
+
+
+def test_cancel_action_from_the_list_still_calls_the_service(
+    superuser_client, seller_profile, make_sale, monkeypatch
+):
+    from apps.sales import services
+
+    sale = make_sale(seller_profile, status=SaleStatus.PUBLISHED)
+    calls = []
+    original = services.cancel_sale
+
+    def spy(sale_id, **kwargs):
+        calls.append(sale_id)
+        return original(sale_id, **kwargs)
+
+    monkeypatch.setattr(services, "cancel_sale", spy)
+
+    response = superuser_client.post(
+        "/admin/sales/scheduledsale/",
+        {"action": "cancel_sales", "_selected_action": [str(sale.pk)]},
+    )
+
+    assert response.status_code == 302
+    assert calls == [sale.pk]
+    sale.refresh_from_db()
+    assert sale.status == SaleStatus.CANCELLED
+
+
+def test_change_form_post_is_forbidden_and_leaves_the_sale_untouched(
+    superuser_client, seller_profile, make_sale
+):
+    sale = make_sale(seller_profile)
+    before = ScheduledSale.objects.values().get(pk=sale.pk)
+
+    response = superuser_client.post(
+        f"/admin/sales/scheduledsale/{sale.pk}/change/",
+        {"title": "Cambiado a mano", "status": SaleStatus.PUBLISHED},
+    )
+
+    assert response.status_code == 403
+    assert ScheduledSale.objects.values().get(pk=sale.pk) == before
+
+
+def test_change_form_still_opens_in_read_only_mode(superuser_client, seller_profile, make_sale):
+    sale = make_sale(seller_profile)
+
+    response = superuser_client.get(f"/admin/sales/scheduledsale/{sale.pk}/change/")
+
+    assert response.status_code == 200
+    assert b'name="_save"' not in response.content
