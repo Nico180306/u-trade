@@ -71,3 +71,37 @@ def make_item(db):
         return SaleItem.objects.create(sale=sale, **data)
 
     return _make
+
+
+@pytest.fixture
+def cloudinary_config():
+    """Configura un cloud de prueba y restaura la configuración original al terminar."""
+    import cloudinary
+
+    previous = cloudinary.config()
+    saved = (previous.cloud_name, previous.api_key, previous.api_secret)
+    cloudinary.config(cloud_name="utrade-test", api_key="123456789", api_secret="secret-no-exponer")
+    yield cloudinary.config()
+    cloudinary.config(cloud_name=saved[0], api_key=saved[1], api_secret=saved[2])
+
+
+@pytest.fixture
+def audit_actions():
+    """Devuelve una función que lista las acciones de AuditLog registradas para una entidad."""
+    from apps.core.models import AuditLog
+
+    def _actions(entity_id) -> list[str]:
+        return list(
+            AuditLog.objects.filter(entity_id=entity_id)
+            .order_by("created_at")
+            .values_list("action", flat=True)
+        )
+
+    return _actions
+
+
+@pytest.fixture
+def admin_user(db) -> User:
+    return User.objects.create_user(
+        email="admin@example.com", password=USER_PASSWORD, is_staff=True
+    )
