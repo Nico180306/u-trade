@@ -24,11 +24,13 @@ from apps.accounts.validators import is_disposable_email, is_uisek_email
 from apps.core.email import EmailService
 from apps.core.exceptions import DomainError
 from apps.core.services import record_audit
+from apps.core.throttling import UNKNOWN_CLIENT, check_success_quota, record_success
 from apps.sellers.services import deactivate_seller_profile_for_anonymization
 
 ANONYMIZED_FULL_NAME = "Usuario eliminado"
 ANONYMIZED_EMAIL_DOMAIN = "anon.utrade.local"
 _AUTH_BACKEND = "django.contrib.auth.backends.ModelBackend"
+REGISTER_SUCCESS_SCOPE = "register"
 
 
 def _validate_new_password(password: str, user: User, *, field: str = "password") -> None:
@@ -69,7 +71,10 @@ def register_user(
     accept_privacy: bool,
     full_name: str = "",
     phone_number: str = "",
+    client_ip: str = UNKNOWN_CLIENT,
 ) -> User:
+    """Crea la cuenta. El cupo estricto de registros por IP se verifica solo cuando el registro
+    ya es válido y se va a crear, y se consume tras el commit: un 400/409 no gasta cupo."""
     if not (accept_terms and accept_privacy):
         raise DomainError(
             "CONSENT_REQUIRED",
@@ -88,6 +93,14 @@ def register_user(
         )
 
     _validate_new_password(password, User(email=email, full_name=full_name))
+
+    window = settings.REGISTER_SUCCESS_WINDOW_SECONDS
+    check_success_quota(
+        REGISTER_SUCCESS_SCOPE,
+        client_ip,
+        limit=settings.REGISTER_MAX_SUCCESS_PER_IP_HOUR,
+        window_seconds=window,
+    )
 
     try:
         with transaction.atomic():
@@ -108,6 +121,9 @@ def register_user(
         entity_type="User",
         entity_id=user.id,
         metadata={"terms_accepted": True, "privacy_accepted": True},
+    )
+    transaction.on_commit(
+        lambda: record_success(REGISTER_SUCCESS_SCOPE, client_ip, window_seconds=window)
     )
     return user
 
