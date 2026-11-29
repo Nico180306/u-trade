@@ -428,8 +428,11 @@ paths:
   /api/v1/media/upload-signature/:
     post:
       operationId: media_upload_signature
-      description: 'Base: permisos de vendedor activo y utilidades de lectura con
-        propiedad estricta.'
+      description: |-
+        Firma una subida directa a Cloudinary.
+
+        El frontend debe enviar a upload_url un FormData con file más cada clave de upload_params,
+        tal cual y sin agregar ningún otro campo.
       summary: Firma una subida directa de imagen a Cloudinary (jpg, png, webp; hasta
         3 MB).
       tags:
@@ -456,6 +459,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
           content:
             application/json:
               schema:
@@ -2038,6 +2047,27 @@ components:
           maxLength: 254
       required:
       - uisek_email
+    UploadParams:
+      type: object
+      description: Campos que el frontend copia tal cual al FormData de la subida
+        a Cloudinary.
+      properties:
+        api_key:
+          type: string
+        timestamp:
+          type: integer
+        signature:
+          type: string
+        folder:
+          type: string
+        allowed_formats:
+          type: string
+      required:
+      - allowed_formats
+      - api_key
+      - folder
+      - signature
+      - timestamp
     UploadPurposeEnum:
       enum:
       - sales
@@ -2049,34 +2079,19 @@ components:
     UploadSignature:
       type: object
       properties:
-        cloud_name:
-          type: string
-        api_key:
-          type: string
         upload_url:
           type: string
           format: uri
-        timestamp:
-          type: integer
-        expires_at:
-          type: integer
-        signature:
-          type: string
-        folder:
-          type: string
-        allowed_formats:
+        cloud_name:
           type: string
         max_file_size_bytes:
           type: integer
+        upload_params:
+          $ref: '#/components/schemas/UploadParams'
       required:
-      - allowed_formats
-      - api_key
       - cloud_name
-      - expires_at
-      - folder
       - max_file_size_bytes
-      - signature
-      - timestamp
+      - upload_params
       - upload_url
     UploadSignatureRequestRequest:
       type: object
