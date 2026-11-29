@@ -116,6 +116,10 @@ REVIEW_SELLER_COOLDOWN_DAYS = 30
 OTP_TTL_MINUTES = 10
 OTP_MAX_ATTEMPTS = 5
 OTP_MAX_SENDS_PER_15MIN = 3
+# Registros *efectivamente creados* por IP real (X-Client-IP) en una ventana fija. Los 400
+# (contraseña débil, formato, consentimiento) no consumen este cupo.
+REGISTER_MAX_SUCCESS_PER_IP_HOUR = 20
+REGISTER_SUCCESS_WINDOW_SECONDS = 3600
 
 # --- Caché compartida entre workers/instancias (throttling). Requiere `createcachetable`. ---
 CACHES = {
@@ -161,13 +165,21 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.core.exceptions.custom_exception_handler",
+    # Techos por IP real (X-Client-IP) calibrados para el NAT del campus UISEK: decenas de
+    # estudiantes comparten la misma IP pública. Son techos anti-flood/fuerza bruta masiva; los
+    # límites estrictos por usuario o por registro creado viven en services.py:
+    #   - otp_request: el límite real OTP_MAX_SENDS_PER_15MIN por (user, purpose) se aplica en
+    #     accounts.services.request_email_otp (tabla EmailVerificationOTP).
+    #   - otp_verify: el bloqueo OTP_LOCKED a OTP_MAX_ATTEMPTS por código se aplica en
+    #     accounts.services.verify_email_otp.
+    #   - register: cuenta también los 400; el límite estricto de registros *creados* por IP es
+    #     REGISTER_MAX_SUCCESS_PER_IP_HOUR (accounts.services.register_user).
     "DEFAULT_THROTTLE_RATES": {
-        "auth": "10/minute",
-        "register": "5/hour",
-        "password_reset": "5/hour",
-        # OTP_MAX_SENDS_PER_15MIN también por IP real (el límite por usuario vive en services).
-        "otp_request": "3/15m",
-        "otp_verify": "10/minute",
+        "auth": "60/minute",
+        "register": "60/hour",
+        "password_reset": "20/hour",
+        "otp_request": "30/15m",
+        "otp_verify": "60/minute",
     },
 }
 

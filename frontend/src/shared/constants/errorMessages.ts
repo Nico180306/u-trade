@@ -78,10 +78,85 @@ function isApiErrorCode(code: string): code is ApiErrorCode {
   return Object.prototype.hasOwnProperty.call(ERROR_MESSAGES, code)
 }
 
-/** Devuelve el mensaje en español para un código de API o el fallback indicado. */
-export function getErrorMessage(code?: string | null, fallbackMessage?: string): string {
-  if (code && isApiErrorCode(code)) {
-    return ERROR_MESSAGES[code]
+export function extractPositiveSeconds(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    return Math.ceil(value)
+  }
+  if (typeof value === 'string' && value.trim().length > 0) {
+    const parsed = Number(value)
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return Math.ceil(parsed)
+    }
+  }
+  return null
+}
+
+export function formatWaitDuration(seconds: number): string {
+  const safeSeconds = Math.max(1, Math.ceil(seconds))
+  if (safeSeconds < 60) {
+    return `${safeSeconds} ${safeSeconds === 1 ? 'segundo' : 'segundos'}`
+  }
+
+  if (safeSeconds >= 3600) {
+    const hours = Math.floor(safeSeconds / 3600)
+    const remainingMinutes = Math.floor((safeSeconds % 3600) / 60)
+    if (remainingMinutes === 0) {
+      return `${hours} ${hours === 1 ? 'hora' : 'horas'}`
+    }
+    return `${hours} h ${remainingMinutes} min`
+  }
+
+  const minutes = Math.floor(safeSeconds / 60)
+  const remainder = safeSeconds % 60
+  if (remainder === 0) {
+    return `${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`
+  }
+  return `${minutes} min ${remainder} s`
+}
+
+export function formatRateLimitMessage(
+  code: string,
+  details?: Record<string, unknown>,
+): string | null {
+  if (!details) {
+    return null
+  }
+
+  if (code === 'OTP_RATE_LIMITED') {
+    const retryAfter =
+      extractPositiveSeconds(details.retry_after_seconds) ??
+      extractPositiveSeconds(details.wait_seconds)
+    if (retryAfter !== null) {
+      return `Has alcanzado el límite de 3 envíos en 15 minutos. Intenta de nuevo en ${formatWaitDuration(retryAfter)}.`
+    }
+  }
+
+  if (code === 'THROTTLED') {
+    const waitSeconds =
+      extractPositiveSeconds(details.wait_seconds) ??
+      extractPositiveSeconds(details.retry_after_seconds)
+    if (waitSeconds !== null) {
+      return `Demasiados intentos en poco tiempo. Intenta nuevamente en ${formatWaitDuration(waitSeconds)}.`
+    }
+  }
+
+  return null
+}
+
+/** Devuelve el mensaje en español para un código de API (con soporte para tiempos de espera 429). */
+export function getErrorMessage(
+  code?: string | null,
+  fallbackMessage?: string,
+  details?: Record<string, unknown>,
+): string {
+  if (code) {
+    const rateLimitMessage = formatRateLimitMessage(code, details)
+    if (rateLimitMessage) {
+      return rateLimitMessage
+    }
+    if (isApiErrorCode(code)) {
+      return ERROR_MESSAGES[code]
+    }
   }
 
   return fallbackMessage?.trim() || DEFAULT_ERROR_MESSAGE

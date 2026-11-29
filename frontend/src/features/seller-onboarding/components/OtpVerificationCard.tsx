@@ -4,6 +4,7 @@ import { Alert, Badge, Button } from '../../../shared/components'
 import {
   formatWaitDuration,
   getErrorMessage,
+  getRateLimitWaitSeconds,
 } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
 import type { OTPRequestResponse, PurposeEnum, UserMe } from '../api'
@@ -29,18 +30,6 @@ export interface OtpVerificationCardProps {
 
 function sanitizeOtpInput(raw: string): string {
   return raw.replace(/\D/g, '').slice(0, 6)
-}
-
-function extractRetryAfterSeconds(error: unknown): number | null {
-  if (
-    error instanceof ApiError &&
-    error.code === 'OTP_RATE_LIMITED' &&
-    typeof error.details.retry_after_seconds === 'number' &&
-    error.details.retry_after_seconds > 0
-  ) {
-    return Math.ceil(error.details.retry_after_seconds)
-  }
-  return null
 }
 
 function extractAttemptsRemaining(error: unknown): number | null {
@@ -104,7 +93,8 @@ export function OtpVerificationCard({
   const requestApiError = requestError instanceof ApiError ? requestError : null
   const isOtpLocked = verifyApiError?.code === 'OTP_LOCKED'
   const isOtpExpired = verifyApiError?.code === 'OTP_EXPIRED_OR_INVALID'
-  const isRateLimited = requestApiError?.code === 'OTP_RATE_LIMITED'
+  const isRateLimited =
+    requestApiError?.code === 'OTP_RATE_LIMITED' || requestApiError?.code === 'THROTTLED'
   const attemptsRemaining = extractAttemptsRemaining(verifyError)
   const isEmailConflictOrInvalid =
     requestApiError?.code === 'INVALID_UISEK_EMAIL' ||
@@ -123,7 +113,7 @@ export function OtpVerificationCard({
       setNowMs(nextNow)
       setCooldownUntil(nextNow + DEFAULT_RESEND_COOLDOWN_SECONDS * 1000)
     } catch (error) {
-      const retryAfter = extractRetryAfterSeconds(error)
+      const retryAfter = getRateLimitWaitSeconds(error)
       if (retryAfter !== null) {
         const nextNow = Date.now()
         setNowMs(nextNow)
@@ -214,7 +204,9 @@ export function OtpVerificationCard({
       {requestError !== null && requestError !== undefined && (
         <Alert variant="error">
           {isRateLimited && remainingCooldown > 0
-            ? `Has alcanzado el límite de 3 envíos en 15 minutos. Podrás pedir otro código en ${formatWaitDuration(remainingCooldown)}.`
+            ? requestApiError?.code === 'OTP_RATE_LIMITED'
+              ? `Has alcanzado el límite de 3 envíos en 15 minutos. Podrás pedir otro código en ${formatWaitDuration(remainingCooldown)}.`
+              : `Demasiados intentos en poco tiempo. Podrás pedir otro código en ${formatWaitDuration(remainingCooldown)}.`
             : getErrorMessage(requestError)}
         </Alert>
       )}

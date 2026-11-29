@@ -27,7 +27,7 @@ from apps.accounts.serializers import (
     UserMeSerializer,
 )
 from apps.core.serializers import ErrorResponseSerializer
-from apps.core.throttling import ClientIPRateThrottle
+from apps.core.throttling import ClientIPRateThrottle, client_ip_from_request
 
 TAG = ["auth"]
 ERR = ErrorResponseSerializer
@@ -63,7 +63,9 @@ class RegisterView(APIView):
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = services.register_user(**serializer.validated_data)
+        user = services.register_user(
+            **serializer.validated_data, client_ip=client_ip_from_request(request)
+        )
         services.start_session(request, user)
         return Response(UserMeSerializer(user).data, status=status.HTTP_201_CREATED)
 
