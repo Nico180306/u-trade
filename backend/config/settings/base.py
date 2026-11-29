@@ -180,6 +180,7 @@ REST_FRAMEWORK = {
         "password_reset": "20/hour",
         "otp_request": "30/15m",
         "otp_verify": "60/minute",
+        "media_signature": "30/hour",
     },
 }
 

@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.serializers import ErrorResponseSerializer
+from apps.core.throttling import ClientIPRateThrottle
 from apps.sales import media, selectors, services
 from apps.sales.serializers import (
     SaleCreateSerializer,
@@ -221,12 +222,15 @@ class UploadSignatureView(SellerSalesView):
     tal cual y sin agregar ningún otro campo.
     """
 
+    throttle_classes = [ClientIPRateThrottle]
+    throttle_scope = "media_signature"
+
     @extend_schema(
         operation_id="media_upload_signature",
         tags=["media"],
         summary="Firma una subida directa de imagen a Cloudinary (jpg, png, webp; hasta 3 MB).",
         request=UploadSignatureRequestSerializer,
-        responses={200: UploadSignatureSerializer, 400: ERR, 403: ERR, 503: ERR},
+        responses={200: UploadSignatureSerializer, 400: ERR, 403: ERR, 429: ERR, 503: ERR},
     )
     def post(self, request):
         serializer = UploadSignatureRequestSerializer(data=request.data)

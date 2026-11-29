@@ -1,6 +1,7 @@
 import pytest
 
 from apps.core.testing import assert_error
+from apps.core.throttling import ClientIPRateThrottle
 
 pytestmark = pytest.mark.django_db
 
@@ -84,3 +85,38 @@ def test_missing_credentials_return_503(seller_client):
         )
     finally:
         cloudinary.config(cloud_name=saved[0], api_key=saved[1], api_secret=saved[2])
+
+
+# --- Límite por X-Client-IP --------------------------------------------------------------------
+
+
+@pytest.fixture
+def media_signature_limit_2(monkeypatch):
+    # DRF lee THROTTLE_RATES una sola vez al importar la clase: override_settings no lo cambia.
+    monkeypatch.setitem(ClientIPRateThrottle.THROTTLE_RATES, "media_signature", "2/minute")
+
+
+def test_signature_is_throttled_per_client_ip(
+    media_signature_limit_2, seller_client, cloudinary_config
+):
+    seller_client.defaults["HTTP_X_CLIENT_IP"] = "198.51.100.20"
+    for _ in range(2):
+        _signature(seller_client)
+
+    response = seller_client.post(URL, {"purpose": "sales"}, format="json")
+
+    body = assert_error(response, 429, "THROTTLED")
+    assert set(body) == {"code", "message", "details"}
+    assert body["details"]["wait_seconds"] > 0
+
+
+def test_another_client_ip_keeps_its_own_quota(
+    media_signature_limit_2, seller_client, cloudinary_config
+):
+    seller_client.defaults["HTTP_X_CLIENT_IP"] = "198.51.100.20"
+    for _ in range(2):
+        _signature(seller_client)
+    assert_error(seller_client.post(URL, {"purpose": "sales"}, format="json"), 429, "THROTTLED")
+
+    seller_client.defaults["HTTP_X_CLIENT_IP"] = "198.51.100.21"
+    _signature(seller_client)
