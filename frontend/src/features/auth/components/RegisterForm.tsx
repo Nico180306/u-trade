@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Alert, Button, Input } from '../../../shared/components'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { useRegister } from '../hooks'
+import { isValidEmailFormat, validatePasswordClient } from '../utils/passwordValidation'
+import { PasswordRequirements } from './PasswordRequirements'
 
 export interface RegisterFormProps {
   onSuccess?: () => void
@@ -18,14 +20,46 @@ export function RegisterForm({
   const [password, setPassword] = useState('')
   const [acceptTerms, setAcceptTerms] = useState(false)
   const [acceptPrivacy, setAcceptPrivacy] = useState(false)
+  const [submittedAttempt, setSubmittedAttempt] = useState(false)
   const [clientError, setClientError] = useState<string | null>(null)
+  const [clientFieldErrors, setClientFieldErrors] = useState<{
+    email?: string
+    password?: string
+  }>({})
 
   const registerMutation = useRegister()
-  const fieldErrors = getFieldErrors(registerMutation.error)
+  const serverFieldErrors = getFieldErrors(registerMutation.error)
+  const passwordValidation = validatePasswordClient(password, { email })
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setSubmittedAttempt(true)
     setClientError(null)
+
+    const trimmedEmail = email.trim()
+    const nextFieldErrors: { email?: string; password?: string } = {}
+
+    if (!trimmedEmail) {
+      nextFieldErrors.email = 'Ingresa tu correo electrónico.'
+    } else if (!isValidEmailFormat(trimmedEmail)) {
+      nextFieldErrors.email = 'Ingresa un correo electrónico con formato válido.'
+    }
+
+    if (!passwordValidation.isValid && passwordValidation.passwordError) {
+      nextFieldErrors.password = passwordValidation.passwordError
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setClientFieldErrors(nextFieldErrors)
+      setClientError(
+        nextFieldErrors.email ??
+          nextFieldErrors.password ??
+          'Revisa los requisitos del formulario antes de continuar.',
+      )
+      return
+    }
+
+    setClientFieldErrors({})
 
     if (!acceptTerms || !acceptPrivacy) {
       setClientError(
@@ -36,7 +70,7 @@ export function RegisterForm({
 
     registerMutation.mutate(
       {
-        email: email.trim(),
+        email: trimmedEmail,
         password,
         full_name: fullName.trim(),
         phone_number: phoneNumber.trim(),
@@ -68,7 +102,7 @@ export function RegisterForm({
         maxLength={150}
         value={fullName}
         onChange={(event) => setFullName(event.target.value)}
-        error={fieldErrors.full_name}
+        error={serverFieldErrors.full_name}
       />
 
       <Input
@@ -80,8 +114,14 @@ export function RegisterForm({
         placeholder="tu.correo@ejemplo.com"
         hint="Aceptamos correos personales o @uisek.edu.ec (no correos desechables)."
         value={email}
-        onChange={(event) => setEmail(event.target.value)}
-        error={fieldErrors.email}
+        onChange={(event) => {
+          setEmail(event.target.value)
+          if (clientFieldErrors.email) {
+            setClientFieldErrors((prev) => ({ ...prev, email: undefined }))
+          }
+          if (clientError) setClientError(null)
+        }}
+        error={clientFieldErrors.email ?? serverFieldErrors.email}
         required
       />
 
@@ -95,21 +135,34 @@ export function RegisterForm({
         maxLength={20}
         value={phoneNumber}
         onChange={(event) => setPhoneNumber(event.target.value)}
-        error={fieldErrors.phone_number}
+        error={serverFieldErrors.phone_number}
       />
 
-      <Input
-        label="Contraseña"
-        type="password"
-        name="password"
-        autoComplete="new-password"
-        placeholder="Mínimo 8 caracteres"
-        hint="Usa al menos 8 caracteres combinando letras y números."
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        error={fieldErrors.password}
-        required
-      />
+      <div className="space-y-2">
+        <Input
+          label="Contraseña"
+          type="password"
+          name="password"
+          autoComplete="new-password"
+          placeholder="Mínimo 8 caracteres"
+          value={password}
+          onChange={(event) => {
+            setPassword(event.target.value)
+            if (clientFieldErrors.password) {
+              setClientFieldErrors((prev) => ({ ...prev, password: undefined }))
+            }
+            if (clientError) setClientError(null)
+          }}
+          error={clientFieldErrors.password ?? serverFieldErrors.password}
+          required
+        />
+
+        <PasswordRequirements
+          rules={passwordValidation.rules}
+          hasValue={password.length > 0}
+          showErrors={submittedAttempt}
+        />
+      </div>
 
       <fieldset className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
         <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-600">

@@ -6,6 +6,7 @@ import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMess
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
 import { BuyerEmailVerificationModal } from '../../seller-onboarding/components/BuyerEmailVerificationModal'
 import type { UserMe } from '../api'
+import { PasswordRequirements } from '../components/PasswordRequirements'
 import {
   useCurrentUser,
   useDeleteAccount,
@@ -13,6 +14,7 @@ import {
   usePasswordChange,
   useUpdateProfile,
 } from '../hooks'
+import { validatePasswordClient } from '../utils/passwordValidation'
 
 interface AuthenticatedProfileProps {
   user: UserMe
@@ -33,6 +35,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
+  const [passwordSubmittedAttempt, setPasswordSubmittedAttempt] = useState(false)
   const [passwordClientError, setPasswordClientError] = useState<string | null>(null)
   const [passwordSaved, setPasswordSaved] = useState(false)
 
@@ -43,6 +46,10 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
   const profileFieldErrors = getFieldErrors(updateProfileMutation.error)
   const passwordFieldErrors = getFieldErrors(passwordChangeMutation.error)
   const deleteFieldErrors = getFieldErrors(deleteAccountMutation.error)
+  const passwordValidation = validatePasswordClient(newPassword, {
+    email: user.email,
+    confirmPassword: confirmNewPassword,
+  })
 
   function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -64,11 +71,21 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
 
   function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setPasswordSubmittedAttempt(true)
     setPasswordClientError(null)
     setPasswordSaved(false)
 
-    if (newPassword !== confirmNewPassword) {
-      setPasswordClientError('La confirmación de la nueva contraseña no coincide.')
+    if (!currentPassword) {
+      setPasswordClientError('Ingresa tu contraseña actual.')
+      return
+    }
+
+    if (!passwordValidation.isValid) {
+      setPasswordClientError(
+        passwordValidation.passwordError ??
+          passwordValidation.confirmError ??
+          'Revisa los requisitos de tu nueva contraseña.',
+      )
       return
     }
 
@@ -82,6 +99,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
           setCurrentPassword('')
           setNewPassword('')
           setConfirmNewPassword('')
+          setPasswordSubmittedAttempt(false)
           setPasswordSaved(true)
         },
       },
@@ -325,8 +343,15 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
             name="new_password"
             autoComplete="new-password"
             value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            error={passwordFieldErrors.new_password ?? passwordFieldErrors.password}
+            onChange={(event) => {
+              setNewPassword(event.target.value)
+              if (passwordClientError) setPasswordClientError(null)
+            }}
+            error={
+              (passwordSubmittedAttempt ? passwordValidation.passwordError : null) ??
+              passwordFieldErrors.new_password ??
+              passwordFieldErrors.password
+            }
             required
           />
 
@@ -336,8 +361,20 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
             name="confirm_new_password"
             autoComplete="new-password"
             value={confirmNewPassword}
-            onChange={(event) => setConfirmNewPassword(event.target.value)}
+            onChange={(event) => {
+              setConfirmNewPassword(event.target.value)
+              if (passwordClientError) setPasswordClientError(null)
+            }}
+            error={
+              passwordSubmittedAttempt ? (passwordValidation.confirmError ?? undefined) : undefined
+            }
             required
+          />
+
+          <PasswordRequirements
+            rules={passwordValidation.rules}
+            hasValue={newPassword.length > 0 || confirmNewPassword.length > 0}
+            showErrors={passwordSubmittedAttempt}
           />
 
           <Button

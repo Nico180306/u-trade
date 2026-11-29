@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { getCsrfToken } from '../../../api/client'
 import { useAuthModal } from '../../../app/authModalContext'
 import { Alert, Badge, Button, Skeleton } from '../../../shared/components'
@@ -200,6 +201,28 @@ export function BootstrapCheckPage() {
               </>
             )}
           </div>
+        </div>
+      </section>
+      {/* Spike QR móvil */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-slate-900">
+            4. Spike físico de Escáner QR (/spike-qr)
+          </h2>
+          <Badge variant="info">Diagnóstico cámara</Badge>
+        </div>
+        <p className="mt-2 text-sm text-slate-600">
+          Prueba la cámara trasera, el motor nativo <code>BarcodeDetector</code> vs fallback{' '}
+          <code>qr-scanner</code>, la latencia de detección en ms y la entrada manual de respaldo
+          en Safari iOS y Chrome Android sobre HTTPS.
+        </p>
+        <div className="mt-4">
+          <Link
+            to="/spike-qr"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-900"
+          >
+            Abrir diagnóstico de escáner QR (/spike-qr)
+          </Link>
         </div>
       </section>
     </div>

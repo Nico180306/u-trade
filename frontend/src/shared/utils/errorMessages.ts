@@ -1,22 +1,31 @@
 import { ApiError } from '../../api/client'
 import {
   ERROR_MESSAGES,
+  extractPositiveSeconds,
+  formatRateLimitMessage,
+  formatWaitDuration,
   getErrorMessage as getCodeErrorMessage,
 } from '../constants/errorMessages'
 
-export { ERROR_MESSAGES }
+export { ERROR_MESSAGES, formatWaitDuration }
 
-export function formatWaitDuration(seconds: number): string {
-  const safeSeconds = Math.max(1, Math.ceil(seconds))
-  if (safeSeconds < 60) {
-    return `${safeSeconds} ${safeSeconds === 1 ? 'segundo' : 'segundos'}`
+export function getRateLimitWaitSeconds(error: unknown): number | null {
+  if (!(error instanceof ApiError)) {
+    return null
   }
-  const minutes = Math.floor(safeSeconds / 60)
-  const remainder = safeSeconds % 60
-  if (remainder === 0) {
-    return `${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`
+  if (error.code === 'OTP_RATE_LIMITED') {
+    return (
+      extractPositiveSeconds(error.details.retry_after_seconds) ??
+      extractPositiveSeconds(error.details.wait_seconds)
+    )
   }
-  return `${minutes} min ${remainder} s`
+  if (error.code === 'THROTTLED') {
+    return (
+      extractPositiveSeconds(error.details.wait_seconds) ??
+      extractPositiveSeconds(error.details.retry_after_seconds)
+    )
+  }
+  return null
 }
 
 function firstDetailMessage(details: Record<string, unknown>): string | null {
@@ -68,14 +77,9 @@ export function getErrorMessage(
         ? 'El código no coincide. Te queda 1 intento antes de bloquear este código.'
         : `El código no coincide. Te quedan ${remaining} intentos.`
     }
-    if (
-      error.code === 'OTP_RATE_LIMITED' &&
-      typeof error.details.retry_after_seconds === 'number'
-    ) {
-      return `Has alcanzado el límite de 3 envíos en 15 minutos. Intenta de nuevo en ${formatWaitDuration(error.details.retry_after_seconds)}.`
-    }
-    if (error.code === 'THROTTLED' && typeof error.details.wait_seconds === 'number') {
-      return `Demasiados intentos. Intenta nuevamente en ${formatWaitDuration(error.details.wait_seconds)}.`
+    const rateLimitMessage = formatRateLimitMessage(error.code, error.details)
+    if (rateLimitMessage) {
+      return rateLimitMessage
     }
     if (error.code === 'VALIDATION_ERROR') {
       const detail = firstDetailMessage(error.details)
@@ -83,7 +87,7 @@ export function getErrorMessage(
         return detail
       }
     }
-    return getCodeErrorMessage(error.code, error.message || fallback)
+    return getCodeErrorMessage(error.code, error.message || fallback, error.details)
   }
 
   if (error instanceof Error && error.message) {
