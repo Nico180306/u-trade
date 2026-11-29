@@ -99,29 +99,31 @@ def test_signature_is_valid_and_never_exposes_the_secret(cloudinary_config, sell
     from cloudinary.utils import api_sign_request
 
     data = media.generate_cloudinary_upload_signature(seller_profile.user, purpose="sales")
+    params = data["upload_params"]
 
     expected = api_sign_request(
         {
             "allowed_formats": "jpg,png,webp",
             "folder": "utrade/sales",
-            "timestamp": data["timestamp"],
+            "timestamp": params["timestamp"],
         },
         "secret-no-exponer",
     )
-    assert data["signature"] == expected
-    assert data["folder"] == "utrade/sales"
-    assert data["allowed_formats"] == "jpg,png,webp"
+    assert params["signature"] == expected
+    assert params["folder"] == "utrade/sales"
+    assert params["allowed_formats"] == "jpg,png,webp"
+    assert params["api_key"] == "123456789"
     assert data["max_file_size_bytes"] == 3145728
-    assert data["expires_at"] - data["timestamp"] == 600
     assert data["cloud_name"] == "utrade-test"
-    assert data["api_key"] == "123456789"
+    assert data["upload_url"] == "https://api.cloudinary.com/v1_1/utrade-test/image/upload"
+    assert "expires_at" not in data
     assert "secret-no-exponer" not in repr(data)
-    assert "api_secret" not in data
+    assert "api_secret" not in data and "api_secret" not in params
 
 
 def test_logos_purpose_uses_the_logos_folder(cloudinary_config, seller_profile):
     data = media.generate_cloudinary_upload_signature(seller_profile.user, purpose="logos")
-    assert data["folder"] == "utrade/logos"
+    assert data["upload_params"]["folder"] == "utrade/logos"
 
 
 def test_signature_requires_an_active_seller(cloudinary_config, user):

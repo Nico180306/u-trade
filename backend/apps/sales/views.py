@@ -215,6 +215,12 @@ class SaleItemAdjustStockView(SellerSalesView):
 
 
 class UploadSignatureView(SellerSalesView):
+    """Firma una subida directa a Cloudinary.
+
+    El frontend debe enviar a upload_url un FormData con file más cada clave de upload_params,
+    tal cual y sin agregar ningún otro campo.
+    """
+
     @extend_schema(
         operation_id="media_upload_signature",
         tags=["media"],

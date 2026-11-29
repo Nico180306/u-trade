@@ -7,24 +7,56 @@ pytestmark = pytest.mark.django_db
 URL = "/api/v1/media/upload-signature/"
 
 
-def test_seller_gets_a_signature_without_the_secret(seller_client, cloudinary_config):
-    response = seller_client.post(URL, {"purpose": "sales"}, format="json")
+UPLOAD_PARAM_KEYS = {"api_key", "timestamp", "signature", "folder", "allowed_formats"}
+SIGNED_KEYS = ("folder", "allowed_formats", "timestamp")
 
+
+def _signature(seller_client, purpose="sales"):
+    response = seller_client.post(URL, {"purpose": purpose}, format="json")
     assert response.status_code == 200, response.content
-    body = response.json()
-    assert set(body) == {
-        "cloud_name",
-        "api_key",
-        "upload_url",
-        "timestamp",
-        "expires_at",
-        "signature",
-        "folder",
-        "allowed_formats",
-        "max_file_size_bytes",
-    }
-    assert body["folder"] == "utrade/sales"
+    return response
+
+
+def test_response_separates_signed_upload_params(seller_client, cloudinary_config):
+    body = _signature(seller_client).json()
+
+    assert set(body) == {"upload_url", "cloud_name", "max_file_size_bytes", "upload_params"}
+    assert body["upload_url"] == "https://api.cloudinary.com/v1_1/utrade-test/image/upload"
+    assert body["cloud_name"] == "utrade-test"
+    assert body["max_file_size_bytes"] == 3 * 1024 * 1024
+    # Exactamente lo que se copia al FormData: ni una clave más.
+    assert set(body["upload_params"]) == UPLOAD_PARAM_KEYS
+    assert body["upload_params"]["folder"] == "utrade/sales"
+
+
+def test_response_no_longer_has_expires_at(seller_client, cloudinary_config):
+    body = _signature(seller_client).json()
+
+    assert "expires_at" not in body
+    assert "expires_at" not in body["upload_params"]
+
+
+def test_signature_matches_the_returned_upload_params(seller_client, cloudinary_config):
+    from cloudinary.utils import api_sign_request
+
+    params = _signature(seller_client, purpose="logos").json()["upload_params"]
+
+    signed = {key: params[key] for key in SIGNED_KEYS}
+    assert params["signature"] == api_sign_request(signed, "secret-no-exponer")
+    assert params["folder"] == "utrade/logos"
+
+
+def test_allowed_formats_is_the_exact_string(seller_client, cloudinary_config):
+    params = _signature(seller_client).json()["upload_params"]
+
+    assert params["allowed_formats"] == "jpg,png,webp"
+
+
+def test_api_secret_never_appears_in_the_response(seller_client, cloudinary_config):
+    response = _signature(seller_client)
+
     assert "secret-no-exponer" not in response.content.decode()
+    assert "api_secret" not in response.content.decode()
 
 
 def test_unknown_purpose_is_a_validation_error(seller_client, cloudinary_config):

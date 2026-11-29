@@ -32,7 +32,6 @@ PURPOSE_FOLDERS = {
 }
 ALLOWED_FORMATS = "jpg,png,webp"
 MAX_FILE_SIZE_BYTES = 3 * 1024 * 1024  # 3 MB
-SIGNATURE_VALIDITY_SECONDS = 10 * 60
 MAX_URL_LENGTH = 500
 MAX_PUBLIC_ID_LENGTH = 255
 
@@ -97,8 +96,11 @@ def validate_cloudinary_asset(image_url: str, image_public_id: str) -> None:
 def generate_cloudinary_upload_signature(user, *, purpose: str) -> dict:
     """Firma una subida directa del navegador a Cloudinary (solo vendedores activos).
 
-    Se firman únicamente la carpeta, los formatos permitidos y el timestamp. El API secret se
-    usa para firmar y jamás se incluye en la respuesta.
+    Cloudinary firma TODOS los campos del FormData salvo file, cloud_name, resource_type y
+    api_key. Por eso los parámetros firmados viajan aparte, en `upload_params`, construidos a
+    partir del MISMO diccionario que se firma: lo firmado y lo enviado no pueden diferir. Los
+    datos informativos (upload_url, cloud_name, max_file_size_bytes) quedan fuera. El API secret
+    se usa para firmar y jamás se incluye en la respuesta.
     """
     if not (user and user.is_authenticated and user.is_seller):
         raise DomainError(
@@ -122,17 +124,16 @@ def generate_cloudinary_upload_signature(user, *, purpose: str) -> dict:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
-    timestamp = int(time.time())
-    params = {"allowed_formats": ALLOWED_FORMATS, "folder": folder, "timestamp": timestamp}
-    signature = api_sign_request(params, config.api_secret)
-    return {
-        "cloud_name": config.cloud_name,
-        "api_key": config.api_key,
-        "upload_url": f"https://{UPLOAD_HOST}/v1_1/{config.cloud_name}/image/upload",
-        "timestamp": timestamp,
-        "expires_at": timestamp + SIGNATURE_VALIDITY_SECONDS,
-        "signature": signature,
+    params_to_sign = {
         "folder": folder,
         "allowed_formats": ALLOWED_FORMATS,
+        "timestamp": int(time.time()),
+    }
+    signature = api_sign_request(params_to_sign, config.api_secret)
+    upload_params = {**params_to_sign, "api_key": config.api_key, "signature": signature}
+    return {
+        "upload_url": f"https://{UPLOAD_HOST}/v1_1/{config.cloud_name}/image/upload",
+        "cloud_name": config.cloud_name,
         "max_file_size_bytes": MAX_FILE_SIZE_BYTES,
+        "upload_params": upload_params,
     }

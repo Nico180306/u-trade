@@ -129,13 +129,18 @@ class UploadSignatureRequestSerializer(serializers.Serializer):
     purpose = serializers.ChoiceField(choices=UploadPurpose.choices)
 
 
-class UploadSignatureSerializer(serializers.Serializer):
-    cloud_name = serializers.CharField()
+class UploadParamsSerializer(serializers.Serializer):
+    """Campos que el frontend copia tal cual al FormData de la subida a Cloudinary."""
+
     api_key = serializers.CharField()
-    upload_url = serializers.URLField()
     timestamp = serializers.IntegerField()
-    expires_at = serializers.IntegerField()
     signature = serializers.CharField()
     folder = serializers.CharField()
     allowed_formats = serializers.CharField()
+
+
+class UploadSignatureSerializer(serializers.Serializer):
+    upload_url = serializers.URLField()
+    cloud_name = serializers.CharField()
     max_file_size_bytes = serializers.IntegerField()
+    upload_params = UploadParamsSerializer()
