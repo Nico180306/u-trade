@@ -141,6 +141,21 @@ def test_publish_sale_succeeds_and_audits(seller_profile, make_sale, make_item, 
     assert audit_actions(sale.id) == ["SALE_PUBLISHED"]
 
 
+def test_publish_sale_fails_if_seller_profile_was_deactivated(seller_profile, make_sale, make_item):
+    sale = make_sale(seller_profile)
+    make_item(sale)
+    # Como lo deja anonymize_user_account: perfil desactivado (la instancia en memoria no cambia).
+    type(seller_profile).objects.filter(pk=seller_profile.pk).update(is_active=False)
+
+    with pytest.raises(DomainError) as exc:
+        services.publish_sale(seller_profile, sale.id)
+
+    assert _code(exc) == "NOT_A_SELLER"
+    assert exc.value.status_code == 403
+    sale.refresh_from_db()
+    assert sale.status == SaleStatus.DRAFT
+
+
 def test_publish_sale_twice_fails(seller_profile, make_sale, make_item):
     sale = make_sale(seller_profile)
     make_item(sale)

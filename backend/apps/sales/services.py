@@ -16,11 +16,13 @@ from django.db.models import F, Max
 from django.utils import timezone
 from rest_framework import status
 
+from apps.accounts.models import User
 from apps.core.exceptions import DomainError
 from apps.core.services import record_audit
 from apps.sales.media import validate_cloudinary_asset
 from apps.sales.models import PaymentMethod, SaleItem, SalePhase, SaleStatus, ScheduledSale
 from apps.sales.selectors import sale_item_has_reservations, sale_phase
+from apps.sellers.models import SellerProfile
 
 SALE_EDITABLE_FIELDS = (
     "title",
@@ -201,9 +203,23 @@ def update_sale(seller_profile, sale_id: uuid.UUID, **changes) -> ScheduledSale:
 
 
 def publish_sale(seller_profile, sale_id: uuid.UUID) -> ScheduledSale:
-    """Pasa DRAFT -> PUBLISHED si tiene productos activos y un horario futuro válido."""
+    """Pasa DRAFT -> PUBLISHED si tiene productos activos y un horario futuro válido.
+
+    Bloquea en el mismo orden que accounts.services.anonymize_user_account (User, después
+    SellerProfile, después ScheduledSale; Regla 4). Así, si la cuenta se elimina al mismo tiempo,
+    una de las dos operaciones espera a la otra y nunca queda una venta PUBLISHED de un perfil
+    ya desactivado.
+    """
     with transaction.atomic():
-        sale = _lock_sale(sale_id, seller_profile)
+        User.objects.select_for_update().get(pk=seller_profile.user_id)
+        profile = SellerProfile.objects.select_for_update().filter(pk=seller_profile.pk).first()
+        if profile is None or not profile.is_active:
+            raise DomainError(
+                "NOT_A_SELLER",
+                "Necesitas un perfil de vendedor activo.",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        sale = _lock_sale(sale_id, profile)
         if sale.status != SaleStatus.DRAFT:
             raise _phase_invalid("Solo un borrador se puede publicar.", sale)
         if _active_items_count(sale) < 1:
