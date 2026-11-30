@@ -39,7 +39,7 @@ Este archivo es vinculante para todo agente de IA y desarrollador del proyecto *
 | `MAX_ACTIVE_RESERVATIONS_PER_BUYER` | `5` | Máximo de reservas `CONFIRMED` simultáneas por comprador |
 | `REVIEW_SELLER_COOLDOWN_DAYS` | `30` | Máximo 1 reseña por par `(buyer, seller)` en esta ventana |
 | `OTP_TTL_MINUTES` / `OTP_MAX_ATTEMPTS` | `10` / `5` | Expiración e intentos fallidos antes de `OTP_LOCKED` |
-| `OTP_MAX_SENDS_PER_15MIN` | `3` | Máximo de envíos de OTP por `(usuario, propósito)` e IP cada 15 min |
+| `OTP_MAX_SENDS_PER_15MIN` | `3` | Máximo de envíos de OTP por `(usuario, propósito)` cada 15 min, aplicado en `accounts.services.request_email_otp`. Aparte, el throttle `otp_request` es un techo por IP (`X-Client-IP`) de `30/15m` calibrado para el NAT del campus UISEK |
 
 ## 4. Flujo Git y Seguridad del Repositorio
 
