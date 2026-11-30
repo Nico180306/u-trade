@@ -40,8 +40,8 @@ Este documento convierte las reglas congeladas de `docs/architecture/blueprint-v
 
 1. **Ventas de hoy:** acceso público, filtros o agrupación por fase, tarjetas con horario, ubicación, stock, cuenta regresiva sincronizada y métodos de pago.
 2. **Detalle de venta:** productos, cantidades/precios, perfil del emprendimiento y los cinco datos críticos; el CTA de reserva se adapta a uno o varios productos.
-3. **Confirmar reserva:** mostrar resumen y pedir autenticación en modal solo en este punto. Para la primera reserva, continuar con verificación de correo OTP de seis dígitos.
-4. **Resultado:** confirmar la reserva y ofrecer el acceso a su QR/código para el retiro presencial; dejar claro que el pago es externo.
+3. **Confirmar reserva:** mostrar resumen y pedir autenticación en modal solo en este punto. Para la primera reserva, continuar con verificación de correo OTP de seis dígitos. Comunicar cuando aplique el límite máximo de 5 reservas activas (`CONFIRMED`) simultáneas.
+4. **Resultado y cancelación:** confirmar la reserva y ofrecer el acceso a su QR/código para el retiro presencial; dejar claro que el pago es externo y que la cancelación libre por parte del comprador opera hasta 30 minutos antes de `ends_at` (`0` strikes).
 5. **Perfil público:** datos del emprendimiento, calificación y reseñas visibles sin login, con reportes disponibles según permisos.
 
 ### `feature/sales-management-fe`
@@ -50,7 +50,7 @@ Este documento convierte las reglas congeladas de `docs/architecture/blueprint-v
 2. **Crear/editar borrador:** datos de venta, horario, ubicación, métodos de pago e ítems; cargar imágenes de forma directa a Cloudinary.
 3. **Publicar:** revisar campos requeridos y confirmar; después de publicar, cambiar stock únicamente mediante ajustes delta.
 4. **Gestionar venta:** `-1`, `+1`, `+5` para stock; “Duplicar venta” para iniciar otra; cancelar con confirmación y consecuencias explícitas.
-5. **Reservas y entregas:** revisar reservas, validar QR/código y confirmar entrega; ofrecer “Liberar reserva” solo bajo las condiciones permitidas y con motivo obligatorio.
+5. **Reservas, entregas y conciliación:** revisar reservas, validar QR/código y confirmar entrega; ofrecer “Liberar reserva” solo durante `En curso` tras el candado de 30 min y con motivo obligatorio. Durante las 2 horas de conciliación (`RECONCILING`), permitir únicamente conciliar entregas olvidadas y bloquear nuevas liberaciones.
 
 ### `feature/reviews-reports-fe`
 
