@@ -35,10 +35,10 @@ export function HomePage() {
                 Ir a mi perfil
               </Link>
               <Link
-                to={user.is_seller ? '/seller/profile' : '/become-seller'}
+                to={user.is_seller ? '/seller/sales' : '/become-seller'}
                 className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-line bg-surface px-5 text-base font-semibold text-ink-900 transition-colors hover:bg-canvas sm:w-auto"
               >
-                {user.is_seller ? 'Mi emprendimiento' : 'Quiero vender en U-Trade'}
+                {user.is_seller ? 'Gestionar mis ventas' : 'Quiero vender en U-Trade'}
               </Link>
             </>
           ) : (

@@ -216,6 +216,193 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/upload-signature/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Firma una subida directa de imagen a Cloudinary (jpg, png, webp; hasta 3 MB).
+         * @description Firma una subida directa a Cloudinary.
+         *
+         *     El frontend debe enviar a upload_url un FormData con file más cada clave de upload_params,
+         *     tal cual y sin agregar ningún otro campo.
+         */
+        post: operations["media_upload_signature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/sales/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ventas del vendedor, de la más reciente a la más antigua.
+         * @description Base: permisos de vendedor activo y utilidades de lectura con propiedad estricta.
+         */
+        get: operations["seller_sales_list"];
+        put?: never;
+        /**
+         * Crea una venta en borrador.
+         * @description Base: permisos de vendedor activo y utilidades de lectura con propiedad estricta.
+         */
+        post: operations["seller_sales_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/sales/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base: permisos de vendedor activo y utilidades de lectura con propiedad estricta. */
+        get: operations["seller_sales_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edita una venta (no si está cancelada o ya terminó).
+         * @description Base: permisos de vendedor activo y utilidades de lectura con propiedad estricta.
+         */
+        patch: operations["seller_sales_update"];
+        trace?: never;
+    };
+    "/api/v1/seller/sales/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancela un borrador o una venta publicada que no ha terminado.
+         * @description Base: permisos de vendedor activo y utilidades de lectura con propiedad estricta.
+         */
+        post: operations["seller_sales_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/sales/{id}/duplicate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplica la venta y sus productos activos en un nuevo borrador.
+         * @description Base: permisos de vendedor activo y utilidades de lectura con propiedad estricta.
+         */
+        post: operations["seller_sales_duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/sales/{id}/items/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Base: permisos de vendedor activo y utilidades de lectura con propiedad estricta. */
+        get: operations["seller_sale_items_list"];
+        put?: never;
+        /** @description Base: permisos de vendedor activo y utilidades de lectura con propiedad estricta. */
+        post: operations["seller_sale_items_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/sales/{id}/items/{item_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Base: permisos de vendedor activo y utilidades de lectura con propiedad estricta. */
+        delete: operations["seller_sale_items_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Edita un producto. En venta publicada el stock solo cambia con adjust-stock.
+         * @description Base: permisos de vendedor activo y utilidades de lectura con propiedad estricta.
+         */
+        patch: operations["seller_sale_items_update"];
+        trace?: never;
+    };
+    "/api/v1/seller/sales/{id}/items/{item_id}/adjust-stock/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suma o resta stock (delta) en una venta publicada que no ha terminado.
+         * @description Base: permisos de vendedor activo y utilidades de lectura con propiedad estricta.
+         */
+        post: operations["seller_sale_items_adjust_stock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/sales/{id}/publish/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publica un borrador con al menos un producto activo.
+         * @description Base: permisos de vendedor activo y utilidades de lectura con propiedad estricta.
+         */
+        post: operations["seller_sales_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sellers/{id}/": {
         parameters: {
             query?: never;
@@ -364,9 +551,19 @@ export interface components {
          *     * `SELLER_APPLICATION_NOT_PENDING` - Seller Application Not Pending
          *     * `REJECTION_REASON_REQUIRED` - Rejection Reason Required
          *     * `NOT_A_SELLER` - Not A Seller
+         *     * `INVALID_MEDIA_ASSET` - Invalid Media Asset
+         *     * `MEDIA_NOT_CONFIGURED` - Media Not Configured
+         *     * `SALE_PHASE_INVALID` - Sale Phase Invalid
+         *     * `SALE_REQUIRES_ITEMS` - Sale Requires Items
+         *     * `SALE_INVALID_SCHEDULE` - Sale Invalid Schedule
+         *     * `STOCK_EDIT_REQUIRES_DELTA` - Stock Edit Requires Delta
+         *     * `ITEM_HAS_RESERVATIONS` - Item Has Reservations
+         *     * `INSUFFICIENT_STOCK` - Insufficient Stock
+         *     * `INVALID_STOCK_ADJUSTMENT` - Invalid Stock Adjustment
+         *     * `SELLER_HAS_ACTIVE_SALES` - Seller Has Active Sales
          * @enum {string}
          */
-        ErrorCodeEnum: "VALIDATION_ERROR" | "PARSE_ERROR" | "NOT_AUTHENTICATED" | "PERMISSION_DENIED" | "CSRF_FAILED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "UNSUPPORTED_MEDIA_TYPE" | "THROTTLED" | "INTERNAL_ERROR" | "FORBIDDEN_PROXY" | "UNAUTHORIZED" | "CONSENT_REQUIRED" | "DISPOSABLE_EMAIL" | "EMAIL_ALREADY_REGISTERED" | "INVALID_CREDENTIALS" | "INVALID_PASSWORD" | "INVALID_RESET_TOKEN" | "EMAIL_ALREADY_VERIFIED" | "UISEK_ALREADY_VERIFIED" | "UISEK_EMAIL_ALREADY_IN_USE" | "INVALID_UISEK_EMAIL" | "OTP_INVALID" | "OTP_EXPIRED_OR_INVALID" | "OTP_LOCKED" | "OTP_RATE_LIMITED" | "UISEK_NOT_VERIFIED" | "ALREADY_A_SELLER" | "SELLER_APPLICATION_ALREADY_PENDING" | "SELLER_APPLICATION_NOT_PENDING" | "REJECTION_REASON_REQUIRED" | "NOT_A_SELLER";
+        ErrorCodeEnum: "VALIDATION_ERROR" | "PARSE_ERROR" | "NOT_AUTHENTICATED" | "PERMISSION_DENIED" | "CSRF_FAILED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "UNSUPPORTED_MEDIA_TYPE" | "THROTTLED" | "INTERNAL_ERROR" | "FORBIDDEN_PROXY" | "UNAUTHORIZED" | "CONSENT_REQUIRED" | "DISPOSABLE_EMAIL" | "EMAIL_ALREADY_REGISTERED" | "INVALID_CREDENTIALS" | "INVALID_PASSWORD" | "INVALID_RESET_TOKEN" | "EMAIL_ALREADY_VERIFIED" | "UISEK_ALREADY_VERIFIED" | "UISEK_EMAIL_ALREADY_IN_USE" | "INVALID_UISEK_EMAIL" | "OTP_INVALID" | "OTP_EXPIRED_OR_INVALID" | "OTP_LOCKED" | "OTP_RATE_LIMITED" | "UISEK_NOT_VERIFIED" | "ALREADY_A_SELLER" | "SELLER_APPLICATION_ALREADY_PENDING" | "SELLER_APPLICATION_NOT_PENDING" | "REJECTION_REASON_REQUIRED" | "NOT_A_SELLER" | "INVALID_MEDIA_ASSET" | "MEDIA_NOT_CONFIGURED" | "SALE_PHASE_INVALID" | "SALE_REQUIRES_ITEMS" | "SALE_INVALID_SCHEDULE" | "STOCK_EDIT_REQUIRES_DELTA" | "ITEM_HAS_RESERVATIONS" | "INSUFFICIENT_STOCK" | "INVALID_STOCK_ADJUSTMENT" | "SELLER_HAS_ACTIVE_SALES";
         /** @description Formato uniforme de errores de la API (solo documentación OpenAPI). */
         ErrorResponse: {
             code: components["schemas"]["ErrorCodeEnum"];
@@ -419,12 +616,49 @@ export interface components {
             full_name?: string;
             phone_number?: string;
         };
-        /** @description logo_url/logo_public_id no son editables todavía (validación Cloudinary en Orden 4). */
+        /**
+         * @description Incluye initial_stock y available_stock para que, en una venta publicada, el servicio
+         *     responda STOCK_EDIT_REQUIRES_DELTA en lugar de ignorarlos en silencio.
+         */
+        PatchedSaleItemUpdateRequest: {
+            name?: string;
+            description?: string;
+            /** Format: decimal */
+            unit_price?: string;
+            initial_stock?: number;
+            available_stock?: number;
+            image_url?: string;
+            image_public_id?: string;
+            max_per_buyer?: number;
+            display_order?: number;
+            is_active?: boolean;
+        };
+        PatchedSaleUpdateRequest: {
+            title?: string;
+            description?: string;
+            location_text?: string;
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string;
+            accepted_payment_methods?: components["schemas"]["PaymentMethodEnum"][];
+        };
+        /** @description El logo se valida contra Cloudinary en services (INVALID_MEDIA_ASSET). */
         PatchedSellerProfileUpdateRequest: {
             venture_name?: string;
             description?: string;
             contact_phone?: string;
+            logo_url?: string | null;
+            logo_public_id?: string | null;
         };
+        /**
+         * @description * `CASH` - Efectivo
+         *     * `TRANSFER` - Transferencia
+         *     * `DEUNA` - DeUna
+         *     * `PEIGO` - Peigo
+         * @enum {string}
+         */
+        PaymentMethodEnum: "CASH" | "TRANSFER" | "DEUNA" | "PEIGO";
         /**
          * @description * `BUYER_EMAIL` - Correo personal del comprador
          *     * `UISEK_SELLER` - Correo institucional del vendedor
@@ -440,6 +674,77 @@ export interface components {
             accept_terms: boolean;
             accept_privacy: boolean;
         };
+        /** @description `phase` se calcula en cada respuesta con sale_phase(); nunca se guarda. */
+        Sale: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly title: string;
+            readonly description: string;
+            readonly location_text: string;
+            /** Format: date-time */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly ends_at: string;
+            readonly accepted_payment_methods: components["schemas"]["PaymentMethodEnum"][];
+            readonly status: components["schemas"]["SaleStatusEnum"];
+            readonly phase: string | null;
+            /** Format: uuid */
+            readonly cloned_from: string;
+            readonly items: components["schemas"]["SaleItem"][];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        SaleCreateRequest: {
+            title: string;
+            description?: string;
+            location_text: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            accepted_payment_methods: components["schemas"]["PaymentMethodEnum"][];
+        };
+        SaleItem: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly description: string;
+            /** Format: decimal */
+            readonly unit_price: string;
+            /** Format: uri */
+            readonly image_url: string;
+            readonly image_public_id: string;
+            readonly initial_stock: number;
+            readonly available_stock: number;
+            readonly max_per_buyer: number;
+            readonly display_order: number;
+            readonly is_active: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        SaleItemCreateRequest: {
+            name: string;
+            description?: string;
+            /** Format: decimal */
+            unit_price: string;
+            initial_stock: number;
+            image_url?: string;
+            image_public_id?: string;
+            max_per_buyer?: number;
+            display_order?: number;
+            is_active?: boolean;
+        };
+        /**
+         * @description * `DRAFT` - Borrador
+         *     * `PUBLISHED` - Publicada
+         *     * `CANCELLED` - Cancelada
+         * @enum {string}
+         */
+        SaleStatusEnum: "DRAFT" | "PUBLISHED" | "CANCELLED";
         SellerApplication: {
             /** Format: uuid */
             readonly id: string;
@@ -504,9 +809,36 @@ export interface components {
          * @enum {string}
          */
         StatusEnum: "PENDING" | "APPROVED" | "REJECTED";
+        StockAdjustRequest: {
+            delta: number;
+        };
         UisekOTPRequestRequest: {
             /** Format: email */
             uisek_email: string;
+        };
+        /** @description Campos que el frontend copia tal cual al FormData de la subida a Cloudinary. */
+        UploadParams: {
+            api_key: string;
+            timestamp: number;
+            signature: string;
+            folder: string;
+            allowed_formats: string;
+        };
+        /**
+         * @description * `sales` - Imagen de producto de una venta
+         *     * `logos` - Logo del emprendimiento
+         * @enum {string}
+         */
+        UploadPurposeEnum: "sales" | "logos";
+        UploadSignature: {
+            /** Format: uri */
+            upload_url: string;
+            cloud_name: string;
+            max_file_size_bytes: number;
+            upload_params: components["schemas"]["UploadParams"];
+        };
+        UploadSignatureRequestRequest: {
+            purpose: components["schemas"]["UploadPurposeEnum"];
         };
         UserMe: {
             /** Format: uuid */
@@ -835,6 +1167,14 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -1080,6 +1420,626 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthUnavailableResponse"];
+                };
+            };
+        };
+    };
+    media_upload_signature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadSignatureRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadSignature"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_sales_list: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `DRAFT` - Borrador
+                 *     * `PUBLISHED` - Publicada
+                 *     * `CANCELLED` - Cancelada
+                 */
+                status?: "DRAFT" | "PUBLISHED" | "CANCELLED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_sales_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_sales_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_sales_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSaleUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_sales_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_sales_duplicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_sale_items_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleItem"][];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_sale_items_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleItemCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleItem"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_sale_items_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sin contenido. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_sale_items_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSaleItemUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleItem"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_sale_items_adjust_stock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockAdjustRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleItem"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_sales_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

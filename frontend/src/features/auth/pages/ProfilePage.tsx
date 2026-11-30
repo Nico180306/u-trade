@@ -233,8 +233,14 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
           {user.is_seller ? (
             <>
               <Link
-                to="/seller/profile"
+                to="/seller/sales"
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-900"
+              >
+                Mis ventas
+              </Link>
+              <Link
+                to="/seller/profile"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
               >
                 Mi emprendimiento
               </Link>

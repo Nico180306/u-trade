@@ -1,26 +1,17 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { apiRequest } from '../../api/client'
+import type { components } from '../../api/schema'
 import { getErrorMessage } from '../utils/errorMessages'
 import { Alert } from './Alert'
 import { Badge } from './Badge'
 import { Button } from './Button'
 
-export type CloudinaryUploadPurpose = 'sale_item' | 'seller_logo'
+export type CloudinaryUploadPurpose = components['schemas']['UploadPurposeEnum']
+export type CloudinaryUploadSignatureResponse = components['schemas']['UploadSignature']
 
 export interface CloudinaryUploadResult {
   imageUrl: string
   imagePublicId: string
-}
-
-// TODO: migrar a schema.d.ts tras merge de feature/sales-management-be
-export interface CloudinaryUploadSignatureResponse {
-  cloud_name: string
-  api_key: string
-  timestamp: number
-  signature: string
-  folder: string
-  max_file_size: number
-  allowed_formats: string[]
 }
 
 interface CloudinaryUploadApiResponse {
@@ -35,6 +26,7 @@ export interface CloudinaryImageUploaderProps {
   purpose: CloudinaryUploadPurpose
   currentImageUrl?: string | null
   onUploaded: (result: CloudinaryUploadResult) => void
+  onClear?: () => void
   disabled?: boolean
   label?: string
   hint?: string
@@ -75,6 +67,7 @@ export function CloudinaryImageUploader({
   purpose,
   currentImageUrl = null,
   onUploaded,
+  onClear,
   disabled = false,
   label,
   hint = 'Formatos permitidos: JPG, PNG o WebP. Tamaño máximo: 3 MB.',
@@ -166,12 +159,13 @@ export function CloudinaryImageUploader({
         return
       }
 
+      const uploadParams = signatureData.upload_params
       if (
-        !signatureData.cloud_name ||
-        !signatureData.api_key ||
-        !signatureData.signature ||
-        !signatureData.folder ||
-        !Number.isFinite(signatureData.timestamp)
+        !signatureData.upload_url ||
+        !uploadParams?.api_key ||
+        !uploadParams.signature ||
+        !uploadParams.folder ||
+        !Number.isFinite(uploadParams.timestamp)
       ) {
         replaceLocalPreview(null)
         setErrorMessage(
@@ -181,21 +175,27 @@ export function CloudinaryImageUploader({
       }
 
       if (
-        typeof signatureData.max_file_size === 'number' &&
-        signatureData.max_file_size > 0 &&
-        file.size > signatureData.max_file_size
+        typeof signatureData.max_file_size_bytes === 'number' &&
+        signatureData.max_file_size_bytes > 0 &&
+        file.size > signatureData.max_file_size_bytes
       ) {
         replaceLocalPreview(null)
         setErrorMessage(
-          `La imagen supera el límite autorizado (${formatFileSizeMb(signatureData.max_file_size)}).`,
+          `La imagen supera el límite autorizado (${formatFileSizeMb(signatureData.max_file_size_bytes)}).`,
         )
         return
       }
 
-      if (Array.isArray(signatureData.allowed_formats) && signatureData.allowed_formats.length > 0) {
-        const normalizedAllowed = signatureData.allowed_formats.map((fmt) => fmt.toLowerCase())
+      const rawAllowedFormats = uploadParams.allowed_formats
+        ? uploadParams.allowed_formats
+            .split(',')
+            .map((fmt) => fmt.trim().toLowerCase())
+            .filter(Boolean)
+        : []
+
+      if (rawAllowedFormats.length > 0) {
         const fileFormats = MIME_TO_CLOUDINARY_FORMAT[file.type] ?? []
-        const isAllowedByServer = fileFormats.some((fmt) => normalizedAllowed.includes(fmt))
+        const isAllowedByServer = fileFormats.some((fmt) => rawAllowedFormats.includes(fmt))
         if (!isAllowedByServer) {
           replaceLocalPreview(null)
           setErrorMessage('El formato de imagen no está habilitado por el servidor.')
@@ -204,24 +204,24 @@ export function CloudinaryImageUploader({
       }
 
       // 2. Subida directa firmada a Cloudinary SIN credentials ni X-CSRFToken,
-      // enviando estrictamente los campos firmados (file, api_key, timestamp, signature, folder).
+      // copiando file + cada clave exacta de upload_params (incluyendo allowed_formats).
       const formData = new FormData()
       formData.append('file', file)
-      formData.append('api_key', signatureData.api_key)
-      formData.append('timestamp', String(signatureData.timestamp))
-      formData.append('signature', signatureData.signature)
-      formData.append('folder', signatureData.folder)
+      formData.append('api_key', uploadParams.api_key)
+      formData.append('timestamp', String(uploadParams.timestamp))
+      formData.append('signature', uploadParams.signature)
+      formData.append('folder', uploadParams.folder)
+      if (uploadParams.allowed_formats) {
+        formData.append('allowed_formats', uploadParams.allowed_formats)
+      }
 
       let uploadResponse: Response
       try {
-        uploadResponse = await fetch(
-          `https://api.cloudinary.com/v1_1/${encodeURIComponent(signatureData.cloud_name)}/image/upload`,
-          {
-            method: 'POST',
-            credentials: 'omit',
-            body: formData,
-          },
-        )
+        uploadResponse = await fetch(signatureData.upload_url, {
+          method: 'POST',
+          credentials: 'omit',
+          body: formData,
+        })
       } catch {
         replaceLocalPreview(null)
         setErrorMessage(
@@ -264,10 +264,10 @@ export function CloudinaryImageUploader({
     }
   }
 
+  const isLogo = purpose === 'logos'
   const effectiveLabel =
-    label ?? (purpose === 'seller_logo' ? 'Logo del emprendimiento' : 'Foto del producto')
+    label ?? (isLogo ? 'Logo del emprendimiento' : 'Foto del producto')
   const previewSrc = localPreviewUrl ?? uploadedUrl ?? currentImageUrl ?? null
-  const isLogo = purpose === 'seller_logo'
 
   return (
     <div className={['flex flex-col gap-2', className].filter(Boolean).join(' ')}>
@@ -320,21 +320,41 @@ export function CloudinaryImageUploader({
               className="sr-only"
             />
 
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              fullWidth
-              loading={isUploading}
-              disabled={disabled}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {isUploading
-                ? 'Subiendo imagen…'
-                : previewSrc
-                  ? 'Cambiar imagen'
-                  : 'Seleccionar imagen'}
-            </Button>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                fullWidth
+                loading={isUploading}
+                disabled={disabled}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {isUploading
+                  ? 'Subiendo imagen…'
+                  : previewSrc
+                    ? 'Cambiar imagen'
+                    : 'Seleccionar imagen'}
+              </Button>
+
+              {onClear && previewSrc && !isUploading && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="md"
+                  disabled={disabled}
+                  onClick={() => {
+                    replaceLocalPreview(null)
+                    setUploadedUrl(null)
+                    setErrorMessage(null)
+                    setStatusMessage(null)
+                    onClear()
+                  }}
+                >
+                  Quitar
+                </Button>
+              )}
+            </div>
 
             <p id={messageId} className="text-xs text-ink-500">
               {hint}
