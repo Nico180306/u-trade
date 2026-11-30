@@ -98,7 +98,7 @@ Antes se validó el comando contra el PostgreSQL 16 local de tests (`--local-tes
 
 ## 6. Consecuencias y siguientes pasos
 
-- **Latencia de la primera consulta:** el primer lock tardó **922 ms**, frente a 47 ms en local. En su mayoría es el costo de abrir una conexión TLS nueva hacia el pooler en cada petición, consecuencia directa de `CONN_MAX_AGE = 0`. El resto son los viajes de ida y vuelta de `BEGIN`, `pg_backend_pid` y `SELECT ... FOR UPDATE`. La medición se hizo desde la máquina del equipo y no desde la región del backend. **Conviene medir esa latencia cuando el backend esté desplegado en Cloud Run.** Si en esa misma región sigue siendo alta, se evaluará `CONN_MAX_AGE > 0` con `CONN_HEALTH_CHECKS = True`, compatible con el pooler en modo transacción. Cualquier cambio de ese tipo requiere aprobación del equipo y actualizar el blueprint.
+- **Latencia de la primera consulta:** el primer lock tardó **922 ms**, frente a 47 ms en local. En su mayoría es el costo de abrir una conexión TLS nueva hacia el pooler en cada petición, consecuencia directa de `CONN_MAX_AGE = 0`. El resto son los viajes de ida y vuelta de `BEGIN`, `pg_backend_pid` y `SELECT ... FOR UPDATE`. La medición se hizo desde la máquina del equipo y no desde la región del backend. **Conviene medir esa latencia cuando el backend esté desplegado en Render Free**, el hosting oficial congelado para el MVP. El servicio de Render se creará en la región **Virginia (US East)**, la misma de Neon `us-east-1`, para reducir la latencia de la conexión TLS observada (922 ms). Si en esa misma región sigue siendo alta, se evaluará `CONN_MAX_AGE > 0` con `CONN_HEALTH_CHECKS = True`, compatible con el pooler en modo transacción. Cualquier cambio de ese tipo requiere aprobación del equipo y actualizar el blueprint.
 - **Cada `UPDATE` + `COMMIT` añadió unos 170 ms** desde la máquina local. Las transacciones con locks deben ser cortas: sin llamadas de red, correos ni esperas dentro de ellas. Eso refuerza la Regla 3: efectos externos solo en `transaction.on_commit()`.
 - **Restricciones del modo transacción de PgBouncer:**
   - no usar estado de sesión que deba sobrevivir a la transacción (`SET` fuera de `atomic`, advisory locks de sesión, `LISTEN/NOTIFY`, tablas temporales entre peticiones);
@@ -106,6 +106,13 @@ Antes se validó el comando contra el PostgreSQL 16 local de tests (`--local-tes
   - no volver a habilitar los cursores de servidor.
 - **Orden de bloqueo:** el spike bloquea una sola fila. La prevención de deadlocks con varias filas sigue dependiendo del orden por `id` ascendente de la Regla 4, y se probará con `TransactionTestCase` e hilos sobre PostgreSQL 16 en cada módulo.
 - **El comando `neon_lock_spike` se queda, de forma temporal.**
-  - **Por qué:** la medición pendiente desde Cloud Run requiere repetir exactamente esta prueba desde el contenedor desplegado, con la misma configuración. Tener el comando versionado garantiza que se mide lo mismo.
+  - **Por qué:** la medición pendiente desde Render requiere repetir exactamente esta prueba desde el contenedor desplegado, con la misma configuración. Tener el comando versionado garantiza que se mide lo mismo.
   - **Por qué es seguro mantenerlo:** no forma parte de ningún endpoint, no crea migraciones y se niega a conectar si la configuración no es la del pooler. Además, `--local-test` solo acepta hosts locales, y su test corre contra `postgres-test` en unos 0.5 s.
-  - **Cuándo se borra:** junto con su test, en la rama que registre la medición desde Cloud Run en este ADR.
+  - **Cuándo se borra:** junto con su test, en la rama que registre la medición desde Render en este ADR.
+
+## 7. Historial de cambios
+
+| Fecha | Cambio | Motivo |
+| :--- | :--- | :--- |
+| 2026-11-29 | Versión inicial, aceptada tras el spike contra Neon `-pooler`. | Validar `select_for_update()` a través de PgBouncer en modo transacción. |
+| 2026-11-29 | El destino del backend cambia de Cloud Run a Render Free, región Virginia (US East). La medición pendiente pasa a hacerse desde Render. | Render Free es el hosting oficial congelado para el MVP. Usar la misma región que Neon `us-east-1` reduce la latencia TLS observada (922 ms). |
