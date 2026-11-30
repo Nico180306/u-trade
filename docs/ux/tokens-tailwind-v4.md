@@ -28,11 +28,16 @@ Tailwind CSS v4 genera utilidades desde variables CSS declaradas en `@theme`. El
   --color-line: #d9e2dd;
 
   --color-stock-available: #18794e;
+  --color-stock-available-bg: #e7f4ed;
   --color-stock-low: #8a5200;
+  --color-stock-low-bg: #fff1d2;
   --color-stock-empty: #586563;
+  --color-stock-empty-bg: #eef2f1;
 
   --color-phase-upcoming: #2459a6;
+  --color-phase-upcoming-bg: #eaf1fb;
   --color-phase-active: #176b4b;
+  --color-phase-active-bg: #e7f4ed;
 
   --color-feedback-error: #b42318;
   --color-feedback-error-bg: #fef3f2;
@@ -51,11 +56,11 @@ Las variables `--color-*` habilitan utilidades como `bg-brand-700`, `text-stock-
 | --- | --- | --- |
 | `brand-700` | Acción primaria y enlaces principales | Texto blanco; validar contraste AA antes de uso final |
 | `accent-500` | Acento, selección o llamada secundaria | No usar texto blanco pequeño encima; preferir `accent-800` sobre `accent-100` |
-| `stock-available` | Existencias disponibles | Acompañar con “Disponible” y cantidad |
-| `stock-low` | Umbral de pocas unidades definido por producto/UX | Acompañar con texto como “Quedan pocas unidades” y cantidad cuando exista |
-| `stock-empty` | Sin unidades disponibles | Mostrar “Agotado”; no depender solo del tono gris |
-| `phase-upcoming` | Fase `UPCOMING` con etiqueta “Próxima” | Texto e icono/forma además del color |
-| `phase-active` | Fase `ACTIVE` con etiqueta “En curso” | Texto e icono/forma además del color |
+| `stock-available` / `stock-available-bg` | Existencias disponibles | Acompañar con “Disponible” y cantidad |
+| `stock-low` / `stock-low-bg` | Umbral de pocas unidades definido por producto/UX | Acompañar con texto como “Quedan pocas unidades” y cantidad cuando exista |
+| `stock-empty` / `stock-empty-bg` | Sin unidades disponibles | Mostrar “Agotado”; no depender solo del tono gris |
+| `phase-upcoming` / `phase-upcoming-bg` | Fase `UPCOMING` con etiqueta “Próxima” | Texto e icono/forma además del color |
+| `phase-active` / `phase-active-bg` | Fase `ACTIVE` con etiqueta “En curso” | Texto e icono/forma además del color |
 | `feedback-error` / `feedback-success` | Errores y confirmaciones | Combinar color, icono y mensaje textual claro |
 
 El umbral de “stock bajo” es una decisión de presentación, no una regla de dominio congelada. Debe definirse de forma consistente en el frontend y no alterar las cantidades del API.
