@@ -24,6 +24,10 @@ class ReservationStatus(models.TextChoices):
 
 CANCELLED_STATUSES = (ReservationStatus.CANCELLED_BY_BUYER, ReservationStatus.CANCELLED_BY_SELLER)
 
+# Motivos de sistema para `cancellation_reason` (las cancelaciones que no escribe una persona).
+SALE_CANCELLED_REASON = "SALE_CANCELLED"
+ACCOUNT_DELETED_REASON = "ACCOUNT_DELETED"
+
 
 class Reservation(BaseModel):
     """Reserva de un comprador sobre una venta programada."""

@@ -14,6 +14,9 @@ import json
 import logging
 import urllib.error
 import urllib.request
+from collections.abc import Iterable
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 
 import sentry_sdk
 from django.conf import settings
@@ -23,6 +26,21 @@ logger = logging.getLogger(__name__)
 
 RESEND_API_URL = "https://api.resend.com/emails"
 RESEND_TIMEOUT_SECONDS = 5
+
+# America/Guayaquil es UTC-5 fijo (sin horario de verano). Se usa un offset fijo en lugar de
+# zoneinfo para no depender de la base tzdata del sistema en la imagen Docker. Solo para el texto
+# legible de los correos: la API y la base de datos siguen en UTC estricto (Regla 5).
+ECUADOR_TZ = timezone(timedelta(hours=-5), "America/Guayaquil")
+
+
+def format_local_datetime(value: datetime) -> str:
+    """2026-11-30T20:00Z -> '30/11/2026 15:00 (hora de Ecuador)'."""
+    return f"{value.astimezone(ECUADOR_TZ):%d/%m/%Y %H:%M} (hora de Ecuador)"
+
+
+def _format_lines(lines: Iterable[tuple[str, int, Decimal]]) -> str:
+    return "\n".join(f"  - {qty} x {name} (${price:.2f} c/u)" for name, qty, price in lines)
+
 
 OTP_PURPOSE_LABELS = {
     "BUYER_EMAIL": "verificar tu correo de comprador",
@@ -126,4 +144,82 @@ class EmailService:
                 "Puedes corregir lo indicado y enviar una nueva solicitud."
             ),
             category="seller_application_rejected",
+        )
+
+    # --- Reservas ------------------------------------------------------------------------------
+
+    @classmethod
+    def send_reservation_confirmed(
+        cls,
+        to_email: str,
+        *,
+        venture_name: str,
+        sale_title: str,
+        location_text: str,
+        starts_at: datetime,
+        ends_at: datetime,
+        public_code: str,
+        lines: Iterable[tuple[str, int, Decimal]],
+        total: Decimal,
+    ) -> bool:
+        return cls.send(
+            to=to_email,
+            subject=f"U-Trade: reserva {public_code} confirmada",
+            body=(
+                f"Tu reserva en «{venture_name}» quedó confirmada.\n\n"
+                f"Venta: {sale_title}\n"
+                f"Lugar: {location_text}\n"
+                f"Desde: {format_local_datetime(starts_at)}\n"
+                f"Hasta: {format_local_datetime(ends_at)}\n"
+                f"Código de reserva: {public_code}\n\n"
+                f"Productos:\n{_format_lines(lines)}\n\n"
+                f"Total a pagar al vendedor: ${total:.2f}\n\n"
+                "El pago se realiza directamente con el vendedor al retirar tu pedido. "
+                "Presenta tu código QR o el código de reserva."
+            ),
+            category="reservation_confirmed",
+        )
+
+    @classmethod
+    def send_reservation_cancelled_by_buyer(
+        cls, to_email: str, *, venture_name: str, sale_title: str, public_code: str
+    ) -> bool:
+        return cls.send(
+            to=to_email,
+            subject=f"U-Trade: cancelaste la reserva {public_code}",
+            body=(
+                f"Cancelaste tu reserva {public_code} de «{sale_title}» ({venture_name}).\n\n"
+                "Esta cancelación no genera ninguna penalización."
+            ),
+            category="reservation_cancelled_by_buyer",
+        )
+
+    @classmethod
+    def send_reservation_released(
+        cls, to_email: str, *, venture_name: str, sale_title: str, public_code: str, reason: str
+    ) -> bool:
+        return cls.send(
+            to=to_email,
+            subject=f"U-Trade: el vendedor liberó tu reserva {public_code}",
+            body=(
+                f"«{venture_name}» liberó tu reserva {public_code} de «{sale_title}».\n\n"
+                f"Motivo indicado por el vendedor: {reason}\n\n"
+                "Esta liberación no genera ninguna penalización para ti."
+            ),
+            category="reservation_released",
+        )
+
+    @classmethod
+    def send_reservation_cancelled_by_sale(
+        cls, to_email: str, *, venture_name: str, sale_title: str, public_code: str
+    ) -> bool:
+        return cls.send(
+            to=to_email,
+            subject=f"U-Trade: la venta de tu reserva {public_code} fue cancelada",
+            body=(
+                f"La venta «{sale_title}» de «{venture_name}» fue cancelada, así que tu reserva "
+                f"{public_code} quedó anulada.\n\n"
+                "Esta cancelación no genera ninguna penalización para ti."
+            ),
+            category="reservation_cancelled_by_sale",
         )
