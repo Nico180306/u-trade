@@ -1,7 +1,10 @@
 """SellerApplication vía API: requisitos, unicidad de PENDING y re-solicitud."""
 
+from datetime import timedelta
+
 import pytest
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from apps.core.models import AuditLog
 from apps.core.testing import assert_error
@@ -104,10 +107,14 @@ def test_submit_requires_csrf(logged_client, uisek_user):
 
 
 def test_my_applications_are_listed_newest_first(logged_client, pending_application):
+    now = timezone.now()
     SellerApplication.objects.filter(pk=pending_application.pk).update(
-        status=SellerApplicationStatus.REJECTED, rejection_reason="Falta logo"
+        status=SellerApplicationStatus.REJECTED,
+        rejection_reason="Falta logo",
+        created_at=now - timedelta(minutes=10),
     )
     newest = submit(logged_client, venture_name="Segunda").json()
+    SellerApplication.objects.filter(pk=newest["id"]).update(created_at=now)
 
     body = logged_client.get(MINE).json()
 
