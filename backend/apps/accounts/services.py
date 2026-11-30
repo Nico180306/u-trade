@@ -232,8 +232,17 @@ def anonymize_user_account(user: User) -> None:
 
     Las sesiones quedan invalidadas porque cambia el hash de contraseña (HASH_SESSION_KEY ya no
     coincide) y porque ModelBackend rechaza usuarios con is_active=False.
+
+    Primero cancela las reservas CONFIRMED del usuario como comprador (restaurando stock) y después
+    aplica la lógica de vendedor. Orden de locks: User → SellerProfile propio → Sales asc →
+    Reservations asc → SaleItems asc. Si salta SELLER_HAS_ACTIVE_SALES, la transacción revierte
+    también las cancelaciones.
     """
+    # Import diferido: reservations depende de accounts (User), no al revés.
+    from apps.reservations.services import cancel_buyer_reservations_for_anonymization
+
     locked = User.objects.select_for_update().get(pk=user.pk)
+    cancel_buyer_reservations_for_anonymization(locked)
 
     if seller_has_blocking_published_sales(locked):
         raise DomainError(
@@ -242,8 +251,6 @@ def anonymize_user_account(user: User) -> None:
             "activas o en conciliación. Cancélalas o espera a que cierren.",
             status_code=status.HTTP_409_CONFLICT,
         )
-    # TODO(feature/reservations-engine-be): cancelar las reservas CONFIRMED del usuario que
-    #   correspondan, restaurando stock vía reservations.services.
     deactivate_seller_profile_for_anonymization(locked)
 
     locked.email = f"deleted_{locked.id.hex}@{ANONYMIZED_EMAIL_DOMAIN}"

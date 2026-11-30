@@ -1,7 +1,8 @@
 """Cancelaciones en bloque: venta cancelada y anonimización del comprador.
 
 Aquí se prueban los servicios directamente; su conexión con sales.cancel_sale y
-accounts.anonymize_user_account se prueba en la Fase 3.
+accounts.anonymize_user_account se prueba en test_integration_sales.py y
+test_integration_accounts.py.
 """
 
 import pytest

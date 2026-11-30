@@ -42,8 +42,8 @@ Uso por función:
 - cancel_reservations_for_cancelled_sale (desde sales.services.cancel_sale):
                                 ScheduledSale → Reservations CONFIRMED asc → SaleItems asc. Su
                                 AuditLog(actor=...) exige que el LLAMADOR bloquee el User del
-                                actor (KEY SHARE) antes de la venta: lo hará cancel_sale en la
-                                Fase 3.
+                                actor (KEY SHARE) antes de la venta: cancel_sale lo hace con
+                                lock_user_key_share(actor.pk) como primer paso.
 - cancel_buyer_reservations_for_anonymization (desde anonymize_user_account):
                                 User (FOR UPDATE) → SellerProfile propio (si existe) → Sales asc
                                 → Reservations asc → SaleItems asc.

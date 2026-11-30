@@ -39,14 +39,21 @@ def sale_phase(sale: ScheduledSale, now: datetime | None = None) -> str | None:
 
 
 def sale_item_has_reservations(item: SaleItem) -> bool:
-    """Indica si el ítem tiene reservas que impidan borrarlo o cambiar su precio.
+    """True si el ítem tiene reservas CONFIRMED o DELIVERED (bloquean cambiar su precio)."""
+    # Import diferido: reservations depende de sales, no al revés a nivel de módulo.
+    from apps.reservations.models import ReservationItem, ReservationStatus
 
-    Por ahora siempre False: aún no existe el modelo de reservas. Los tests la sustituyen con
-    monkeypatch para probar las guardias sin inventar tablas.
-    """
-    # TODO(feature/reservations-engine-be): consultar ReservationItem de reservas
-    #   CONFIRMED/DELIVERED.
-    return False
+    return ReservationItem.objects.filter(
+        sale_item=item,
+        reservation__status__in=[ReservationStatus.CONFIRMED, ReservationStatus.DELIVERED],
+    ).exists()
+
+
+def sale_item_has_any_reservation(item: SaleItem) -> bool:
+    """True si el ítem aparece en cualquier reserva, en cualquier estado (bloquea borrarlo)."""
+    from apps.reservations.models import ReservationItem
+
+    return ReservationItem.objects.filter(sale_item=item).exists()
 
 
 def seller_has_blocking_published_sales(user) -> bool:

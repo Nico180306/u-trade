@@ -21,7 +21,11 @@ from apps.core.exceptions import DomainError
 from apps.core.services import record_audit
 from apps.sales.media import validate_cloudinary_asset
 from apps.sales.models import PaymentMethod, SaleItem, SalePhase, SaleStatus, ScheduledSale
-from apps.sales.selectors import sale_item_has_reservations, sale_phase
+from apps.sales.selectors import (
+    sale_item_has_any_reservation,
+    sale_item_has_reservations,
+    sale_phase,
+)
 from apps.sellers.models import SellerProfile
 
 SALE_EDITABLE_FIELDS = (
@@ -244,8 +248,20 @@ def cancel_sale(sale_id: uuid.UUID, *, actor, seller_profile=None) -> ScheduledS
 
     `seller_profile` se envía cuando cancela el vendedor (valida propiedad); el Django Admin
     cancela sin él, con el administrador como `actor`.
+
+    Cancela también las reservas CONFIRMED de la venta (CANCELLED_BY_SELLER, motivo
+    SALE_CANCELLED, stock restaurado, 0 strikes, correo a cada comprador tras el commit).
+    Orden de locks (jerarquía de reservations.services): User del actor (FOR KEY SHARE, porque
+    los AuditLog lo referencian) → ScheduledSale → Reservations asc → SaleItems asc.
     """
+    # Import diferido: reservations depende de sales, no al revés a nivel de módulo.
+    from apps.reservations.services import (
+        cancel_reservations_for_cancelled_sale,
+        lock_user_key_share,
+    )
+
     with transaction.atomic():
+        lock_user_key_share(actor.pk)
         sale = _lock_sale(sale_id, seller_profile)
         if sale.status == SaleStatus.CANCELLED:
             raise _phase_invalid("La venta ya está cancelada.", sale)
@@ -255,8 +271,7 @@ def cancel_sale(sale_id: uuid.UUID, *, actor, seller_profile=None) -> ScheduledS
         previous_status = sale.status
         sale.status = SaleStatus.CANCELLED
         sale.save(update_fields=["status", "updated_at"])
-        # TODO(feature/reservations-engine-be): cancelar reservas CONFIRMED sin strike, restaurar
-        #   stock y notificar a los compradores con transaction.on_commit().
+        cancel_reservations_for_cancelled_sale(sale, actor=actor)
         record_audit(
             actor=actor,
             action="SALE_CANCELLED",
@@ -418,13 +433,17 @@ def update_sale_item(seller_profile, sale_id: uuid.UUID, item_id: uuid.UUID, **c
 
 
 def delete_sale_item(seller_profile, sale_id: uuid.UUID, item_id: uuid.UUID) -> None:
-    """Borra un producto sin reservas; una venta PUBLISHED no puede quedar sin productos."""
+    """Borra un producto sin reservas; una venta PUBLISHED no puede quedar sin productos.
+
+    Cualquier reserva (también cancelada) impide borrarlo (blueprint §4.2): las líneas de reserva
+    lo referencian con PROTECT para conservar el historial.
+    """
     with transaction.atomic():
         sale = _lock_sale(sale_id, seller_profile)
         _assert_sale_editable(sale)
         item = _lock_item(sale, item_id)
 
-        if sale_item_has_reservations(item):
+        if sale_item_has_any_reservation(item):
             raise DomainError(
                 "ITEM_HAS_RESERVATIONS",
                 "No puedes borrar un producto con reservas.",

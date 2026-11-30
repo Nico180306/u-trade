@@ -6,8 +6,8 @@ aserciones valen para cualquier intercalado (los tests deterministas de abajo es
 condición en pg_stat_activity, no un tiempo fijo). Un deadlock de PostgreSQL aparecería como
 OperationalError en el resultado del hilo y haría fallar la prueba.
 
-La carrera create_reservation vs sales.cancel_sale necesita cancel_sale ya conectado a
-cancel_reservations_for_cancelled_sale, así que se prueba en la Fase 3.
+Incluye la carrera create_reservation vs sales.cancel_sale (CancelSaleRaceTests) en sus dos
+órdenes deterministas y en una variante repetida con Barrier.
 """
 
 import threading
@@ -437,3 +437,147 @@ class ImplicitForeignKeyLockTests(TransactionTestCase):
         reservation.refresh_from_db()
         self.assertEqual(self.sale.title, "Nuevo título")
         self.assertEqual(reservation.status, ReservationStatus.CANCELLED_BY_SELLER)
+
+
+class CancelSaleRaceTests(TransactionTestCase):
+    """sales.cancel_sale frente a publish_sale y a create_reservation sobre la misma venta."""
+
+    def setUp(self):
+        self.seller = _make_seller("cancel@example.com", "Ventas Canceladas")
+        self.seller_user = self.seller.user
+        self.buyer = _make_buyer("comprador-cancel@example.com")
+        self.other_buyer = _make_buyer("otro-cancel@example.com")
+
+    def _sale(self, **overrides) -> ScheduledSale:
+        data = {
+            "seller": self.seller,
+            "title": "Venta",
+            "location_text": "Cafetería",
+            "accepted_payment_methods": ["CASH"],
+            **active_sale_times(),
+        }
+        data.update(overrides)
+        return ScheduledSale.objects.create(**data)
+
+    def _item(self, sale, stock=10) -> SaleItem:
+        return SaleItem.objects.create(
+            sale=sale, name="Brownie", unit_price="1.50", initial_stock=stock, available_stock=stock
+        )
+
+    def _assert_no_confirmed_in_cancelled_sale(self, sale, *items):
+        sale.refresh_from_db()
+        self.assertEqual(sale.status, SaleStatus.CANCELLED)
+        self.assertFalse(
+            Reservation.objects.filter(sale=sale, status=ReservationStatus.CONFIRMED).exists()
+        )
+        for item in items:
+            item.refresh_from_db()
+            self.assertEqual(item.available_stock, item.initial_stock)
+        assert_stock_invariant(*items)
+
+    # j) cancel_sale vs publish_sale del mismo borrador --------------------------------------
+
+    def test_cancel_and_publish_of_the_same_draft_do_not_deadlock(self):
+        draft = self._sale(
+            status=SaleStatus.DRAFT,
+            starts_at=timezone.now() + timedelta(hours=1),
+            ends_at=timezone.now() + timedelta(hours=3),
+        )
+        self._item(draft)
+
+        with pause_before_audit(sales_services, "SALE_CANCELLED") as (reached, go):
+            cancel_thread, cancel = start_worker(
+                lambda: sales_services.cancel_sale(
+                    draft.id, actor=self.seller_user, seller_profile=self.seller
+                )
+            )
+            assert reached.wait(THREAD_TIMEOUT), "cancel_sale no llegó a auditar"
+            publish_thread, publish = start_worker(
+                lambda: sales_services.publish_sale(self.seller, draft.id)
+            )
+            wait_for_lock_waiter()
+            go.set()
+            join_all(cancel_thread, publish_thread)
+
+        assert_no_exception(cancel, publish)
+        self.assertEqual(cancel[0][0], "ok")
+        # publish espera a cancel y ve el borrador ya cancelado.
+        self.assertEqual(publish[0], ("domain", "SALE_PHASE_INVALID"))
+        draft.refresh_from_db()
+        self.assertEqual(draft.status, SaleStatus.CANCELLED)
+
+    # B1) cancel_sale gana el lock de la venta -----------------------------------------------
+
+    def test_cancel_sale_first_then_reservation_is_rejected(self):
+        sale = self._sale(status=SaleStatus.PUBLISHED)
+        item = self._item(sale)
+        earlier, _ = reserve(self.other_buyer, sale, [(item, 2)])
+
+        with pause_before_audit(sales_services, "SALE_CANCELLED") as (reached, go):
+            cancel_thread, cancel = start_worker(
+                lambda: sales_services.cancel_sale(
+                    sale.id, actor=self.seller_user, seller_profile=self.seller
+                )
+            )
+            assert reached.wait(THREAD_TIMEOUT), "cancel_sale no llegó a auditar"
+            create_thread, create = start_worker(lambda: reserve(self.buyer, sale, [(item, 3)]))
+            wait_for_lock_waiter()
+            go.set()
+            join_all(cancel_thread, create_thread)
+
+        assert_no_exception(cancel, create)
+        self.assertEqual(cancel[0][0], "ok")
+        self.assertEqual(create[0], ("domain", "SALE_PHASE_INVALID"))
+        self.assertFalse(Reservation.objects.filter(buyer=self.buyer).exists())
+        earlier.refresh_from_db()
+        self.assertEqual(earlier.status, ReservationStatus.CANCELLED_BY_SELLER)
+        self._assert_no_confirmed_in_cancelled_sale(sale, item)
+
+    # B2) create_reservation gana el lock de la venta ----------------------------------------
+
+    def test_reservation_first_then_cancel_sale_cancels_it(self):
+        sale = self._sale(status=SaleStatus.PUBLISHED)
+        item = self._item(sale)
+
+        with pause_before_audit(services, "RESERVATION_CREATED") as (reached, go):
+            create_thread, create = start_worker(lambda: reserve(self.buyer, sale, [(item, 3)]))
+            assert reached.wait(THREAD_TIMEOUT), "create_reservation no llegó a auditar"
+            cancel_thread, cancel = start_worker(
+                lambda: sales_services.cancel_sale(
+                    sale.id, actor=self.seller_user, seller_profile=self.seller
+                )
+            )
+            wait_for_lock_waiter()
+            go.set()
+            join_all(create_thread, cancel_thread)
+
+        assert_no_exception(create, cancel)
+        self.assertEqual((create[0][0], cancel[0][0]), ("ok", "ok"))
+        created = create[0][1][0]
+        created.refresh_from_db()
+        self.assertEqual(created.status, ReservationStatus.CANCELLED_BY_SELLER)
+        self._assert_no_confirmed_in_cancelled_sale(sale, item)
+
+    # B3) Variante con Barrier, repetida -----------------------------------------------------
+
+    def test_reserve_and_cancel_sale_with_barrier_never_leave_confirmed(self):
+        outcomes = Counter()
+        for _ in range(10):
+            sale = self._sale(status=SaleStatus.PUBLISHED)
+            item = self._item(sale)
+            results = run_concurrently(
+                lambda sale=sale, item=item: reserve(self.buyer, sale, [(item, 1)]),
+                lambda sale=sale: sales_services.cancel_sale(
+                    sale.id, actor=self.seller_user, seller_profile=self.seller
+                ),
+            )
+            create_result, cancel_result = results
+            self.assertEqual(cancel_result[0], "ok")
+            # Si create ganó, su reserva existe y cancel_sale la canceló; si perdió, 409.
+            if create_result[0] == "ok":
+                outcomes["created_then_cancelled"] += 1
+            else:
+                self.assertEqual(create_result, ("domain", "SALE_PHASE_INVALID"))
+                outcomes["rejected"] += 1
+            self._assert_no_confirmed_in_cancelled_sale(sale, item)
+        self.assertEqual(sum(outcomes.values()), 10)
