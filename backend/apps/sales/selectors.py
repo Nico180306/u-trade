@@ -4,10 +4,11 @@ Ningún selector escribe en base de datos (regla 2: los GET son puros).
 """
 
 import uuid
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
-from django.db.models import Prefetch, QuerySet
+from django.db.models import Case, Exists, F, OuterRef, Prefetch, Q, QuerySet, Value, When
 from django.utils import timezone
 
 from apps.sales.models import SaleItem, SalePhase, SaleStatus, ScheduledSale
@@ -102,3 +103,96 @@ def get_sale_item(seller_profile, sale_id: uuid.UUID, item_id: uuid.UUID) -> Sal
         .select_related("sale")
         .first()
     )
+
+
+# --- Descubrimiento público (GET /api/v1/sales/) -----------------------------------------------
+
+ECUADOR_TZ = ZoneInfo("America/Guayaquil")
+PUBLIC_SALE_SCOPES = ("today", "upcoming", "all")
+PUBLIC_SALE_PHASES = (SalePhase.UPCOMING, SalePhase.ACTIVE)
+
+
+def ecuador_day_utc_bounds(now: datetime | None = None) -> tuple[datetime, datetime]:
+    """Día calendario de Guayaquil que contiene `now`, como rango semiabierto [inicio, fin) en UTC.
+
+    Ejemplo: now = 2026-11-30 02:35 UTC es el 29/11 a las 21:35 en Ecuador, así que devuelve
+    (2026-11-29 05:00 UTC, 2026-11-30 05:00 UTC). Se usa ZoneInfo (biblioteca estándar) en lugar
+    de restar 5 horas a mano, para no depender de que Ecuador nunca cambie de horario.
+    """
+    now = now or timezone.now()
+    local_day = now.astimezone(ECUADOR_TZ).date()
+    start_local = datetime.combine(local_day, time.min, tzinfo=ECUADOR_TZ)
+    end_local = datetime.combine(local_day + timedelta(days=1), time.min, tzinfo=ECUADOR_TZ)
+    return start_local.astimezone(UTC), end_local.astimezone(UTC)
+
+
+def _public_active_items() -> Prefetch:
+    """Solo los ítems activos, ya ordenados, en `sale.active_items` (una sola consulta extra)."""
+    return Prefetch(
+        "items",
+        queryset=SaleItem.objects.filter(is_active=True).order_by(
+            "display_order", "created_at", "id"
+        ),
+        to_attr="active_items",
+    )
+
+
+def _public_sales_base(now: datetime) -> QuerySet[ScheduledSale]:
+    """Ventas reservables por el público: PUBLISHED, vendedor y usuario activos, con al menos un
+    ítem activo y ends_at > now (solo UPCOMING o ACTIVE; nunca RECONCILING ni CLOSED)."""
+    has_active_items = Exists(SaleItem.objects.filter(sale_id=OuterRef("pk"), is_active=True))
+    return (
+        ScheduledSale.objects.filter(
+            status=SaleStatus.PUBLISHED,
+            seller__is_active=True,
+            seller__user__is_active=True,
+            ends_at__gt=now,
+        )
+        .filter(has_active_items)
+        .select_related("seller")
+        .prefetch_related(_public_active_items())
+    )
+
+
+def list_public_sales(
+    *,
+    scope: str = "today",
+    phase: str | None = None,
+    seller_id: uuid.UUID | None = None,
+    now: datetime | None = None,
+) -> QuerySet[ScheduledSale]:
+    """Listado público de ventas, sin N+1: 1 consulta de ventas + vendedor y 1 de ítems activos.
+
+    - scope="today": ventas cuyo [starts_at, ends_at) se cruza con el día de hoy en Ecuador y que
+      siguen abiertas (starts_at < fin del día y ends_at > now).
+    - scope="upcoming" o "all": todas las reservables (ends_at > now).
+    - phase: UPCOMING (starts_at > now) o ACTIVE (starts_at <= now < ends_at).
+    - Orden: primero ACTIVE (la que cierra antes primero), luego UPCOMING (la que abre antes).
+    La validación de los parámetros vive en el serializer de la vista.
+    """
+    now = now or timezone.now()
+    queryset = _public_sales_base(now)
+
+    if scope == "today":
+        _, end_of_today = ecuador_day_utc_bounds(now)
+        queryset = queryset.filter(starts_at__lt=end_of_today)
+    if phase == SalePhase.UPCOMING:
+        queryset = queryset.filter(starts_at__gt=now)
+    elif phase == SalePhase.ACTIVE:
+        queryset = queryset.filter(starts_at__lte=now)
+    if seller_id is not None:
+        queryset = queryset.filter(seller_id=seller_id)
+
+    is_active_now = Q(starts_at__lte=now)
+    return queryset.annotate(
+        _phase_rank=Case(When(is_active_now, then=Value(0)), default=Value(1)),
+        _sort_at=Case(When(is_active_now, then=F("ends_at")), default=F("starts_at")),
+    ).order_by("_phase_rank", "_sort_at", "id")
+
+
+def get_public_sale_detail(
+    sale_id: uuid.UUID, *, now: datetime | None = None
+) -> ScheduledSale | None:
+    """Detalle público de una venta reservable; None si no lo es (la vista responde 404)."""
+    now = now or timezone.now()
+    return _public_sales_base(now).filter(pk=sale_id).first()
