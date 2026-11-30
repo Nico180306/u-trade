@@ -5,10 +5,13 @@ import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
 import { usePublicSellerProfile } from '../api'
 import { SellerAvatar } from '../components/SellerAvatar'
+import { usePublicSales } from '../../public-discovery/api'
+import { PublicSaleCard } from '../../public-discovery/components/PublicSaleCard'
 
 export function PublicSellerProfilePage() {
   const { id } = useParams<{ id: string }>()
   const profileQuery = usePublicSellerProfile(id)
+  const salesQuery = usePublicSales({ scope: 'today', sellerId: id })
 
   if (profileQuery.isPending) {
     return (
@@ -81,6 +84,34 @@ export function PublicSellerProfilePage() {
             {seller.description}
           </p>
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
+        <h2 className="text-lg font-extrabold text-ink-900">Ventas de hoy / próximas</h2>
+
+        {salesQuery.isPending ? (
+          <div className="mt-4 space-y-3">
+            <Skeleton className="h-52 w-full rounded-2xl" />
+          </div>
+        ) : salesQuery.isError ? (
+          <Alert variant="error" title="No se pudieron cargar las ventas" className="mt-4">
+            {getErrorMessage(salesQuery.error)}
+          </Alert>
+        ) : salesQuery.data.results.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-700">
+            Este emprendimiento no tiene ventas activas o próximas para hoy.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-4">
+            {salesQuery.data.results.map((sale) => (
+              <PublicSaleCard
+                key={sale.id}
+                sale={sale}
+                serverTime={salesQuery.data.server_time}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Métricas transparentes */}
