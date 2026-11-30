@@ -37,6 +37,7 @@ function ItemFormContent({
 }: Omit<SaleItemFormModalProps, 'open'>) {
   const isEditing = Boolean(editingItem)
   const isPublished = saleStatus === 'PUBLISHED'
+  const lockInitialStock = isEditing && isPublished
 
   const [name, setName] = useState(editingItem?.name ?? '')
   const [description, setDescription] = useState(editingItem?.description ?? '')
@@ -74,7 +75,7 @@ function ItemFormContent({
     if (!Number.isInteger(parsedMaxPerBuyer) || parsedMaxPerBuyer < 1) {
       nextErrors.max_per_buyer = 'El límite por comprador debe ser al menos 1.'
     }
-    if (!isPublished && (!Number.isInteger(parsedInitialStock) || parsedInitialStock < 1)) {
+    if (!lockInitialStock && (!Number.isInteger(parsedInitialStock) || parsedInitialStock < 1)) {
       nextErrors.initial_stock = 'El stock inicial debe ser un entero mayor o igual a 1.'
     }
 
@@ -203,7 +204,7 @@ function ItemFormContent({
         />
       </div>
 
-      {isPublished ? (
+      {lockInitialStock ? (
         <Alert variant="info" className="text-xs">
           Esta venta ya está publicada: el stock no se sobrescribe aquí; usa los controles{' '}
           <strong>−1</strong>, <strong>+1</strong> y <strong>+5</strong> en la tarjeta del
