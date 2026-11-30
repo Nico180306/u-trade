@@ -51,7 +51,16 @@ def can_release(reservation: Reservation, now: datetime | None = None) -> bool:
     )
 
 
+def seller_contact_visible(reservation: Reservation) -> bool:
+    """El teléfono del vendedor solo se muestra mientras la reserva está CONFIRMED (LOPDP)."""
+    return reservation.status == ReservationStatus.CONFIRMED
+
+
 # --- Consultas -------------------------------------------------------------------------------
+
+
+def seller_owns_sale(seller_profile, sale_id: uuid.UUID) -> bool:
+    return ScheduledSale.objects.filter(pk=sale_id, seller=seller_profile).exists()
 
 
 def _ordered_items() -> Prefetch:

@@ -14,10 +14,13 @@ from apps.reservations.models import CANCELLED_STATUSES, Reservation, Reservatio
 from apps.reservations.services import generate_public_code
 from apps.sales.models import SaleItem, SaleStatus
 from apps.sales.tests.conftest import (  # noqa: F401  (fixtures reutilizadas)
+    _client_for,
     _make_seller,
     make_item,
     make_sale,
+    other_seller_client,
     other_seller_profile,
+    seller_client,
     seller_profile,
 )
 
@@ -94,6 +97,17 @@ def buyer(db) -> User:
 @pytest.fixture
 def other_buyer(db) -> User:
     return _make_buyer("diego@example.com")
+
+
+@pytest.fixture
+def buyer_client(buyer):
+    """Cliente HTTP con sesión + CSRF del comprador `buyer` (pasa por el proxy simulado)."""
+    return _client_for(buyer.email)
+
+
+@pytest.fixture
+def other_buyer_client(other_buyer):
+    return _client_for(other_buyer.email)
 
 
 @pytest.fixture
