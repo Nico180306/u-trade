@@ -18,6 +18,7 @@ urlpatterns = [
         name="seller-sale-reservations",
     ),
     path("api/v1/seller/sales/", include("apps.sales.urls")),
+    path("api/v1/sales/", include("apps.sales.public_urls")),
     path("api/v1/reservations/", include("apps.reservations.urls")),
     path("api/v1/seller/reservations/", include("apps.reservations.seller_urls")),
     path("api/v1/media/", include("apps.sales.media_urls")),
