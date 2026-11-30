@@ -62,12 +62,27 @@ export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   REJECTION_REASON_REQUIRED: 'Debes indicar el motivo de rechazo.',
   NOT_A_SELLER: 'Esta sección es exclusiva para vendedores aprobados en U-Trade.',
 
+  // Ventas y multimedia
+  INVALID_MEDIA_ASSET: 'La imagen seleccionada no es válida o no pertenece a U-Trade.',
+  MEDIA_NOT_CONFIGURED: 'El servicio de imágenes no está disponible en este momento.',
+  SALE_REQUIRES_ITEMS: 'Agrega al menos un producto activo antes de publicar la venta.',
+  SALE_INVALID_SCHEDULE:
+    'La hora de fin debe ser posterior a la hora de inicio y estar en el futuro para publicar.',
+  STOCK_EDIT_REQUIRES_DELTA:
+    'En una venta publicada, ajusta el stock usando los botones +1, +5 o −1.',
+  ITEM_HAS_RESERVATIONS:
+    'Este producto ya tiene reservas y no se puede eliminar ni cambiar su precio.',
+  INVALID_STOCK_ADJUSTMENT:
+    'El ajuste de stock no es válido o dejaría el stock inicial por debajo de 1.',
+  SELLER_HAS_ACTIVE_SALES:
+    'No puedes eliminar tu cuenta mientras tengas ventas publicadas activas o próximas.',
+
   // Dominios posteriores (reservas, QR, penalizaciones)
   USER_SUSPENDED: 'Tu cuenta no puede reservar por ahora. Revisa el aviso de suspensión.',
   INSUFFICIENT_STOCK: 'No hay suficientes unidades disponibles. Actualiza la cantidad.',
   TOO_MANY_ACTIVE_RESERVATIONS:
     'Puedes tener hasta 5 reservas activas. Finaliza una para reservar otra.',
-  SALE_PHASE_INVALID: 'Esta venta ya no está disponible para reservar.',
+  SALE_PHASE_INVALID: 'La venta ya no se encuentra en una fase válida para esta acción.',
   ALREADY_DELIVERED: 'Esta reserva ya fue entregada.',
   QR_INVALID_OWNER: 'No puedes validar este código desde esta cuenta.',
 }

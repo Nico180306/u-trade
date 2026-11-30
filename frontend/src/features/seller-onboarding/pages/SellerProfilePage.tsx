@@ -189,8 +189,14 @@ export function SellerProfilePage() {
 
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           <Link
-            to={`/sellers/${profile.id}`}
+            to="/seller/sales"
             className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-900"
+          >
+            Gestionar mis ventas
+          </Link>
+          <Link
+            to={`/sellers/${profile.id}`}
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
           >
             Ver mi perfil público
           </Link>

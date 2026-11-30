@@ -10,6 +10,9 @@ import { QrSpikePage } from '../features/qr-spike/pages/QrSpikePage'
 import { BecomeSellerPage } from '../features/seller-onboarding/pages/BecomeSellerPage'
 import { PublicSellerProfilePage } from '../features/seller-onboarding/pages/PublicSellerProfilePage'
 import { SellerProfilePage } from '../features/seller-onboarding/pages/SellerProfilePage'
+import { SellerSaleCreatePage } from '../features/seller-sales/pages/SellerSaleCreatePage'
+import { SellerSaleDetailPage } from '../features/seller-sales/pages/SellerSaleDetailPage'
+import { SellerSalesPage } from '../features/seller-sales/pages/SellerSalesPage'
 import { AppLayout } from './AppLayout'
 import { RequireAuth, RequireSeller } from './RouteGuards'
 
@@ -32,7 +35,12 @@ const router = createBrowserRouter([
       },
       {
         element: <RequireSeller />,
-        children: [{ path: '/seller/profile', element: <SellerProfilePage /> }],
+        children: [
+          { path: '/seller/profile', element: <SellerProfilePage /> },
+          { path: '/seller/sales', element: <SellerSalesPage /> },
+          { path: '/seller/sales/new', element: <SellerSaleCreatePage /> },
+          { path: '/seller/sales/:id', element: <SellerSaleDetailPage /> },
+        ],
       },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
