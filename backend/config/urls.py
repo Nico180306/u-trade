@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 from apps.core.views import LegacyHealthView
+from apps.reservations.views import SellerSaleReservationsView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -10,6 +11,15 @@ urlpatterns = [
     path("api/v1/", include("apps.core.urls")),
     path("api/v1/auth/", include("apps.accounts.urls")),
     path("api/v1/sellers/", include("apps.sellers.urls")),
+    # Ruta del blueprint §8 bajo /seller/sales/, servida por reservations (sales.urls no cambia).
+    path(
+        "api/v1/seller/sales/<uuid:id>/reservations/",
+        SellerSaleReservationsView.as_view(),
+        name="seller-sale-reservations",
+    ),
     path("api/v1/seller/sales/", include("apps.sales.urls")),
+    path("api/v1/sales/", include("apps.sales.public_urls")),
+    path("api/v1/reservations/", include("apps.reservations.urls")),
+    path("api/v1/seller/reservations/", include("apps.reservations.seller_urls")),
     path("api/v1/media/", include("apps.sales.media_urls")),
 ]
