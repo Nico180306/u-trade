@@ -6,7 +6,7 @@ import { Alert, Button, Skeleton } from '../../../shared/components'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { usePublicSales } from '../api'
 import { PublicSaleCard } from '../components/PublicSaleCard'
-import type { PublicSalePhase } from '../publicDiscovery.types'
+import type { PublicSalePhase } from '../api'
 
 type FilterValue = 'ALL' | PublicSalePhase
 
@@ -31,6 +31,14 @@ export function TodaySalesPage() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Hoy en el campus</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink-900">Ventas de hoy</h1>
+          {user && !user.is_seller && (
+            <Link
+              to="/become-seller"
+              className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline underline-offset-4"
+            >
+              Quiero vender en U-Trade
+            </Link>
+          )}
         </div>
         {user ? (
           <Link

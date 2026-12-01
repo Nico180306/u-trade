@@ -82,6 +82,16 @@ export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   INSUFFICIENT_STOCK: 'No hay suficientes unidades disponibles. Actualiza la cantidad.',
   TOO_MANY_ACTIVE_RESERVATIONS:
     'Puedes tener hasta 5 reservas activas. Finaliza una para reservar otra.',
+  CANNOT_RESERVE_OWN_SALE: 'No puedes reservar en tu propia venta.',
+  MAX_PER_BUYER_EXCEEDED: 'La cantidad supera el máximo permitido por persona.',
+  IDEMPOTENCY_KEY_REUSED: 'Esta solicitud ya se usó para crear una reserva distinta.',
+  PUBLIC_CODE_GENERATION_FAILED:
+    'No pudimos generar el código de la reserva. Inténtalo de nuevo.',
+  RESERVATION_NOT_CONFIRMED: 'La reserva ya no está confirmada.',
+  CANCELLATION_WINDOW_CLOSED:
+    'Ya pasó el plazo para cancelar esta reserva antes del fin de la venta.',
+  RELEASE_REASON_REQUIRED: 'Indica el motivo de la liberación.',
+  RELEASE_LOCK_ACTIVE: 'La reserva todavía está dentro del tiempo de espera para liberarse.',
   SALE_PHASE_INVALID: 'La venta ya no se encuentra en una fase válida para esta acción.',
   ALREADY_DELIVERED: 'Esta reserva ya fue entregada.',
   QR_INVALID_OWNER: 'No puedes validar este código desde esta cuenta.',

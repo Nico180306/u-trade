@@ -59,7 +59,7 @@ export function PublicSaleDetailPage() {
     )
   }
 
-  const { sale } = saleQuery.data
+  const sale = saleQuery.data
   const isActive = sale.phase === 'ACTIVE'
   const numericRating = Number(sale.seller.avg_rating)
 
@@ -100,11 +100,15 @@ export function PublicSaleDetailPage() {
           <p className="font-semibold text-brand-700">
             <Countdown
               targetIso={isActive ? sale.ends_at : sale.starts_at}
-              serverTimeIso={saleQuery.data.server_time}
+              serverTimeIso={sale.server_time}
               prefix={isActive ? 'Cierra en ' : 'Inicia en '}
               expiredLabel={isActive ? 'Venta cerrada' : 'Próxima por iniciar'}
             />
           </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-ink-900">Stock disponible:</span>
+            <PublicStockBadge stock={sale.total_available_stock} />
+          </div>
         </div>
 
         <PaymentMethods methods={sale.accepted_payment_methods} />
@@ -157,10 +161,14 @@ export function PublicSaleDetailPage() {
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-bold leading-tight text-ink-900">{item.name}</h3>
+                    <h3 className="min-w-0 flex-1 break-words text-sm font-bold leading-tight text-ink-900">
+                      {item.name}
+                    </h3>
                     <PublicStockBadge stock={item.available_stock} />
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-ink-700">{item.description}</p>
+                  <p className="mt-1 break-words text-xs leading-relaxed text-ink-700">
+                    {item.description}
+                  </p>
                   <p className="mt-2 text-base font-extrabold text-brand-700">
                     {formatUSD(item.unit_price)}
                   </p>

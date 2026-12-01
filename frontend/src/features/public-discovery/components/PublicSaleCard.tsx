@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Badge, Countdown } from '../../../shared/components'
 import { formatEcuadorSaleSchedule, formatUSD } from '../../../shared/utils/format'
-import type { PublicSaleSummary } from '../publicDiscovery.types'
+import type { PublicSaleSummary } from '../api'
 import { PaymentMethods } from './PaymentMethods'
 import { PublicStockBadge } from './PublicStockBadge'
 
@@ -12,6 +12,8 @@ export interface PublicSaleCardProps {
 
 export function PublicSaleCard({ sale, serverTime }: PublicSaleCardProps) {
   const isActive = sale.phase === 'ACTIVE'
+  const numericRating = Number(sale.seller.avg_rating)
+  const hasReviews = sale.seller.reviews_count > 0 && Number.isFinite(numericRating)
 
   return (
     <article className="overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
@@ -49,7 +51,7 @@ export function PublicSaleCard({ sale, serverTime }: PublicSaleCardProps) {
           </p>
           <p className="text-ink-700">
             <span className="font-semibold text-ink-900">Desde </span>
-            {formatUSD(sale.min_unit_price)}
+            {sale.min_unit_price === null ? 'Precio no disponible' : formatUSD(sale.min_unit_price)}
             <span className="text-ink-500"> · {sale.items_count} {sale.items_count === 1 ? 'producto' : 'productos'}</span>
           </p>
           <p className="font-semibold text-brand-700">
@@ -71,7 +73,9 @@ export function PublicSaleCard({ sale, serverTime }: PublicSaleCardProps) {
           >
             <span className="block truncate">{sale.seller.venture_name}</span>
             <span className="mt-0.5 block text-xs font-medium text-ink-500">
-              ★ {Number(sale.seller.avg_rating).toFixed(1)} · {sale.seller.reviews_count} reseñas
+              {hasReviews
+                ? `★ ${numericRating.toFixed(1)} · ${sale.seller.reviews_count} reseñas`
+                : 'Sin reseñas'}
             </span>
           </Link>
           <Link

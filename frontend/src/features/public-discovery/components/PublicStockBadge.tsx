@@ -14,7 +14,7 @@ export function PublicStockBadge({ stock }: { stock: number }) {
   return (
     <Badge
       variant={state === 'empty' ? 'neutral' : state === 'low' ? 'warning' : 'success'}
-      className="whitespace-nowrap"
+      className="shrink-0 whitespace-nowrap"
     >
       <span aria-hidden="true">{icon}</span>
       {label}

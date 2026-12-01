@@ -1,9 +1,12 @@
 import { apiRequest } from '../../../api/client'
-import type {
-  PublicSaleDetailResponse,
-  PublicSalesResponse,
-  PublicSalePhase,
-} from '../publicDiscovery.types'
+import type { components } from '../../../api/schema'
+
+export type PublicSalePhase = components['schemas']['PhaseEnum']
+export type PublicPaymentMethod = components['schemas']['PaymentMethodEnum']
+export type PublicSaleSummary = components['schemas']['PublicSaleSummary']
+export type PublicSaleDetail = components['schemas']['PublicSaleDetail']
+export type PublicSaleItem = components['schemas']['PublicSaleItem']
+export type PublicSalesResponse = components['schemas']['PublicSaleListResponse']
 
 export interface PublicSalesFilters {
   scope: 'today'
@@ -30,8 +33,8 @@ export async function getPublicSales(
 export async function getPublicSaleDetail(
   saleId: string,
   signal?: AbortSignal,
-): Promise<PublicSaleDetailResponse> {
-  return apiRequest<PublicSaleDetailResponse>(`/sales/${encodeURIComponent(saleId)}/`, {
+): Promise<PublicSaleDetail> {
+  return apiRequest<PublicSaleDetail>(`/sales/${encodeURIComponent(saleId)}/`, {
     signal,
   })
 }
