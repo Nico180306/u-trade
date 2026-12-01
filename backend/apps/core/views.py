@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.exceptions import error_payload
+from apps.penalties.services import materialize_no_shows
 
 
 def _server_time() -> str:
@@ -61,7 +62,11 @@ class LegacyHealthView(HealthView):
 
 
 class CronSweepView(APIView):
-    """Barrido periódico invocado por GitHub Actions. El middleware exige X-Cron-Secret."""
+    """Barrido periódico invocado por GitHub Actions. El middleware exige X-Cron-Secret.
+
+    Materializa las ausencias de todos los compradores (una transacción corta por comprador).
+    `status` es "partial" si algún comprador falló (se registró en el log y el resto siguió).
+    """
 
     authentication_classes: list = []
     permission_classes = [AllowAny]
@@ -73,13 +78,19 @@ class CronSweepView(APIView):
         responses={
             200: inline_serializer(
                 "CronSweepResponse",
-                {"status": serializers.CharField(), "processed": serializers.IntegerField()},
+                {
+                    "status": serializers.ChoiceField(choices=["ok", "partial"]),
+                    "materialized": serializers.IntegerField(),
+                    "strikes_created": serializers.IntegerField(),
+                    "suspensions_created": serializers.IntegerField(),
+                    "failed": serializers.IntegerField(),
+                },
             )
         },
     )
     def post(self, request):
-        # TODO(feature/penalties-be): invocar penalties.services.materialize_no_shows().
-        return Response({"status": "ok", "processed": 0})
+        summary = materialize_no_shows()
+        return Response({"status": "partial" if summary["failed"] else "ok", **summary})
 
 
 def csrf_failure(request, reason: str = ""):
