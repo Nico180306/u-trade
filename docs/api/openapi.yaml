@@ -479,6 +479,85 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/penalties/{id}/dispute/:
+    post:
+      operationId: penalties_dispute_create
+      description: 'Antes de validar, materializa las ausencias pendientes del comprador
+        (se confirman aunque la disputa falle). 409: STRIKE_VOIDED, DISPUTE_ALREADY_EXISTS
+        o DISPUTE_WINDOW_CLOSED (details.dispute_deadline_at).'
+      summary: Disputa un strike propio dentro de las 72 h siguientes a su emisión.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - penalties
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisputeCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisputeCreated'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/penalties/me/:
+    get:
+      operationId: penalties_me
+      description: 'Incluye la proyección de ausencias pendientes: reservas CONFIRMED
+        en ventas CLOSED que el sistema aún no materializó como NO_SHOW. Este GET
+        nunca las materializa.'
+      summary: Mis strikes, suspensiones y disputas (solo lectura).
+      tags:
+      - penalties
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PenaltiesOverview'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/reservations/:
     post:
       operationId: reservations_create
@@ -1610,6 +1689,106 @@ components:
       description: |-
         * `ok` - ok
         * `partial` - partial
+    Dispute:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        strike_id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DisputeStatusEnum'
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        resolution_note:
+          type: string
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - reason
+      - resolution_note
+      - resolved_at
+      - status
+      - strike_id
+    DisputeCreateRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - reason
+    DisputeCreated:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        strike_id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DisputeStatusEnum'
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        resolution_note:
+          type: string
+          readOnly: true
+        server_time:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - reason
+      - resolution_note
+      - resolved_at
+      - server_time
+      - status
+      - strike_id
+    DisputeStatusEnum:
+      enum:
+      - OPEN
+      - APPROVED
+      - REJECTED
+      type: string
+      description: |-
+        * `OPEN` - Abierta
+        * `APPROVED` - Aprobada
+        * `REJECTED` - Rechazada
     ErrorCodeEnum:
       enum:
       - VALIDATION_ERROR
@@ -1977,6 +2156,113 @@ components:
         * `TRANSFER` - Transferencia
         * `DEUNA` - DeUna
         * `PEIGO` - Peigo
+    PenaltiesOverview:
+      type: object
+      properties:
+        server_time:
+          type: string
+          format: date-time
+        strike_threshold:
+          type: integer
+        strike_window_days:
+          type: integer
+        suspension_days:
+          type: integer
+        dispute_window_hours:
+          type: integer
+        valid_strikes_count:
+          type: integer
+        strikes_toward_suspension:
+          type: integer
+        active_suspension:
+          allOf:
+          - $ref: '#/components/schemas/Suspension'
+          nullable: true
+        strikes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Strike'
+        suspensions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Suspension'
+        pending_no_shows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingNoShow'
+        projected_strikes_toward_suspension:
+          type: integer
+        projected_new_suspension:
+          type: boolean
+      required:
+      - active_suspension
+      - dispute_window_hours
+      - pending_no_shows
+      - projected_new_suspension
+      - projected_strikes_toward_suspension
+      - server_time
+      - strike_threshold
+      - strike_window_days
+      - strikes
+      - strikes_toward_suspension
+      - suspension_days
+      - suspensions
+      - valid_strikes_count
+    PenaltyReservation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        public_code:
+          type: string
+          readOnly: true
+        sale:
+          $ref: '#/components/schemas/PenaltySale'
+      required:
+      - id
+      - public_code
+      - sale
+    PenaltySale:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        venture_name:
+          type: string
+      required:
+      - ends_at
+      - id
+      - starts_at
+      - title
+      - venture_name
+    PendingNoShow:
+      type: object
+      description: 'Ausencia proyectada: reserva CONFIRMED en venta CLOSED que aún
+        no se materializó.'
+      properties:
+        reservation_id:
+          type: string
+          format: uuid
+        public_code:
+          type: string
+          readOnly: true
+        sale:
+          $ref: '#/components/schemas/PenaltySale'
+      required:
+      - public_code
+      - reservation_id
+      - sale
     PhaseEnum:
       enum:
       - UPCOMING
@@ -3121,6 +3407,120 @@ components:
           type: integer
       required:
       - delta
+    Strike:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/StrikeReasonEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_valid:
+          type: boolean
+          readOnly: true
+        consumed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        suspension_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        voided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        void_reason:
+          type: string
+          readOnly: true
+        dispute_deadline_at:
+          type: string
+          format: date-time
+          readOnly: true
+        can_dispute:
+          type: boolean
+          readOnly: true
+        dispute:
+          allOf:
+          - $ref: '#/components/schemas/Dispute'
+          nullable: true
+          readOnly: true
+        reservation:
+          $ref: '#/components/schemas/PenaltyReservation'
+      required:
+      - can_dispute
+      - consumed_at
+      - created_at
+      - dispute
+      - dispute_deadline_at
+      - id
+      - is_valid
+      - reason
+      - reservation
+      - suspension_id
+      - void_reason
+      - voided_at
+    StrikeReasonEnum:
+      enum:
+      - NO_SHOW_AUTO
+      type: string
+      description: '* `NO_SHOW_AUTO` - Ausencia automática (NO_SHOW)'
+    Suspension:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/SuspensionCreatedByEnum'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        lifted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        lift_reason:
+          type: string
+          readOnly: true
+      required:
+      - created_by
+      - ends_at
+      - id
+      - is_active
+      - lift_reason
+      - lifted_at
+      - starts_at
+    SuspensionCreatedByEnum:
+      enum:
+      - SYSTEM
+      - ADMIN
+      type: string
+      description: |-
+        * `SYSTEM` - Sistema
+        * `ADMIN` - Administrador
     UisekOTPRequestRequest:
       type: object
       properties:
