@@ -92,6 +92,14 @@ export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   RELEASE_REASON_REQUIRED: 'Debes indicar un motivo para liberar esta reserva.',
   RELEASE_LOCK_ACTIVE:
     'Aún no puedes liberar esta reserva. Deben pasar 30 minutos desde el inicio de la venta o la creación del pedido.',
+  DISPUTE_WINDOW_CLOSED:
+    'El plazo de 72 horas para disputar este No-Show ya cerró.',
+  DISPUTE_ALREADY_EXISTS: 'Ya existe una disputa para esta reserva.',
+  STRIKE_VOIDED: 'Este strike fue anulado y no se puede disputar.',
+  STRIKE_ALREADY_VOIDED: 'Este strike ya fue anulado.',
+  VOID_REASON_REQUIRED: 'Debes indicar el motivo para anular el strike.',
+  DISPUTE_NOT_OPEN: 'Esta disputa ya fue resuelta.',
+  RESOLUTION_NOTE_REQUIRED: 'Debes indicar una nota para resolver la disputa.',
   SALE_PHASE_INVALID: 'La venta ya no se encuentra en una fase válida para esta acción.',
 
   // Dominios posteriores (QR y penalizaciones)

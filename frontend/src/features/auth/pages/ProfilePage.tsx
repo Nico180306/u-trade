@@ -4,6 +4,7 @@ import { useAuthModal } from '../../../app/authModalContext'
 import { Alert, Badge, Button, Input, Modal, Skeleton } from '../../../shared/components'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
+import { BuyerPenaltiesSection } from '../../penalties/components'
 import { BuyerEmailVerificationModal } from '../../seller-onboarding/components/BuyerEmailVerificationModal'
 import type { UserMe } from '../api'
 import { PasswordRequirements } from '../components/PasswordRequirements'
@@ -161,6 +162,8 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
           </Alert>
         )}
       </section>
+
+      <BuyerPenaltiesSection />
 
       {/* Verificación de identidad y acceso de vendedor */}
       <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">

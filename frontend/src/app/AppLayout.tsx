@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { AuthModal, type AuthModalTab } from '../features/auth/components/AuthModal'
 import { useCurrentUser } from '../features/auth/hooks'
+import { SuspensionBanner } from '../features/penalties/components'
 import { Alert, Button, Skeleton } from '../shared/components'
 import { useOnlineStatus } from '../shared/hooks/useOnlineStatus'
 import { AuthModalContext } from './authModalContext'
@@ -81,6 +82,8 @@ export function AppLayout() {
             </nav>
           </div>
         </header>
+
+        <SuspensionBanner enabled={Boolean(user)} />
 
         {!isOnline && (
           <div className="mx-auto max-w-2xl px-4 pt-3">
