@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Countdown, Modal, Skeleton } from '../../../shared/components'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorSaleSchedule } from '../../../shared/utils/format'
 import { useHealth } from '../../auth/hooks'
+import { RESERVATIONS_QUERY_KEYS } from '../../reservations/api'
+import { SellerSaleReservationsPanel } from '../../reservations/components/SellerSaleReservationsPanel'
 import {
   useAdjustSaleItemStock,
   useCancelSellerSale,
@@ -35,6 +38,7 @@ import {
 export function SellerSaleDetailPage() {
   const { id: saleId } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const justCreated = searchParams.get('created') === '1'
@@ -150,6 +154,9 @@ export function SellerSaleDetailPage() {
       onSuccess: () => {
         setCancelModalOpen(false)
         setSaleSavedMessage('La venta fue cancelada.')
+        void queryClient.invalidateQueries({
+          queryKey: RESERVATIONS_QUERY_KEYS.sellerSaleList(sale.id),
+        })
       },
     })
   }
@@ -425,15 +432,8 @@ export function SellerSaleDetailPage() {
         </div>
       </section>
 
-      {/* Nota informativa de reservas y QR (próximas ramas) */}
-      <section className="rounded-2xl border border-dashed border-line bg-canvas p-4">
-        <h2 className="text-sm font-bold text-ink-900">Reservas y entregas con QR</h2>
-        <p className="mt-1 text-xs leading-relaxed text-ink-700">
-          La lista de reservas confirmadas, la validación presencial por QR y la acción{' '}
-          <strong>Liberar reserva</strong> (disponible tras 30 minutos en venta en curso, sin
-          strike manual) se habilitarán aquí con el módulo de reservas y QR.
-        </p>
-      </section>
+      {/* Panel de reservas del vendedor (Orden 4) */}
+      <SellerSaleReservationsPanel sale={sale} />
 
       {/* Modal crear / editar producto */}
       <SaleItemFormModal

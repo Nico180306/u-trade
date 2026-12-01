@@ -1,0 +1,79 @@
+import { apiRequest } from '../../../api/client'
+import type { components } from '../../../api/schema'
+
+export type PaymentMethod = components['schemas']['PaymentMethodEnum']
+export type PublicSaleDetail = components['schemas']['PublicSaleDetail']
+export type PublicSaleItem = components['schemas']['PublicSaleItem']
+export type Reservation = components['schemas']['Reservation']
+export type ReservationBuyer = components['schemas']['ReservationBuyer']
+export type ReservationCreateRequest = components['schemas']['ReservationCreateRequest']
+export type ReservationDetail = components['schemas']['ReservationDetail']
+export type ReservationItemInputRequest = components['schemas']['ReservationItemInputRequest']
+export type ReservationLine = components['schemas']['ReservationLine']
+export type ReservationListResponse = components['schemas']['ReservationListResponse']
+export type ReservationReleaseRequest = components['schemas']['ReservationReleaseRequest']
+export type ReservationSale = components['schemas']['ReservationSale']
+export type ReservationSeller = components['schemas']['ReservationSeller']
+export type ReservationStatus = components['schemas']['ReservationStatusEnum']
+export type SellerReservation = components['schemas']['SellerReservation']
+export type SellerReservationDetail = components['schemas']['SellerReservationDetail']
+export type SellerReservationListResponse = components['schemas']['SellerReservationListResponse']
+
+export function createReservation(payload: ReservationCreateRequest): Promise<ReservationDetail> {
+  return apiRequest<ReservationDetail>('/reservations/', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+export function listMyReservations(signal?: AbortSignal): Promise<ReservationListResponse> {
+  return apiRequest<ReservationListResponse>('/reservations/me/', {
+    method: 'GET',
+    signal,
+  })
+}
+
+export function getMyReservation(
+  reservationId: string,
+  signal?: AbortSignal,
+): Promise<ReservationDetail> {
+  return apiRequest<ReservationDetail>(`/reservations/${encodeURIComponent(reservationId)}/`, {
+    method: 'GET',
+    signal,
+  })
+}
+
+export function cancelMyReservation(reservationId: string): Promise<ReservationDetail> {
+  return apiRequest<ReservationDetail>(
+    `/reservations/${encodeURIComponent(reservationId)}/cancel/`,
+    {
+      method: 'POST',
+    },
+  )
+}
+
+export function listSellerSaleReservations(
+  saleId: string,
+  signal?: AbortSignal,
+): Promise<SellerReservationListResponse> {
+  return apiRequest<SellerReservationListResponse>(
+    `/seller/sales/${encodeURIComponent(saleId)}/reservations/`,
+    {
+      method: 'GET',
+      signal,
+    },
+  )
+}
+
+export function releaseSellerReservation(
+  reservationId: string,
+  payload: ReservationReleaseRequest,
+): Promise<SellerReservationDetail> {
+  return apiRequest<SellerReservationDetail>(
+    `/seller/reservations/${encodeURIComponent(reservationId)}/release/`,
+    {
+      method: 'POST',
+      body: payload,
+    },
+  )
+}
