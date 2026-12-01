@@ -693,6 +693,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/reservations/{id}/qr/:
+    get:
+      operationId: reservations_qr_retrieve
+      description: Endpoint 100% de solo lectura. Devuelve el payload QR firmado con
+        HMAC-SHA256 para reservas propias en estado `CONFIRMED`.
+      summary: Obtiene el código QR firmado de una reserva confirmada propia.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reservations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationQRResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/reservations/me/:
     get:
       operationId: reservations_me_list
@@ -809,6 +851,53 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReservationReleaseRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerReservationDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/reservations/validate-pickup/:
+    post:
+      operationId: seller_reservations_validate_pickup
+      description: Acepta exclusivamente `{ qr_payload }` o `{ sale_id, public_code
+        }`. Solo opera en fases `ACTIVE` o `RECONCILING` sobre reservas `CONFIRMED`
+        de ventas del vendedor autenticado.
+      summary: Valida un código QR o código manual y marca la reserva como entregada.
+      tags:
+      - seller-reservations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickupValidationRequest'
       security:
       - cookieAuth: []
       responses:
@@ -1845,6 +1934,11 @@ components:
       - CANCELLATION_WINDOW_CLOSED
       - RELEASE_REASON_REQUIRED
       - RELEASE_LOCK_ACTIVE
+      - QR_INVALID_FORMAT
+      - QR_INVALID_SIGNATURE
+      - QR_INVALID_OWNER
+      - PICKUP_CODE_NOT_FOUND
+      - ALREADY_DELIVERED
       - STRIKE_VOIDED
       - STRIKE_ALREADY_VOIDED
       - VOID_REASON_REQUIRED
@@ -1908,6 +2002,11 @@ components:
         * `CANCELLATION_WINDOW_CLOSED` - Cancellation Window Closed
         * `RELEASE_REASON_REQUIRED` - Release Reason Required
         * `RELEASE_LOCK_ACTIVE` - Release Lock Active
+        * `QR_INVALID_FORMAT` - Qr Invalid Format
+        * `QR_INVALID_SIGNATURE` - Qr Invalid Signature
+        * `QR_INVALID_OWNER` - Qr Invalid Owner
+        * `PICKUP_CODE_NOT_FOUND` - Pickup Code Not Found
+        * `ALREADY_DELIVERED` - Already Delivered
         * `STRIKE_VOIDED` - Strike Voided
         * `STRIKE_ALREADY_VOIDED` - Strike Already Voided
         * `VOID_REASON_REQUIRED` - Void Reason Required
@@ -2271,6 +2370,26 @@ components:
       description: |-
         * `UPCOMING` - UPCOMING
         * `ACTIVE` - ACTIVE
+    PickupValidationRequest:
+      type: object
+      description: Entrada para validar entrega por QR (`qr_payload`) o código manual.
+      properties:
+        qr_payload:
+          type: string
+          nullable: true
+          description: Cadena firmada `UTRADE:v1:<reservation_uuid>:<hmac_sha256_b64url>`.
+          maxLength: 256
+        sale_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: UUID de la venta propia (obligatorio junto a `public_code`
+            en modo manual).
+        public_code:
+          type: string
+          nullable: true
+          description: Código público de respaldo de la reserva (ej. `UT-7K9P2M`).
+          maxLength: 32
     PublicSaleDetail:
       type: object
       properties:
@@ -2775,6 +2894,29 @@ components:
             $ref: '#/components/schemas/Reservation'
       required:
       - results
+      - server_time
+    ReservationQRResponse:
+      type: object
+      description: Payload QR firmado para el comprador dueño de una reserva CONFIRMED.
+      properties:
+        reservation_id:
+          type: string
+          format: uuid
+          readOnly: true
+        public_code:
+          type: string
+          readOnly: true
+        qr_payload:
+          type: string
+          readOnly: true
+        server_time:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - public_code
+      - qr_payload
+      - reservation_id
       - server_time
     ReservationReleaseRequest:
       type: object
