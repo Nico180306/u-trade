@@ -145,16 +145,19 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
       return
     }
 
-    const clientRequestId = resolveClientRequestId(entries)
+    const idempotencyKey = resolveClientRequestId(entries)
 
     createMutation.mutate(
       {
-        sale_id: sale.id,
-        client_request_id: clientRequestId,
-        items: entries.map((entry) => ({
-          sale_item_id: entry.item.id,
-          quantity: entry.quantity,
-        })),
+        payload: {
+          sale_id: sale.id,
+          client_request_id: idempotencyKey,
+          items: entries.map((entry) => ({
+            sale_item_id: entry.item.id,
+            quantity: entry.quantity,
+          })),
+        },
+        idempotencyKey,
       },
       {
         onSuccess: (reservation) => {
@@ -257,8 +260,11 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
     )
   }
 
+  const showMultiProductBottomBar =
+    !isSingleProductMode && hasAnyAvailableStock && !isOwnSale
+
   return (
-    <div className={isSingleProductMode ? 'space-y-4' : 'space-y-4 pb-24'}>
+    <div className={showMultiProductBottomBar ? 'space-y-4 pb-24' : 'space-y-4'}>
       <section className="space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-xs sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -489,7 +495,7 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
       </section>
 
       {/* Barra resumen fija abajo para ventas con varios productos */}
-      {!isSingleProductMode && (
+      {showMultiProductBottomBar && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 shadow-lg backdrop-blur">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">

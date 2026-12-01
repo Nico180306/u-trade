@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../api/client'
+import { PUBLIC_DISCOVERY_QUERY_KEYS } from '../../public-discovery/api'
 import { SELLER_SALES_QUERY_KEYS } from '../../seller-sales/api'
 import {
   cancelMyReservation,
@@ -19,7 +20,7 @@ export const RESERVATIONS_QUERY_KEYS = {
   sellerSaleList: (saleId: string) => ['reservations', 'seller-sale', saleId] as const,
 }
 
-const PUBLIC_DISCOVERY_ROOT_KEYS = [['public-discovery'], ['public-sales']] as const
+const PUBLIC_DISCOVERY_ROOT_KEY = ['public-discovery'] as const
 
 function invalidateReservationCrossQueries(
   queryClient: QueryClient,
@@ -27,6 +28,8 @@ function invalidateReservationCrossQueries(
 ) {
   void queryClient.invalidateQueries({ queryKey: RESERVATIONS_QUERY_KEYS.root })
   void queryClient.invalidateQueries({ queryKey: SELLER_SALES_QUERY_KEYS.root })
+  void queryClient.invalidateQueries({ queryKey: PUBLIC_DISCOVERY_ROOT_KEY })
+  void queryClient.invalidateQueries({ queryKey: PUBLIC_DISCOVERY_QUERY_KEYS.salesRoot })
 
   if (options?.saleId) {
     void queryClient.invalidateQueries({
@@ -35,16 +38,15 @@ function invalidateReservationCrossQueries(
     void queryClient.invalidateQueries({
       queryKey: RESERVATIONS_QUERY_KEYS.sellerSaleList(options.saleId),
     })
+    void queryClient.invalidateQueries({
+      queryKey: PUBLIC_DISCOVERY_QUERY_KEYS.saleDetail(options.saleId),
+    })
   }
 
   if (options?.reservationId) {
     void queryClient.invalidateQueries({
       queryKey: RESERVATIONS_QUERY_KEYS.detail(options.reservationId),
     })
-  }
-
-  for (const key of PUBLIC_DISCOVERY_ROOT_KEYS) {
-    void queryClient.invalidateQueries({ queryKey: key })
   }
 }
 
@@ -85,10 +87,16 @@ export function useSellerSaleReservations(saleId: string | undefined, enabled = 
   })
 }
 
+export interface CreateReservationMutationInput {
+  payload: ReservationCreateRequest
+  idempotencyKey?: string
+}
+
 export function useCreateReservation() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (payload: ReservationCreateRequest) => createReservation(payload),
+    mutationFn: ({ payload, idempotencyKey }: CreateReservationMutationInput) =>
+      createReservation(payload, idempotencyKey ?? payload.client_request_id),
     onSuccess: (reservation) => {
       queryClient.setQueryData(RESERVATIONS_QUERY_KEYS.detail(reservation.id), reservation)
       invalidateReservationCrossQueries(queryClient, {

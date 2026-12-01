@@ -15,6 +15,7 @@ const FORWARDED_REQUEST_HEADERS = [
   'content-type',
   'x-csrftoken',
   'accept',
+  'idempotency-key',
 ] as const
 
 export async function onRequest(context: PagesFunctionContext): Promise<Response> {

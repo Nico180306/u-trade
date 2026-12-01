@@ -19,10 +19,16 @@ export type SellerReservation = components['schemas']['SellerReservation']
 export type SellerReservationDetail = components['schemas']['SellerReservationDetail']
 export type SellerReservationListResponse = components['schemas']['SellerReservationListResponse']
 
-export function createReservation(payload: ReservationCreateRequest): Promise<ReservationDetail> {
+export function createReservation(
+  payload: ReservationCreateRequest,
+  idempotencyKey = payload.client_request_id,
+): Promise<ReservationDetail> {
   return apiRequest<ReservationDetail>('/reservations/', {
     method: 'POST',
     body: payload,
+    headers: {
+      'Idempotency-Key': idempotencyKey,
+    },
   })
 }
 
