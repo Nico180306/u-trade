@@ -6,18 +6,16 @@ import { useMyPenalties } from '../api'
 import { NoShowDisputeModal } from './NoShowDisputeModal'
 
 interface NoShowDisputeCardProps {
-  reservationId: string
+  strikeId: string | null
 }
-
-const DISPUTE_WINDOW_HOURS = 72
 
 const DISPUTE_STATUS_PRESENTATION = {
   OPEN: { label: 'En revisión', variant: 'info' as const },
-  APPROVED: { label: 'Aprobada — strike revocado', variant: 'success' as const },
+  APPROVED: { label: 'Aprobada — strike anulado', variant: 'success' as const },
   REJECTED: { label: 'Rechazada', variant: 'warning' as const },
 }
 
-export function NoShowDisputeCard({ reservationId }: NoShowDisputeCardProps) {
+export function NoShowDisputeCard({ strikeId }: NoShowDisputeCardProps) {
   const penaltiesQuery = useMyPenalties()
   const [modalOpen, setModalOpen] = useState(false)
 
@@ -42,7 +40,27 @@ export function NoShowDisputeCard({ reservationId }: NoShowDisputeCardProps) {
   }
 
   const penalties = penaltiesQuery.data
-  const dispute = penalties.disputes.find((item) => item.reservation_id === reservationId)
+  const strike = strikeId ? penalties.strikes.find((item) => item.id === strikeId) : undefined
+  if (!strike) {
+    return (
+      <Alert variant="warning" title="No pudimos verificar el plazo">
+        <p>
+          No encontramos el strike asociado a esta reserva. Vuelve a intentarlo para comprobar si
+          aún puedes presentar una disputa.
+        </p>
+        <Button
+          className="mt-3"
+          type="button"
+          variant="secondary"
+          onClick={() => void penaltiesQuery.refetch()}
+        >
+          Reintentar
+        </Button>
+      </Alert>
+    )
+  }
+
+  const dispute = strike.dispute
   if (dispute) {
     const presentation = DISPUTE_STATUS_PRESENTATION[dispute.status]
     return (
@@ -65,34 +83,20 @@ export function NoShowDisputeCard({ reservationId }: NoShowDisputeCardProps) {
     )
   }
 
-  const strike = penalties.strikes.find((item) => item.reservation_id === reservationId)
-  if (!strike) {
+  if (strike.voided_at) {
     return (
-      <Alert variant="warning" title="No pudimos verificar el plazo">
+      <Alert variant="info" title="Strike anulado">
         <p>
-          No encontramos la fecha del strike asociada a esta reserva. Vuelve a intentarlo para
-          comprobar si aún puedes presentar una disputa.
+          Este strike fue anulado el {formatEcuadorDateTime(strike.voided_at)} (hora Ecuador).
+          {strike.void_reason ? ` Motivo: ${strike.void_reason}` : ''}
         </p>
-        <Button
-          className="mt-3"
-          type="button"
-          variant="secondary"
-          onClick={() => void penaltiesQuery.refetch()}
-        >
-          Reintentar
-        </Button>
       </Alert>
     )
   }
 
-  const issuedAtMs = Date.parse(strike.issued_at)
+  const deadlineMs = Date.parse(strike.dispute_deadline_at)
   const serverNowMs = Date.parse(penalties.server_time)
-  const deadlineMs = issuedAtMs + DISPUTE_WINDOW_HOURS * 60 * 60 * 1000
-  if (
-    !Number.isFinite(issuedAtMs) ||
-    !Number.isFinite(serverNowMs) ||
-    !Number.isFinite(deadlineMs)
-  ) {
+  if (!Number.isFinite(serverNowMs) || !Number.isFinite(deadlineMs)) {
     return (
       <Alert variant="error" title="No pudimos calcular el plazo de disputa">
         Actualiza la página o vuelve a intentarlo más tarde.
@@ -100,13 +104,10 @@ export function NoShowDisputeCard({ reservationId }: NoShowDisputeCardProps) {
     )
   }
 
-  const deadlineIso = new Date(deadlineMs).toISOString()
-  const isWindowOpen = serverNowMs < deadlineMs
-
-  if (!isWindowOpen) {
+  if (!strike.can_dispute) {
     return (
       <Alert variant="info" title="El plazo para disputar ya cerró">
-        El plazo de 72 horas se cuenta desde la emisión del strike y ya finalizó. Si tienes dudas,
+        El plazo de disputa se cuenta desde la emisión del strike y ya finalizó. Si tienes dudas,
         puedes revisar el historial en tu perfil.
       </Alert>
     )
@@ -119,11 +120,11 @@ export function NoShowDisputeCard({ reservationId }: NoShowDisputeCardProps) {
           <h2 className="text-base font-bold text-amber-950">¿Crees que hubo un error?</h2>
           <p className="mt-1 break-words text-sm leading-relaxed text-amber-900">
             Puedes disputar este No-Show hasta el{' '}
-            <strong>{formatEcuadorDateTime(deadlineIso)} (hora Ecuador)</strong>.
+            <strong>{formatEcuadorDateTime(strike.dispute_deadline_at)} (hora Ecuador)</strong>.
           </p>
           <p className="mt-1 text-sm font-semibold text-amber-950">
             <Countdown
-              targetIso={deadlineIso}
+              targetIso={strike.dispute_deadline_at}
               serverTimeIso={penalties.server_time}
               prefix="Tiempo restante: "
               expiredLabel="Plazo vencido"
@@ -146,8 +147,8 @@ export function NoShowDisputeCard({ reservationId }: NoShowDisputeCardProps) {
       <NoShowDisputeModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        reservationId={reservationId}
-        saleTitle={strike.sale_title}
+        strikeId={strike.id}
+        saleTitle={strike.reservation.sale.title}
       />
     </>
   )

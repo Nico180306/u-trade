@@ -191,7 +191,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Barrido periódico invocado por GitHub Actions. El middleware exige X-Cron-Secret. */
+        /**
+         * @description Barrido periódico invocado por GitHub Actions. El middleware exige X-Cron-Secret.
+         *
+         *     Materializa las ausencias de todos los compradores (una transacción corta por comprador).
+         *     `status` es "partial" si algún comprador falló (se registró en el log y el resto siguió).
+         */
         post: operations["cron_sweep"];
         delete?: never;
         options?: never;
@@ -233,6 +238,46 @@ export interface paths {
          *     tal cual y sin agregar ningún otro campo.
          */
         post: operations["media_upload_signature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/penalties/{id}/dispute/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disputa un strike propio dentro de las 72 h siguientes a su emisión.
+         * @description Antes de validar, materializa las ausencias pendientes del comprador (se confirman aunque la disputa falle). 409: STRIKE_VOIDED, DISPUTE_ALREADY_EXISTS o DISPUTE_WINDOW_CLOSED (details.dispute_deadline_at).
+         */
+        post: operations["penalties_dispute_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/penalties/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mis strikes, suspensiones y disputas (solo lectura).
+         * @description Incluye la proyección de ausencias pendientes: reservas CONFIRMED en ventas CLOSED que el sistema aún no materializó como NO_SHOW. Este GET nunca las materializa.
+         */
+        get: operations["penalties_me"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -653,9 +698,56 @@ export interface components {
             current_password: string;
         };
         CronSweepResponse: {
-            status: string;
-            processed: number;
+            status: components["schemas"]["CronSweepResponseStatusEnum"];
+            materialized: number;
+            strikes_created: number;
+            suspensions_created: number;
+            failed: number;
         };
+        /**
+         * @description * `ok` - ok
+         *     * `partial` - partial
+         * @enum {string}
+         */
+        CronSweepResponseStatusEnum: "ok" | "partial";
+        Dispute: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly strike_id: string;
+            readonly status: components["schemas"]["DisputeStatusEnum"];
+            readonly reason: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly resolved_at: string | null;
+            readonly resolution_note: string;
+        };
+        DisputeCreateRequest: {
+            reason: string;
+        };
+        DisputeCreated: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly strike_id: string;
+            readonly status: components["schemas"]["DisputeStatusEnum"];
+            readonly reason: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly resolved_at: string | null;
+            readonly resolution_note: string;
+            /** Format: date-time */
+            readonly server_time: string;
+        };
+        /**
+         * @description * `OPEN` - Abierta
+         *     * `APPROVED` - Aprobada
+         *     * `REJECTED` - Rechazada
+         * @enum {string}
+         */
+        DisputeStatusEnum: "OPEN" | "APPROVED" | "REJECTED";
         /**
          * @description * `VALIDATION_ERROR` - Validation Error
          *     * `PARSE_ERROR` - Parse Error
@@ -711,9 +803,16 @@ export interface components {
          *     * `CANCELLATION_WINDOW_CLOSED` - Cancellation Window Closed
          *     * `RELEASE_REASON_REQUIRED` - Release Reason Required
          *     * `RELEASE_LOCK_ACTIVE` - Release Lock Active
+         *     * `STRIKE_VOIDED` - Strike Voided
+         *     * `STRIKE_ALREADY_VOIDED` - Strike Already Voided
+         *     * `VOID_REASON_REQUIRED` - Void Reason Required
+         *     * `DISPUTE_ALREADY_EXISTS` - Dispute Already Exists
+         *     * `DISPUTE_WINDOW_CLOSED` - Dispute Window Closed
+         *     * `DISPUTE_NOT_OPEN` - Dispute Not Open
+         *     * `RESOLUTION_NOTE_REQUIRED` - Resolution Note Required
          * @enum {string}
          */
-        ErrorCodeEnum: "VALIDATION_ERROR" | "PARSE_ERROR" | "NOT_AUTHENTICATED" | "PERMISSION_DENIED" | "CSRF_FAILED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "UNSUPPORTED_MEDIA_TYPE" | "THROTTLED" | "INTERNAL_ERROR" | "FORBIDDEN_PROXY" | "UNAUTHORIZED" | "CONSENT_REQUIRED" | "DISPOSABLE_EMAIL" | "EMAIL_ALREADY_REGISTERED" | "INVALID_CREDENTIALS" | "INVALID_PASSWORD" | "INVALID_RESET_TOKEN" | "EMAIL_ALREADY_VERIFIED" | "UISEK_ALREADY_VERIFIED" | "UISEK_EMAIL_ALREADY_IN_USE" | "INVALID_UISEK_EMAIL" | "OTP_INVALID" | "OTP_EXPIRED_OR_INVALID" | "OTP_LOCKED" | "OTP_RATE_LIMITED" | "UISEK_NOT_VERIFIED" | "ALREADY_A_SELLER" | "SELLER_APPLICATION_ALREADY_PENDING" | "SELLER_APPLICATION_NOT_PENDING" | "REJECTION_REASON_REQUIRED" | "NOT_A_SELLER" | "INVALID_MEDIA_ASSET" | "MEDIA_NOT_CONFIGURED" | "SALE_PHASE_INVALID" | "SALE_REQUIRES_ITEMS" | "SALE_INVALID_SCHEDULE" | "STOCK_EDIT_REQUIRES_DELTA" | "ITEM_HAS_RESERVATIONS" | "INSUFFICIENT_STOCK" | "INVALID_STOCK_ADJUSTMENT" | "SELLER_HAS_ACTIVE_SALES" | "EMAIL_NOT_VERIFIED" | "USER_SUSPENDED" | "TOO_MANY_ACTIVE_RESERVATIONS" | "CANNOT_RESERVE_OWN_SALE" | "MAX_PER_BUYER_EXCEEDED" | "IDEMPOTENCY_KEY_REUSED" | "PUBLIC_CODE_GENERATION_FAILED" | "RESERVATION_NOT_CONFIRMED" | "CANCELLATION_WINDOW_CLOSED" | "RELEASE_REASON_REQUIRED" | "RELEASE_LOCK_ACTIVE";
+        ErrorCodeEnum: "VALIDATION_ERROR" | "PARSE_ERROR" | "NOT_AUTHENTICATED" | "PERMISSION_DENIED" | "CSRF_FAILED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "UNSUPPORTED_MEDIA_TYPE" | "THROTTLED" | "INTERNAL_ERROR" | "FORBIDDEN_PROXY" | "UNAUTHORIZED" | "CONSENT_REQUIRED" | "DISPOSABLE_EMAIL" | "EMAIL_ALREADY_REGISTERED" | "INVALID_CREDENTIALS" | "INVALID_PASSWORD" | "INVALID_RESET_TOKEN" | "EMAIL_ALREADY_VERIFIED" | "UISEK_ALREADY_VERIFIED" | "UISEK_EMAIL_ALREADY_IN_USE" | "INVALID_UISEK_EMAIL" | "OTP_INVALID" | "OTP_EXPIRED_OR_INVALID" | "OTP_LOCKED" | "OTP_RATE_LIMITED" | "UISEK_NOT_VERIFIED" | "ALREADY_A_SELLER" | "SELLER_APPLICATION_ALREADY_PENDING" | "SELLER_APPLICATION_NOT_PENDING" | "REJECTION_REASON_REQUIRED" | "NOT_A_SELLER" | "INVALID_MEDIA_ASSET" | "MEDIA_NOT_CONFIGURED" | "SALE_PHASE_INVALID" | "SALE_REQUIRES_ITEMS" | "SALE_INVALID_SCHEDULE" | "STOCK_EDIT_REQUIRES_DELTA" | "ITEM_HAS_RESERVATIONS" | "INSUFFICIENT_STOCK" | "INVALID_STOCK_ADJUSTMENT" | "SELLER_HAS_ACTIVE_SALES" | "EMAIL_NOT_VERIFIED" | "USER_SUSPENDED" | "TOO_MANY_ACTIVE_RESERVATIONS" | "CANNOT_RESERVE_OWN_SALE" | "MAX_PER_BUYER_EXCEEDED" | "IDEMPOTENCY_KEY_REUSED" | "PUBLIC_CODE_GENERATION_FAILED" | "RESERVATION_NOT_CONFIRMED" | "CANCELLATION_WINDOW_CLOSED" | "RELEASE_REASON_REQUIRED" | "RELEASE_LOCK_ACTIVE" | "STRIKE_VOIDED" | "STRIKE_ALREADY_VOIDED" | "VOID_REASON_REQUIRED" | "DISPUTE_ALREADY_EXISTS" | "DISPUTE_WINDOW_CLOSED" | "DISPUTE_NOT_OPEN" | "RESOLUTION_NOTE_REQUIRED";
         /** @description Formato uniforme de errores de la API (solo documentación OpenAPI). */
         ErrorResponse: {
             code: components["schemas"]["ErrorCodeEnum"];
@@ -809,6 +908,45 @@ export interface components {
          * @enum {string}
          */
         PaymentMethodEnum: "CASH" | "TRANSFER" | "DEUNA" | "PEIGO";
+        PenaltiesOverview: {
+            /** Format: date-time */
+            server_time: string;
+            strike_threshold: number;
+            strike_window_days: number;
+            suspension_days: number;
+            dispute_window_hours: number;
+            valid_strikes_count: number;
+            strikes_toward_suspension: number;
+            active_suspension: components["schemas"]["Suspension"] | null;
+            strikes: components["schemas"]["Strike"][];
+            suspensions: components["schemas"]["Suspension"][];
+            pending_no_shows: components["schemas"]["PendingNoShow"][];
+            projected_strikes_toward_suspension: number;
+            projected_new_suspension: boolean;
+        };
+        PenaltyReservation: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly public_code: string;
+            sale: components["schemas"]["PenaltySale"];
+        };
+        PenaltySale: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            venture_name: string;
+        };
+        /** @description Ausencia proyectada: reserva CONFIRMED en venta CLOSED que aún no se materializó. */
+        PendingNoShow: {
+            /** Format: uuid */
+            reservation_id: string;
+            readonly public_code: string;
+            sale: components["schemas"]["PenaltySale"];
+        };
         /**
          * @description * `UPCOMING` - UPCOMING
          *     * `ACTIVE` - ACTIVE
@@ -1203,6 +1341,50 @@ export interface components {
         StockAdjustRequest: {
             delta: number;
         };
+        Strike: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly reason: components["schemas"]["StrikeReasonEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly is_valid: boolean;
+            /** Format: date-time */
+            readonly consumed_at: string | null;
+            /** Format: uuid */
+            readonly suspension_id: string | null;
+            /** Format: date-time */
+            readonly voided_at: string | null;
+            readonly void_reason: string;
+            /** Format: date-time */
+            readonly dispute_deadline_at: string;
+            readonly can_dispute: boolean;
+            readonly dispute: components["schemas"]["Dispute"] | null;
+            reservation: components["schemas"]["PenaltyReservation"];
+        };
+        /**
+         * @description * `NO_SHOW_AUTO` - Ausencia automática (NO_SHOW)
+         * @enum {string}
+         */
+        StrikeReasonEnum: "NO_SHOW_AUTO";
+        Suspension: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date-time */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly ends_at: string;
+            readonly created_by: components["schemas"]["SuspensionCreatedByEnum"];
+            readonly is_active: boolean;
+            /** Format: date-time */
+            readonly lifted_at: string | null;
+            readonly lift_reason: string;
+        };
+        /**
+         * @description * `SYSTEM` - Sistema
+         *     * `ADMIN` - Administrador
+         * @enum {string}
+         */
+        SuspensionCreatedByEnum: "SYSTEM" | "ADMIN";
         UisekOTPRequestRequest: {
             /** Format: email */
             uisek_email: string;
@@ -1861,6 +2043,90 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    penalties_dispute_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisputeCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeCreated"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    penalties_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PenaltiesOverview"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

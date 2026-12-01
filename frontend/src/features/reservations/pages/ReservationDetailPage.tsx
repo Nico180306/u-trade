@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Countdown, Modal, Skeleton } from '../../../shared/components'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
+import { useMyPenalties } from '../../penalties/api'
 import { NoShowDisputeCard } from '../../penalties/components'
 import {
   formatEcuadorDateTime,
@@ -31,6 +32,7 @@ export function ReservationDetailPage() {
   const justCreated = Boolean(locationState?.justCreated)
 
   const reservationQuery = useMyReservation(reservationId)
+  const penaltiesQuery = useMyPenalties(reservationQuery.data?.status === 'NO_SHOW')
   const cancelMutation = useCancelMyReservation()
   const { nowMs } = useServerClock(reservationQuery.data?.server_time ?? null)
 
@@ -83,6 +85,12 @@ export function ReservationDetailPage() {
   }
 
   const reservation = reservationQuery.data
+  const strikeId =
+    reservation.status === 'NO_SHOW'
+      ? penaltiesQuery.data?.strikes.find(
+          (strike) => strike.reservation.id === reservation.id,
+        )?.id ?? null
+      : null
   const statusDisplay = getReservationStatusDisplay(
     reservation.status,
     reservation.cancellation_reason,
@@ -251,7 +259,7 @@ export function ReservationDetailPage() {
       </section>
 
       {reservation.status === 'NO_SHOW' && (
-        <NoShowDisputeCard reservationId={reservation.id} />
+        <NoShowDisputeCard strikeId={strikeId} />
       )}
 
       {/* Resumen de líneas del pedido */}

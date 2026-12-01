@@ -1,23 +1,26 @@
 import { apiRequest } from '../../../api/client'
-import type {
-  CreateNoShowDisputeRequest,
-  MyPenaltiesResponse,
-  NoShowDispute,
-} from './penalties.types'
+import type { components } from '../../../api/schema'
+
+export type MyPenaltiesResponse = components['schemas']['PenaltiesOverview']
+export type PenaltyStrike = components['schemas']['Strike']
+export type NoShowDispute = components['schemas']['Dispute']
+export type NoShowDisputeStatus = components['schemas']['DisputeStatusEnum']
+export type CreateNoShowDisputeRequest = components['schemas']['DisputeCreateRequest']
+type CreatedNoShowDispute = components['schemas']['DisputeCreated']
 
 export function getMyPenalties(signal?: AbortSignal): Promise<MyPenaltiesResponse> {
-  return apiRequest<MyPenaltiesResponse>('/me/penalties/', {
+  return apiRequest<MyPenaltiesResponse>('/penalties/me/', {
     method: 'GET',
     signal,
   })
 }
 
 export function createNoShowDispute(
-  reservationId: string,
+  strikeId: string,
   payload: CreateNoShowDisputeRequest,
-): Promise<NoShowDispute> {
-  return apiRequest<NoShowDispute>(
-    `/reservations/${encodeURIComponent(reservationId)}/dispute/`,
+): Promise<CreatedNoShowDispute> {
+  return apiRequest<CreatedNoShowDispute>(
+    `/penalties/${encodeURIComponent(strikeId)}/dispute/`,
     {
       method: 'POST',
       body: payload,

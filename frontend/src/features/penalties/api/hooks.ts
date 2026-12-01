@@ -26,17 +26,14 @@ export function useMyPenalties(enabled = true) {
   })
 }
 
-export function useCreateNoShowDispute(reservationId: string) {
+export function useCreateNoShowDispute(strikeId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (reason: string) => createNoShowDispute(reservationId, { reason }),
+    mutationFn: (reason: string) => createNoShowDispute(strikeId, { reason }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: PENALTIES_QUERY_KEYS.root })
       void queryClient.invalidateQueries({ queryKey: RESERVATIONS_QUERY_KEYS.root })
-      void queryClient.invalidateQueries({
-        queryKey: RESERVATIONS_QUERY_KEYS.detail(reservationId),
-      })
     },
   })
 }

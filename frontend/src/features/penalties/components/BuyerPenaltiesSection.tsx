@@ -14,11 +14,11 @@ const DISPUTE_PRESENTATION: Record<
 }
 
 function getStrikePresentation(strike: PenaltyStrike) {
-  if (strike.revoked_at) {
-    return { label: 'Revocado', variant: 'neutral' as const }
+  if (strike.voided_at) {
+    return { label: 'Anulado', variant: 'neutral' as const }
   }
-  if (strike.is_active_in_window) {
-    return { label: 'Activo', variant: 'warning' as const }
+  if (strike.is_valid) {
+    return { label: 'Vigente', variant: 'warning' as const }
   }
   return { label: 'Fuera de los últimos 30 días', variant: 'neutral' as const }
 }
@@ -57,11 +57,13 @@ export function BuyerPenaltiesSection() {
 
   const penalties = penaltiesQuery.data
   const recentStrikes = [...penalties.strikes].sort(
-    (first, second) => Date.parse(second.issued_at) - Date.parse(first.issued_at),
-  )
-  const disputes = [...penalties.disputes].sort(
     (first, second) => Date.parse(second.created_at) - Date.parse(first.created_at),
   )
+  const disputes = recentStrikes
+    .flatMap((strike) =>
+      strike.dispute ? [{ ...strike.dispute, reservation: strike.reservation }] : [],
+    )
+    .sort((first, second) => Date.parse(second.created_at) - Date.parse(first.created_at))
 
   return (
     <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
@@ -77,18 +79,20 @@ export function BuyerPenaltiesSection() {
           Strikes en los últimos 30 días
         </p>
         <p className="mt-1 text-2xl font-extrabold text-ink-900">
-          {penalties.active_strikes_30d} de {penalties.strikes_threshold}
+          {penalties.valid_strikes_count} de {penalties.strike_threshold}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-ink-700">
-          Al alcanzar 2 strikes en 30 días se aplica una suspensión de 7 días para crear nuevas
-          reservas. Cancelar a tiempo o que el vendedor libere una reserva no suma strikes.
+          {penalties.strikes_toward_suspension} cuentan hacia una suspensión. Al alcanzar{' '}
+          {penalties.strike_threshold} strikes vigentes en {penalties.strike_window_days} días se
+          aplica una suspensión de {penalties.suspension_days} días para crear nuevas reservas.
+          Cancelar a tiempo o que el vendedor libere una reserva no suma strikes.
         </p>
       </div>
 
       {penalties.active_suspension && (
         <Alert variant="warning" title="Suspensión activa">
           <p>
-            {penalties.active_suspension.reason} Podrás crear nuevas reservas hasta el{' '}
+            Podrás crear nuevas reservas hasta el{' '}
             <strong>
               {formatEcuadorDateTime(penalties.active_suspension.ends_at)} (hora Ecuador)
             </strong>
@@ -114,18 +118,18 @@ export function BuyerPenaltiesSection() {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <p className="min-w-0 break-words text-sm font-semibold text-ink-900">
-                      {strike.sale_title}
+                      {strike.reservation.sale.title}
                     </p>
                     <Badge variant={presentation.variant}>{presentation.label}</Badge>
                   </div>
                   <p className="mt-1 text-xs text-ink-500">
-                    Código {strike.public_code} · Emitido el{' '}
-                    {formatEcuadorDateTime(strike.issued_at)} (hora Ecuador)
+                    Código {strike.reservation.public_code} · Emitido el{' '}
+                    {formatEcuadorDateTime(strike.created_at)} (hora Ecuador)
                   </p>
-                  {strike.revoked_at && (
+                  {strike.voided_at && (
                     <p className="mt-1 text-xs leading-relaxed text-ink-700">
-                      Revocado el {formatEcuadorDateTime(strike.revoked_at)}
-                      {strike.revocation_reason ? `: ${strike.revocation_reason}` : '.'}
+                      Anulado el {formatEcuadorDateTime(strike.voided_at)}
+                      {strike.void_reason ? `: ${strike.void_reason}` : '.'}
                     </p>
                   )}
                 </li>
@@ -152,12 +156,12 @@ export function BuyerPenaltiesSection() {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <p className="min-w-0 break-words text-sm font-semibold text-ink-900">
-                      {dispute.sale_title}
+                      {dispute.reservation.sale.title}
                     </p>
                     <Badge variant={presentation.variant}>{presentation.label}</Badge>
                   </div>
                   <p className="mt-1 text-xs text-ink-500">
-                    Código {dispute.public_code} · Enviada el{' '}
+                    Código {dispute.reservation.public_code} · Enviada el{' '}
                     {formatEcuadorDateTime(dispute.created_at)} (hora Ecuador)
                   </p>
                   <p className="mt-1 break-words text-sm text-ink-700">{dispute.reason}</p>
@@ -172,6 +176,31 @@ export function BuyerPenaltiesSection() {
           </ul>
         )}
       </div>
+
+      {penalties.pending_no_shows.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-bold text-ink-900">Reservas en conciliación</h3>
+          <p className="text-sm text-ink-700">
+            Estas reservas todavía no tienen un strike materializado.
+          </p>
+          <ul className="space-y-2">
+            {penalties.pending_no_shows.map((pending) => (
+              <li
+                key={pending.reservation_id}
+                className="rounded-xl border border-line bg-canvas p-3"
+              >
+                <p className="break-words text-sm font-semibold text-ink-900">
+                  {pending.sale.title}
+                </p>
+                <p className="mt-1 text-xs text-ink-500">
+                  Código {pending.public_code} · Venta finalizada el{' '}
+                  {formatEcuadorDateTime(pending.sale.ends_at)} (hora Ecuador)
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   )
 }

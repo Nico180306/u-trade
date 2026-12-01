@@ -9,19 +9,19 @@ const MAX_REASON_LENGTH = 1000
 interface NoShowDisputeModalProps {
   open: boolean
   onClose: () => void
-  reservationId: string
+  strikeId: string
   saleTitle: string
 }
 
 export function NoShowDisputeModal({
   open,
   onClose,
-  reservationId,
+  strikeId,
   saleTitle,
 }: NoShowDisputeModalProps) {
   const [reason, setReason] = useState('')
   const [validationError, setValidationError] = useState<string | undefined>()
-  const disputeMutation = useCreateNoShowDispute(reservationId)
+  const disputeMutation = useCreateNoShowDispute(strikeId)
   const fieldErrors = getFieldErrors(disputeMutation.error)
 
   function handleClose() {
