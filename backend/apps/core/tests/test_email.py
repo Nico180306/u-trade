@@ -119,3 +119,63 @@ def test_rejection_email_includes_reason():
 )
 def test_mask_email(email, masked):
     assert mask_email(email) == masked
+
+
+# --- Penalizaciones --------------------------------------------------------------------------
+
+
+def _penalty_dt():
+    from datetime import UTC, datetime
+
+    return datetime(2026, 12, 1, 17, 0, tzinfo=UTC)  # 12:00 en Guayaquil
+
+
+def test_no_show_email_includes_code_rules_and_dispute_deadline():
+    EmailService.send_no_show_recorded(
+        "ana@example.com",
+        venture_name="Brownies",
+        sale_title="Venta",
+        public_code="UT-ABC234",
+        sale_ends_at=_penalty_dt(),
+        dispute_deadline_at=_penalty_dt(),
+    )
+    message = mail.outbox[-1]
+    assert "UT-ABC234" in message.subject
+    assert "2 strikes" in message.body and "7 días" in message.body
+    assert "12:00" in message.body
+
+
+def test_suspension_email_includes_local_dates():
+    EmailService.send_user_suspended(
+        "ana@example.com", starts_at=_penalty_dt(), ends_at=_penalty_dt()
+    )
+    assert "12:00" in mail.outbox[-1].body
+
+
+@pytest.mark.parametrize(
+    ("approved", "until", "expected"),
+    [
+        (True, None, "fue aprobada"),
+        (False, "dt", "suspensión de reservas activa"),
+    ],
+)
+def test_dispute_resolved_email(approved, until, expected):
+    EmailService.send_dispute_resolved(
+        "ana@example.com",
+        public_code="UT-ABC234",
+        approved=approved,
+        resolution_note="Nota.",
+        suspended_until=_penalty_dt() if until else None,
+    )
+    assert expected in mail.outbox[-1].body
+    assert "Nota." in mail.outbox[-1].body
+
+
+def test_dispute_received_and_strike_voided_emails():
+    EmailService.send_dispute_received("ana@example.com", public_code="UT-ABC234")
+    EmailService.send_strike_voided(
+        "ana@example.com", public_code="UT-ABC234", void_reason="Error.", suspended_until=None
+    )
+    received, voided = mail.outbox[-2:]
+    assert "UT-ABC234" in received.subject
+    assert "Error." in voided.body and "No tienes ninguna suspensión" in voided.body

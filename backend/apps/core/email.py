@@ -223,3 +223,107 @@ class EmailService:
             ),
             category="reservation_cancelled_by_sale",
         )
+
+    # --- Penalizaciones ------------------------------------------------------------------------
+
+    @staticmethod
+    def _suspension_line(suspended_until: datetime | None) -> str:
+        if suspended_until is None:
+            return "No tienes ninguna suspensión activa: puedes seguir reservando."
+        return (
+            "Tu cuenta tiene una suspensión de reservas activa hasta el "
+            f"{format_local_datetime(suspended_until)}."
+        )
+
+    @classmethod
+    def send_no_show_recorded(
+        cls,
+        to_email: str,
+        *,
+        venture_name: str,
+        sale_title: str,
+        public_code: str,
+        sale_ends_at: datetime,
+        dispute_deadline_at: datetime,
+    ) -> bool:
+        return cls.send(
+            to=to_email,
+            subject=f"U-Trade: no retiraste la reserva {public_code}",
+            body=(
+                f"No retiraste tu reserva {public_code} de «{sale_title}» ({venture_name}), "
+                f"cuya venta terminó el {format_local_datetime(sale_ends_at)}.\n\n"
+                "Se registró una ausencia (strike) en tu cuenta. Con "
+                f"{settings.STRIKE_THRESHOLD} strikes vigentes en {settings.STRIKE_WINDOW_DAYS} "
+                f"días tu cuenta se suspende {settings.SUSPENSION_DAYS} días para reservar.\n\n"
+                "Si crees que es un error, puedes disputarlo desde la app hasta el "
+                f"{format_local_datetime(dispute_deadline_at)}."
+            ),
+            category="no_show_recorded",
+        )
+
+    @classmethod
+    def send_user_suspended(cls, to_email: str, *, starts_at: datetime, ends_at: datetime) -> bool:
+        return cls.send(
+            to=to_email,
+            subject="U-Trade: tu cuenta fue suspendida para reservar",
+            body=(
+                f"Acumulaste {settings.STRIKE_THRESHOLD} ausencias vigentes, así que tu cuenta no "
+                f"podrá hacer reservas desde el {format_local_datetime(starts_at)} hasta el "
+                f"{format_local_datetime(ends_at)}.\n\n"
+                "Puedes seguir navegando las ventas durante la suspensión."
+            ),
+            category="user_suspended",
+        )
+
+    @classmethod
+    def send_dispute_received(cls, to_email: str, *, public_code: str) -> bool:
+        return cls.send(
+            to=to_email,
+            subject=f"U-Trade: recibimos tu disputa de la reserva {public_code}",
+            body=(
+                f"Recibimos tu disputa sobre la ausencia registrada en la reserva {public_code}. "
+                "Un administrador la revisará y te avisaremos por correo con la decisión."
+            ),
+            category="dispute_received",
+        )
+
+    @classmethod
+    def send_dispute_resolved(
+        cls,
+        to_email: str,
+        *,
+        public_code: str,
+        approved: bool,
+        resolution_note: str,
+        suspended_until: datetime | None,
+    ) -> bool:
+        verdict = (
+            "fue aprobada: la ausencia quedó anulada"
+            if approved
+            else "fue rechazada: la ausencia se mantiene"
+        )
+        return cls.send(
+            to=to_email,
+            subject=f"U-Trade: resolvimos tu disputa de la reserva {public_code}",
+            body=(
+                f"Tu disputa sobre la reserva {public_code} {verdict}.\n\n"
+                f"Nota del administrador: {resolution_note}\n\n"
+                f"{cls._suspension_line(suspended_until)}"
+            ),
+            category="dispute_resolved",
+        )
+
+    @classmethod
+    def send_strike_voided(
+        cls, to_email: str, *, public_code: str, void_reason: str, suspended_until: datetime | None
+    ) -> bool:
+        return cls.send(
+            to=to_email,
+            subject=f"U-Trade: anulamos la ausencia de la reserva {public_code}",
+            body=(
+                f"Un administrador anuló la ausencia registrada en tu reserva {public_code}.\n\n"
+                f"Motivo: {void_reason}\n\n"
+                f"{cls._suspension_line(suspended_until)}"
+            ),
+            category="strike_voided",
+        )

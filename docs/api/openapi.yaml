@@ -1646,6 +1646,13 @@ components:
       - CANCELLATION_WINDOW_CLOSED
       - RELEASE_REASON_REQUIRED
       - RELEASE_LOCK_ACTIVE
+      - STRIKE_VOIDED
+      - STRIKE_ALREADY_VOIDED
+      - VOID_REASON_REQUIRED
+      - DISPUTE_ALREADY_EXISTS
+      - DISPUTE_WINDOW_CLOSED
+      - DISPUTE_NOT_OPEN
+      - RESOLUTION_NOTE_REQUIRED
       type: string
       description: |-
         * `VALIDATION_ERROR` - Validation Error
@@ -1702,6 +1709,13 @@ components:
         * `CANCELLATION_WINDOW_CLOSED` - Cancellation Window Closed
         * `RELEASE_REASON_REQUIRED` - Release Reason Required
         * `RELEASE_LOCK_ACTIVE` - Release Lock Active
+        * `STRIKE_VOIDED` - Strike Voided
+        * `STRIKE_ALREADY_VOIDED` - Strike Already Voided
+        * `VOID_REASON_REQUIRED` - Void Reason Required
+        * `DISPUTE_ALREADY_EXISTS` - Dispute Already Exists
+        * `DISPUTE_WINDOW_CLOSED` - Dispute Window Closed
+        * `DISPUTE_NOT_OPEN` - Dispute Not Open
+        * `RESOLUTION_NOTE_REQUIRED` - Resolution Note Required
     ErrorResponse:
       type: object
       description: Formato uniforme de errores de la API (solo documentación OpenAPI).
