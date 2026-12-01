@@ -239,6 +239,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reservations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crea una reserva (idempotente por client_request_id).
+         * @description 201 si se creó. 200 si el mismo comprador repite el mismo `client_request_id` con el mismo payload (devuelve la reserva original sin volver a descontar stock). Mismo `client_request_id` con otro payload: 409 IDEMPOTENCY_KEY_REUSED.
+         */
+        post: operations["reservations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reservations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalle de una reserva propia. */
+        get: operations["reservations_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reservations/{id}/cancel/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancela una reserva propia hasta 30 min antes del fin de la venta (sin strike). */
+        post: operations["reservations_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reservations/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mis pedidos, del más reciente al más antiguo. */
+        get: operations["reservations_me_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ventas públicas reservables (por defecto, las de hoy en Ecuador). */
+        get: operations["public_sales_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalle público de una venta reservable, con sus productos activos. */
+        get: operations["public_sales_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/reservations/{id}/release/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Libera una reserva (solo venta ACTIVE y tras el candado de 30 min; 0 strikes). */
+        post: operations["seller_reservations_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/seller/sales/": {
         parameters: {
             query?: never;
@@ -403,6 +525,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seller/sales/{id}/reservations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reservas de una venta propia, en orden de llegada. */
+        get: operations["seller_sale_reservations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sellers/{id}/": {
         parameters: {
             query?: never;
@@ -561,9 +700,20 @@ export interface components {
          *     * `INSUFFICIENT_STOCK` - Insufficient Stock
          *     * `INVALID_STOCK_ADJUSTMENT` - Invalid Stock Adjustment
          *     * `SELLER_HAS_ACTIVE_SALES` - Seller Has Active Sales
+         *     * `EMAIL_NOT_VERIFIED` - Email Not Verified
+         *     * `USER_SUSPENDED` - User Suspended
+         *     * `TOO_MANY_ACTIVE_RESERVATIONS` - Too Many Active Reservations
+         *     * `CANNOT_RESERVE_OWN_SALE` - Cannot Reserve Own Sale
+         *     * `MAX_PER_BUYER_EXCEEDED` - Max Per Buyer Exceeded
+         *     * `IDEMPOTENCY_KEY_REUSED` - Idempotency Key Reused
+         *     * `PUBLIC_CODE_GENERATION_FAILED` - Public Code Generation Failed
+         *     * `RESERVATION_NOT_CONFIRMED` - Reservation Not Confirmed
+         *     * `CANCELLATION_WINDOW_CLOSED` - Cancellation Window Closed
+         *     * `RELEASE_REASON_REQUIRED` - Release Reason Required
+         *     * `RELEASE_LOCK_ACTIVE` - Release Lock Active
          * @enum {string}
          */
-        ErrorCodeEnum: "VALIDATION_ERROR" | "PARSE_ERROR" | "NOT_AUTHENTICATED" | "PERMISSION_DENIED" | "CSRF_FAILED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "UNSUPPORTED_MEDIA_TYPE" | "THROTTLED" | "INTERNAL_ERROR" | "FORBIDDEN_PROXY" | "UNAUTHORIZED" | "CONSENT_REQUIRED" | "DISPOSABLE_EMAIL" | "EMAIL_ALREADY_REGISTERED" | "INVALID_CREDENTIALS" | "INVALID_PASSWORD" | "INVALID_RESET_TOKEN" | "EMAIL_ALREADY_VERIFIED" | "UISEK_ALREADY_VERIFIED" | "UISEK_EMAIL_ALREADY_IN_USE" | "INVALID_UISEK_EMAIL" | "OTP_INVALID" | "OTP_EXPIRED_OR_INVALID" | "OTP_LOCKED" | "OTP_RATE_LIMITED" | "UISEK_NOT_VERIFIED" | "ALREADY_A_SELLER" | "SELLER_APPLICATION_ALREADY_PENDING" | "SELLER_APPLICATION_NOT_PENDING" | "REJECTION_REASON_REQUIRED" | "NOT_A_SELLER" | "INVALID_MEDIA_ASSET" | "MEDIA_NOT_CONFIGURED" | "SALE_PHASE_INVALID" | "SALE_REQUIRES_ITEMS" | "SALE_INVALID_SCHEDULE" | "STOCK_EDIT_REQUIRES_DELTA" | "ITEM_HAS_RESERVATIONS" | "INSUFFICIENT_STOCK" | "INVALID_STOCK_ADJUSTMENT" | "SELLER_HAS_ACTIVE_SALES";
+        ErrorCodeEnum: "VALIDATION_ERROR" | "PARSE_ERROR" | "NOT_AUTHENTICATED" | "PERMISSION_DENIED" | "CSRF_FAILED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "UNSUPPORTED_MEDIA_TYPE" | "THROTTLED" | "INTERNAL_ERROR" | "FORBIDDEN_PROXY" | "UNAUTHORIZED" | "CONSENT_REQUIRED" | "DISPOSABLE_EMAIL" | "EMAIL_ALREADY_REGISTERED" | "INVALID_CREDENTIALS" | "INVALID_PASSWORD" | "INVALID_RESET_TOKEN" | "EMAIL_ALREADY_VERIFIED" | "UISEK_ALREADY_VERIFIED" | "UISEK_EMAIL_ALREADY_IN_USE" | "INVALID_UISEK_EMAIL" | "OTP_INVALID" | "OTP_EXPIRED_OR_INVALID" | "OTP_LOCKED" | "OTP_RATE_LIMITED" | "UISEK_NOT_VERIFIED" | "ALREADY_A_SELLER" | "SELLER_APPLICATION_ALREADY_PENDING" | "SELLER_APPLICATION_NOT_PENDING" | "REJECTION_REASON_REQUIRED" | "NOT_A_SELLER" | "INVALID_MEDIA_ASSET" | "MEDIA_NOT_CONFIGURED" | "SALE_PHASE_INVALID" | "SALE_REQUIRES_ITEMS" | "SALE_INVALID_SCHEDULE" | "STOCK_EDIT_REQUIRES_DELTA" | "ITEM_HAS_RESERVATIONS" | "INSUFFICIENT_STOCK" | "INVALID_STOCK_ADJUSTMENT" | "SELLER_HAS_ACTIVE_SALES" | "EMAIL_NOT_VERIFIED" | "USER_SUSPENDED" | "TOO_MANY_ACTIVE_RESERVATIONS" | "CANNOT_RESERVE_OWN_SALE" | "MAX_PER_BUYER_EXCEEDED" | "IDEMPOTENCY_KEY_REUSED" | "PUBLIC_CODE_GENERATION_FAILED" | "RESERVATION_NOT_CONFIRMED" | "CANCELLATION_WINDOW_CLOSED" | "RELEASE_REASON_REQUIRED" | "RELEASE_LOCK_ACTIVE";
         /** @description Formato uniforme de errores de la API (solo documentación OpenAPI). */
         ErrorResponse: {
             code: components["schemas"]["ErrorCodeEnum"];
@@ -660,6 +810,84 @@ export interface components {
          */
         PaymentMethodEnum: "CASH" | "TRANSFER" | "DEUNA" | "PEIGO";
         /**
+         * @description * `UPCOMING` - UPCOMING
+         *     * `ACTIVE` - ACTIVE
+         * @enum {string}
+         */
+        PhaseEnum: "UPCOMING" | "ACTIVE";
+        PublicSaleDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly title: string;
+            readonly description: string;
+            readonly location_text: string;
+            /** Format: date-time */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly ends_at: string;
+            readonly phase: components["schemas"]["PhaseEnum"];
+            readonly accepted_payment_methods: components["schemas"]["PaymentMethodEnum"][];
+            readonly total_available_stock: number;
+            readonly items_count: number;
+            /** Format: decimal */
+            readonly min_unit_price: string | null;
+            /** Format: uri */
+            readonly cover_image_url: string | null;
+            readonly seller: components["schemas"]["PublicSaleSeller"];
+            /** Format: date-time */
+            readonly server_time: string;
+            readonly items: components["schemas"]["PublicSaleItem"][];
+        };
+        PublicSaleItem: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly description: string;
+            /** Format: decimal */
+            readonly unit_price: string;
+            /** Format: uri */
+            readonly image_url: string;
+            readonly available_stock: number;
+            readonly max_per_buyer: number;
+            readonly display_order: number;
+        };
+        PublicSaleListResponse: {
+            /** Format: date-time */
+            server_time: string;
+            results: components["schemas"]["PublicSaleSummary"][];
+        };
+        PublicSaleSeller: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly venture_name: string;
+            /** Format: uri */
+            readonly logo_url: string | null;
+            /** Format: decimal */
+            readonly avg_rating: string;
+            readonly reviews_count: number;
+            readonly releases_count: number;
+        };
+        PublicSaleSummary: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly title: string;
+            readonly description: string;
+            readonly location_text: string;
+            /** Format: date-time */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly ends_at: string;
+            readonly phase: components["schemas"]["PhaseEnum"];
+            readonly accepted_payment_methods: components["schemas"]["PaymentMethodEnum"][];
+            readonly total_available_stock: number;
+            readonly items_count: number;
+            /** Format: decimal */
+            readonly min_unit_price: string | null;
+            /** Format: uri */
+            readonly cover_image_url: string | null;
+            readonly seller: components["schemas"]["PublicSaleSeller"];
+        };
+        /**
          * @description * `BUYER_EMAIL` - Correo personal del comprador
          *     * `UISEK_SELLER` - Correo institucional del vendedor
          * @enum {string}
@@ -674,6 +902,122 @@ export interface components {
             accept_terms: boolean;
             accept_privacy: boolean;
         };
+        Reservation: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly public_code: string;
+            readonly status: components["schemas"]["ReservationStatusEnum"];
+            /** Format: decimal */
+            readonly total_amount_snapshot: string;
+            readonly sale: components["schemas"]["ReservationSale"];
+            readonly seller: components["schemas"]["ReservationSeller"];
+            readonly items: components["schemas"]["ReservationLine"][];
+            readonly can_cancel: boolean;
+            /** Format: date-time */
+            readonly cancel_deadline_at: string;
+            /** Format: date-time */
+            readonly cancelled_at: string | null;
+            readonly cancellation_reason: string;
+            /** Format: date-time */
+            readonly delivered_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /** @description Datos mínimos del comprador para entregar el pedido: solo el nombre (LOPDP). */
+        ReservationBuyer: {
+            readonly full_name: string;
+        };
+        ReservationCreateRequest: {
+            /** Format: uuid */
+            sale_id: string;
+            /**
+             * Format: uuid
+             * @description UUID generado por el cliente para cada intento de reserva (idempotencia).
+             */
+            client_request_id: string;
+            items: components["schemas"]["ReservationItemInputRequest"][];
+        };
+        ReservationDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly public_code: string;
+            readonly status: components["schemas"]["ReservationStatusEnum"];
+            /** Format: decimal */
+            readonly total_amount_snapshot: string;
+            readonly sale: components["schemas"]["ReservationSale"];
+            readonly seller: components["schemas"]["ReservationSeller"];
+            readonly items: components["schemas"]["ReservationLine"][];
+            readonly can_cancel: boolean;
+            /** Format: date-time */
+            readonly cancel_deadline_at: string;
+            /** Format: date-time */
+            readonly cancelled_at: string | null;
+            readonly cancellation_reason: string;
+            /** Format: date-time */
+            readonly delivered_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            /** Format: date-time */
+            readonly server_time: string;
+        };
+        ReservationItemInputRequest: {
+            /** Format: uuid */
+            sale_item_id: string;
+            quantity: number;
+        };
+        ReservationLine: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly sale_item_id: string;
+            readonly item_name_snapshot: string;
+            /** Format: decimal */
+            readonly unit_price_snapshot: string;
+            readonly quantity: number;
+        };
+        ReservationListResponse: {
+            /** Format: date-time */
+            server_time: string;
+            results: components["schemas"]["Reservation"][];
+        };
+        /** @description `reason` vacío o ausente llega al servicio, que responde RELEASE_REASON_REQUIRED. */
+        ReservationReleaseRequest: {
+            /** @default  */
+            reason: string;
+        };
+        ReservationSale: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly title: string;
+            readonly location_text: string;
+            /** Format: date-time */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly ends_at: string;
+            readonly status: components["schemas"]["SaleStatusEnum"];
+            readonly phase: string | null;
+            readonly accepted_payment_methods: components["schemas"]["PaymentMethodEnum"][];
+        };
+        /** @description `contact_phone` solo mientras la reserva está CONFIRMED (LOPDP); en otro caso null. */
+        ReservationSeller: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly venture_name: string;
+            readonly contact_phone: string | null;
+        };
+        /**
+         * @description * `CONFIRMED` - Confirmada
+         *     * `DELIVERED` - Entregada
+         *     * `CANCELLED_BY_BUYER` - Cancelada por el comprador
+         *     * `CANCELLED_BY_SELLER` - Cancelada por el vendedor
+         *     * `NO_SHOW` - No se presentó
+         * @enum {string}
+         */
+        ReservationStatusEnum: "CONFIRMED" | "DELIVERED" | "CANCELLED_BY_BUYER" | "CANCELLED_BY_SELLER" | "NO_SHOW";
         /** @description `phase` se calcula en cada respuesta con sale_phase(); nunca se guarda. */
         Sale: {
             /** Format: uuid */
@@ -801,6 +1145,53 @@ export interface components {
             readonly releases_count: number;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        SellerReservation: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly public_code: string;
+            readonly status: components["schemas"]["ReservationStatusEnum"];
+            /** Format: decimal */
+            readonly total_amount_snapshot: string;
+            readonly buyer: components["schemas"]["ReservationBuyer"];
+            readonly items: components["schemas"]["ReservationLine"][];
+            readonly can_release: boolean;
+            /** Format: date-time */
+            readonly release_available_at: string;
+            /** Format: date-time */
+            readonly cancelled_at: string | null;
+            readonly cancellation_reason: string;
+            /** Format: date-time */
+            readonly delivered_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        SellerReservationDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly public_code: string;
+            readonly status: components["schemas"]["ReservationStatusEnum"];
+            /** Format: decimal */
+            readonly total_amount_snapshot: string;
+            readonly buyer: components["schemas"]["ReservationBuyer"];
+            readonly items: components["schemas"]["ReservationLine"][];
+            readonly can_release: boolean;
+            /** Format: date-time */
+            readonly release_available_at: string;
+            /** Format: date-time */
+            readonly cancelled_at: string | null;
+            readonly cancellation_reason: string;
+            /** Format: date-time */
+            readonly delivered_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly server_time: string;
+        };
+        SellerReservationListResponse: {
+            /** Format: date-time */
+            server_time: string;
+            results: components["schemas"]["SellerReservation"][];
         };
         /**
          * @description * `PENDING` - Pendiente
@@ -1479,6 +1870,307 @@ export interface operations {
             };
         };
     };
+    reservations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Reintento idempotente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationDetail"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationDetail"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reservations_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationDetail"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reservations_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationDetail"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reservations_me_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationListResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    public_sales_list: {
+        parameters: {
+            query?: {
+                /** @description Filtra por fase derivada: UPCOMING o ACTIVE. */
+                phase?: "ACTIVE" | "UPCOMING";
+                /** @description today (por defecto): ventas que se cruzan con el día de hoy en America/Guayaquil. upcoming / all: todas las ventas aún reservables. */
+                scope?: "all" | "today" | "upcoming";
+                /** @description Solo las ventas de este vendedor (perfil público). */
+                seller_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSaleListResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    public_sales_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSaleDetail"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_reservations_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReservationReleaseRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerReservationDetail"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     seller_sales_list: {
         parameters: {
             query?: {
@@ -2035,6 +2727,43 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_sale_reservations_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerReservationListResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

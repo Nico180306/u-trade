@@ -1,7 +1,6 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { BootstrapCheckPage } from '../features/auth/pages/BootstrapCheckPage'
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage'
-import { HomePage } from '../features/auth/pages/HomePage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
 import { ProfilePage } from '../features/auth/pages/ProfilePage'
 import { RegisterPage } from '../features/auth/pages/RegisterPage'
@@ -15,12 +14,15 @@ import { SellerSaleDetailPage } from '../features/seller-sales/pages/SellerSaleD
 import { SellerSalesPage } from '../features/seller-sales/pages/SellerSalesPage'
 import { AppLayout } from './AppLayout'
 import { RequireAuth, RequireSeller } from './RouteGuards'
+import { PublicSaleDetailPage } from '../features/public-discovery/pages/PublicSaleDetailPage'
+import { TodaySalesPage } from '../features/public-discovery/pages/TodaySalesPage'
 
 const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
-      { path: '/', element: <HomePage /> },
+      { path: '/', element: <TodaySalesPage /> },
+      { path: '/sales/:id', element: <PublicSaleDetailPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
