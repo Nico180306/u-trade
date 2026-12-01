@@ -21,5 +21,6 @@ urlpatterns = [
     path("api/v1/sales/", include("apps.sales.public_urls")),
     path("api/v1/reservations/", include("apps.reservations.urls")),
     path("api/v1/seller/reservations/", include("apps.reservations.seller_urls")),
+    path("api/v1/penalties/", include("apps.penalties.urls")),
     path("api/v1/media/", include("apps.sales.media_urls")),
 ]

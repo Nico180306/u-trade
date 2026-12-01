@@ -233,15 +233,20 @@ def anonymize_user_account(user: User) -> None:
     Las sesiones quedan invalidadas porque cambia el hash de contraseña (HASH_SESSION_KEY ya no
     coincide) y porque ModelBackend rechaza usuarios con is_active=False.
 
-    Primero cancela las reservas CONFIRMED del usuario como comprador (restaurando stock) y después
-    aplica la lógica de vendedor. Orden de locks: User → SellerProfile propio → Sales asc →
-    Reservations asc → SaleItems asc. Si salta SELLER_HAS_ACTIVE_SALES, la transacción revierte
-    también las cancelaciones.
+    Primero materializa sus ausencias vencidas (reservas CONFIRMED de ventas CLOSED → NO_SHOW con
+    strike, sin restaurar stock; AuditLog sí, sin correos), después cancela sus reservas CONFIRMED
+    vivas (restaurando stock) y por último aplica la lógica de vendedor. Orden de locks: User →
+    Reservations vencidas asc (materialización, sin ventas) y después User → SellerProfile propio
+    → Sales asc → Reservations asc → SaleItems asc. Si salta SELLER_HAS_ACTIVE_SALES, la
+    transacción revierte también la materialización y las cancelaciones (el cron la rehará).
     """
-    # Import diferido: reservations depende de accounts (User), no al revés.
+    # Imports diferidos: reservations y penalties dependen de accounts (User), no al revés.
+    from apps.penalties.services import materialize_no_shows
     from apps.reservations.services import cancel_buyer_reservations_for_anonymization
 
     locked = User.objects.select_for_update().get(pk=user.pk)
+    # Bajo el mismo lock: sin esto, cancelar las CONFIRMED de ventas CLOSED esquivaría el strike.
+    materialize_no_shows(user_id=locked.id, notify=False)
     cancel_buyer_reservations_for_anonymization(locked)
 
     if seller_has_blocking_published_sales(locked):

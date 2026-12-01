@@ -15,7 +15,13 @@ def test_cron_with_valid_secret_runs_without_proxy_secret_or_csrf():
     response = client.post(CRON_PATH)
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "processed": 0}
+    assert response.json() == {
+        "status": "ok",
+        "materialized": 0,
+        "strikes_created": 0,
+        "suspensions_created": 0,
+        "failed": 0,
+    }
 
 
 def test_cron_without_secret_is_forbidden():
