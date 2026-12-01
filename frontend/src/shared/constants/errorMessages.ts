@@ -3,11 +3,6 @@ import type { components } from '../../api/schema'
 export type OpenApiErrorCode = components['schemas']['ErrorCodeEnum']
 
 export type FutureApiErrorCode =
-  | 'EMAIL_NOT_VERIFIED'
-  | 'USER_SUSPENDED'
-  | 'INSUFFICIENT_STOCK'
-  | 'TOO_MANY_ACTIVE_RESERVATIONS'
-  | 'SALE_PHASE_INVALID'
   | 'ALREADY_DELIVERED'
   | 'QR_INVALID_OWNER'
   | 'NETWORK_ERROR'
@@ -44,7 +39,8 @@ export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
     'El enlace de restablecimiento no es válido o ya expiró. Solicita uno nuevo.',
 
   // Verificación OTP y correos
-  EMAIL_NOT_VERIFIED: 'Verifica tu correo electrónico para continuar.',
+  EMAIL_NOT_VERIFIED:
+    'Verifica tu correo electrónico con el código de 6 dígitos para poder reservar.',
   EMAIL_ALREADY_VERIFIED: 'Este correo ya está verificado.',
   UISEK_NOT_VERIFIED: 'Verifica tu correo institucional @uisek.edu.ec para continuar.',
   UISEK_ALREADY_VERIFIED: 'Tu correo UISEK ya está verificado.',
@@ -77,22 +73,28 @@ export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   SELLER_HAS_ACTIVE_SALES:
     'No puedes eliminar tu cuenta mientras tengas ventas publicadas activas o próximas.',
 
-  // Dominios posteriores (reservas, QR, penalizaciones)
-  USER_SUSPENDED: 'Tu cuenta no puede reservar por ahora. Revisa el aviso de suspensión.',
+  // Reservas y liberación
+  USER_SUSPENDED:
+    'Tu cuenta está temporalmente suspendida para hacer nuevas reservas. Revisa el detalle de tu suspensión.',
   INSUFFICIENT_STOCK: 'No hay suficientes unidades disponibles. Actualiza la cantidad.',
   TOO_MANY_ACTIVE_RESERVATIONS:
-    'Puedes tener hasta 5 reservas activas. Finaliza una para reservar otra.',
-  CANNOT_RESERVE_OWN_SALE: 'No puedes reservar en tu propia venta.',
-  MAX_PER_BUYER_EXCEEDED: 'La cantidad supera el máximo permitido por persona.',
-  IDEMPOTENCY_KEY_REUSED: 'Esta solicitud ya se usó para crear una reserva distinta.',
+    'Alcanzaste el límite de 5 reservas activas simultáneas. Retira o cancela una antes de reservar otra.',
+  CANNOT_RESERVE_OWN_SALE: 'No puedes reservar productos en tu propia venta.',
+  MAX_PER_BUYER_EXCEEDED:
+    'Superaste el máximo de unidades permitidas por comprador para este producto.',
+  IDEMPOTENCY_KEY_REUSED:
+    'Detectamos un cambio en tu pedido anterior. Confirma nuevamente para enviar la reserva actualizada.',
   PUBLIC_CODE_GENERATION_FAILED:
-    'No pudimos generar el código de la reserva. Inténtalo de nuevo.',
-  RESERVATION_NOT_CONFIRMED: 'La reserva ya no está confirmada.',
+    'No pudimos generar tu código de retiro en este momento. Intenta confirmar nuevamente.',
+  RESERVATION_NOT_CONFIRMED: 'Esta reserva ya no está activa y no admite esta acción.',
   CANCELLATION_WINDOW_CLOSED:
-    'Ya pasó el plazo para cancelar esta reserva antes del fin de la venta.',
-  RELEASE_REASON_REQUIRED: 'Indica el motivo de la liberación.',
-  RELEASE_LOCK_ACTIVE: 'La reserva todavía está dentro del tiempo de espera para liberarse.',
+    'Ya pasó el plazo de cancelación (hasta 30 minutos antes de finalizar la venta).',
+  RELEASE_REASON_REQUIRED: 'Debes indicar un motivo para liberar esta reserva.',
+  RELEASE_LOCK_ACTIVE:
+    'Aún no puedes liberar esta reserva. Deben pasar 30 minutos desde el inicio de la venta o la creación del pedido.',
   SALE_PHASE_INVALID: 'La venta ya no se encuentra en una fase válida para esta acción.',
+
+  // Dominios posteriores (QR y penalizaciones)
   ALREADY_DELIVERED: 'Esta reserva ya fue entregada.',
   QR_INVALID_OWNER: 'No puedes validar este código desde esta cuenta.',
 }

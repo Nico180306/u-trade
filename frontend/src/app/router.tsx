@@ -6,6 +6,8 @@ import { ProfilePage } from '../features/auth/pages/ProfilePage'
 import { RegisterPage } from '../features/auth/pages/RegisterPage'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
 import { QrSpikePage } from '../features/qr-spike/pages/QrSpikePage'
+import { MyReservationsPage } from '../features/reservations/pages/MyReservationsPage'
+import { ReservationDetailPage } from '../features/reservations/pages/ReservationDetailPage'
 import { BecomeSellerPage } from '../features/seller-onboarding/pages/BecomeSellerPage'
 import { PublicSellerProfilePage } from '../features/seller-onboarding/pages/PublicSellerProfilePage'
 import { SellerProfilePage } from '../features/seller-onboarding/pages/SellerProfilePage'
@@ -33,7 +35,11 @@ const router = createBrowserRouter([
       { path: '/spike-qr', element: <QrSpikePage /> },
       {
         element: <RequireAuth />,
-        children: [{ path: '/become-seller', element: <BecomeSellerPage /> }],
+        children: [
+          { path: '/become-seller', element: <BecomeSellerPage /> },
+          { path: '/my-reservations', element: <MyReservationsPage /> },
+          { path: '/my-reservations/:id', element: <ReservationDetailPage /> },
+        ],
       },
       {
         element: <RequireSeller />,

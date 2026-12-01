@@ -4,6 +4,7 @@ import { Alert, Badge, Countdown, Skeleton } from '../../../shared/components'
 import { formatEcuadorSaleSchedule, formatUSD } from '../../../shared/utils/format'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { usePublicSaleDetail } from '../api'
+import { QuickReservePanel } from '../../reservations'
 import { PaymentMethods } from '../components/PaymentMethods'
 import { PublicStockBadge } from '../components/PublicStockBadge'
 
@@ -182,24 +183,8 @@ export function PublicSaleDetailPage() {
         )}
       </section>
 
-      <section
-        data-slot="quick-reserve-panel"
-        className="rounded-2xl border border-dashed border-brand-500 bg-brand-50 p-5"
-      >
-        <h2 className="text-base font-bold text-ink-900">Reserva rápida</h2>
-        <p className="mt-1 text-sm text-ink-700">
-          Cuando estén disponibles las reservas, podrás revisar la cantidad desde este panel.
-          Una venta con un producto mostrará una cantidad simple; varias líneas permitirán elegir cantidades.
-        </p>
-        {/* SLOT Orden 6 (Integrante A): montar QuickReservePanel aquí,
-            pasando sale, sale.items y server_time sin reescribir esta página. */}
-        <button
-          type="button"
-          disabled
-          className="mt-4 min-h-11 w-full rounded-xl bg-brand-100 px-4 text-sm font-semibold text-brand-900 disabled:cursor-not-allowed"
-        >
-          Reservar — próximamente
-        </button>
+      <section data-slot="quick-reserve-panel" aria-label="Reserva rápida">
+        <QuickReservePanel sale={sale} />
       </section>
     </article>
   )
