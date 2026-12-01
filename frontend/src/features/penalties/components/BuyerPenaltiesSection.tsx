@@ -92,7 +92,7 @@ export function BuyerPenaltiesSection() {
       {penalties.active_suspension && (
         <Alert variant="warning" title="Suspensión activa">
           <p>
-            Podrás crear nuevas reservas hasta el{' '}
+            No podrás crear nuevas reservas hasta el{' '}
             <strong>
               {formatEcuadorDateTime(penalties.active_suspension.ends_at)} (hora Ecuador)
             </strong>
@@ -179,7 +179,7 @@ export function BuyerPenaltiesSection() {
 
       {penalties.pending_no_shows.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-sm font-bold text-ink-900">Reservas en conciliación</h3>
+          <h3 className="text-sm font-bold text-ink-900">Ausencias pendientes de registro</h3>
           <p className="text-sm text-ink-700">
             Estas reservas todavía no tienen un strike materializado.
           </p>
