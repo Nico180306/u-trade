@@ -399,3 +399,139 @@ class MaterializeLockScopeTests(PenaltyFixturesMixin, TransactionTestCase):
                 self._try_lock_from_other_connection("reservations_reservation", reservation.pk),
                 "locked",
             )
+
+
+# --- b/c) Cron vs create_reservation ---------------------------------------------------------
+
+
+class CronVsReservationMixin(PenaltyFixturesMixin):
+    def setUp(self):
+        super().setUp()
+        self.live_sale = ScheduledSale.objects.create(
+            seller=self.seller,
+            title="Venta activa",
+            location_text="Cafetería",
+            accepted_payment_methods=["CASH"],
+            **active_sale_times(),
+        )
+        self.live_item = SaleItem.objects.create(
+            sale=self.live_sale,
+            name="Brownie",
+            unit_price="1.50",
+            initial_stock=20,
+            available_stock=20,
+        )
+
+    def reserve_fn(self, buyer):
+        return lambda: reserve(buyer, self.live_sale, [(self.live_item, 1)])
+
+    def assert_one_strike_per_reservation(self, reservations):
+        for reservation in reservations:
+            reservation.refresh_from_db()
+            self.assertEqual(reservation.status, ReservationStatus.NO_SHOW)
+            self.assertEqual(UserPenaltyStrike.objects.filter(reservation=reservation).count(), 1)
+
+
+class CronVsReservationSameBuyerTests(CronVsReservationMixin, TransactionTestCase):
+    """b) Cron y create_reservation del mismo comprador con 2 reservas vencidas."""
+
+    def test_reservation_waits_for_cron_and_sees_the_suspension(self):
+        pending = [self.overdue(self.buyer), self.overdue(self.buyer)]
+
+        with pause_cron_before_evaluation() as (reached, release):
+            cron_thread, cron = start_worker(services.materialize_no_shows)
+            assert reached.wait(THREAD_TIMEOUT), "el cron no llegó a evaluar"
+            reserve_thread, reservation = start_worker(self.reserve_fn(self.buyer))
+            wait_until(lambda: lock_waiters() >= 1, what="la reserva espera el lock del User")
+            release.set()
+            join_all(cron_thread, reserve_thread)
+
+        assert_ok(cron)
+        self.assertEqual(reservation[0], ("domain", "USER_SUSPENDED"))
+        self.assertEqual(cron[0][1]["suspensions_created"], 1)
+        self.assert_one_strike_per_reservation(pending)
+        self.assertEqual(UserSuspension.objects.filter(user=self.buyer).count(), 1)
+        self.assertFalse(Reservation.objects.filter(sale=self.live_sale).exists())
+
+    def test_barrier_cron_and_reservation_always_end_suspended(self):
+        pending = [self.overdue(self.buyer), self.overdue(self.buyer)]
+
+        cron, reservation = run_concurrently(
+            services.materialize_no_shows, self.reserve_fn(self.buyer)
+        )
+
+        self.assertEqual(cron[0], "ok")
+        self.assertEqual(reservation, ("domain", "USER_SUSPENDED"))
+        self.assert_one_strike_per_reservation(pending)
+        self.assertEqual(UserSuspension.objects.filter(user=self.buyer).count(), 1)
+        self.assertEqual(UserPenaltyStrike.objects.filter(user=self.buyer).count(), 2)
+
+    def test_barrier_single_pending_no_show_lets_the_reservation_through(self):
+        pending = self.overdue(self.buyer)
+
+        cron, reservation = run_concurrently(
+            services.materialize_no_shows, self.reserve_fn(self.buyer)
+        )
+
+        self.assertEqual((cron[0], reservation[0]), ("ok", "ok"))
+        self.assert_one_strike_per_reservation([pending])
+        self.assertFalse(UserSuspension.objects.exists())
+
+
+class CronManyBuyersVsReservationTests(CronVsReservationMixin, TransactionTestCase):
+    """c) Cron global con varios compradores vs create_reservation de uno de ellos."""
+
+    def test_barrier_cron_with_many_buyers_and_two_reservations(self):
+        others = [_make_buyer(f"pen-{n}@example.com") for n in range(3)]
+        target_pending = [self.overdue(self.buyer), self.overdue(self.buyer)]
+        others_pending = [self.overdue(user) for user in others]
+
+        cron, target, other = run_concurrently(
+            services.materialize_no_shows,
+            self.reserve_fn(self.buyer),
+            self.reserve_fn(others[0]),
+        )
+
+        self.assertEqual(cron[0], "ok")
+        self.assertEqual(target, ("domain", "USER_SUSPENDED"))
+        self.assertEqual(other[0], "ok")
+        self.assert_one_strike_per_reservation(target_pending + others_pending)
+        self.assertEqual(
+            list(UserSuspension.objects.values_list("user_id", flat=True)), [self.buyer.pk]
+        )
+        self.assertEqual(Reservation.objects.filter(sale=self.live_sale).count(), 1)
+
+    def test_cron_holds_only_the_current_buyer_lock(self):
+        """Una transacción corta por comprador: con el cron pausado en el último comprador
+        (id mayor), el primero (id menor, ya procesado) reserva sin esperar."""
+        users = sorted(
+            [self.buyer, *[_make_buyer(f"pen-{n}@example.com") for n in range(3)]],
+            key=lambda user: user.pk,
+        )
+        first, last = users[0], users[-1]
+        for user in users:
+            self.overdue(user)
+
+        reached, release = threading.Event(), threading.Event()
+        real = services._evaluate_suspensions
+
+        def pause_on_last(user, now, **kwargs):
+            if user.pk == last.pk:
+                reached.set()
+                assert release.wait(THREAD_TIMEOUT)
+            return real(user, now, **kwargs)
+
+        with mock.patch.object(services, "_evaluate_suspensions", pause_on_last):
+            cron_thread, cron = start_worker(services.materialize_no_shows)
+            try:
+                assert reached.wait(THREAD_TIMEOUT), "el cron no llegó al último comprador"
+                reserve_thread, reservation = start_worker(self.reserve_fn(first))
+                reserve_thread.join(timeout=10)
+                self.assertFalse(reserve_thread.is_alive(), "la reserva esperó al cron")
+            finally:
+                release.set()
+                join_all(cron_thread)
+            join_all(reserve_thread)
+
+        assert_ok(cron, reservation)
+        self.assertEqual(cron[0][1]["materialized"], len(users))

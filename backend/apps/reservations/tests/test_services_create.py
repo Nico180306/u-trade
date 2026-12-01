@@ -10,6 +10,7 @@ from django.core import mail
 from django.utils import timezone
 
 from apps.core.exceptions import DomainError
+from apps.penalties.models import UserPenaltyStrike, UserSuspension
 from apps.reservations import services
 from apps.reservations.models import Reservation, ReservationItem, ReservationStatus
 from apps.reservations.tests.conftest import (
@@ -106,23 +107,141 @@ def test_unverified_email_is_rejected(buyer, active_sale, brownie):
     assert not Reservation.objects.exists() and _stock(brownie) == 10
 
 
-def test_suspended_buyer_is_rejected_without_side_effects(buyer, active_sale, brownie, monkeypatch):
-    calls = []
+# --- Penalizaciones (sin monkeypatch: suspensiones y strikes reales) -------------------------
 
-    def suspended(user):
-        calls.append(user.pk)
-        return True
 
-    monkeypatch.setattr(services, "is_buyer_suspended", suspended)
+@pytest.fixture
+def overdue(seller_profile, make_sale, make_item, make_reservation):
+    """Reserva CONFIRMED del comprador en una venta que terminó hace 2h01m (fase CLOSED)."""
+
+    def _make(user):
+        ends_at = timezone.now() - timedelta(hours=2, minutes=1)
+        sale = make_sale(
+            seller_profile,
+            status=SaleStatus.PUBLISHED,
+            starts_at=ends_at - timedelta(hours=2),
+            ends_at=ends_at,
+        )
+        return make_reservation(sale, user, [(make_item(sale), 1)])
+
+    return _make
+
+
+def test_suspended_buyer_is_rejected_with_ends_at_and_without_side_effects(
+    buyer, active_sale, brownie
+):
+    now = timezone.now()
+    suspension = UserSuspension.objects.create(
+        user=buyer, starts_at=now - timedelta(days=1), ends_at=now + timedelta(days=6)
+    )
     with pytest.raises(DomainError) as exc:
         reserve(buyer, active_sale, [(brownie, 1)])
     assert (_error(exc).code, _error(exc).status_code) == ("USER_SUSPENDED", 403)
-    assert calls == [buyer.pk]
+    assert _error(exc).details == {"ends_at": suspension.ends_at}
     assert not Reservation.objects.exists() and _stock(brownie) == 10
 
 
-def test_suspension_hook_returns_false_until_penalties_exist(buyer):
-    assert services.is_buyer_suspended(buyer) is False
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"lifted_at": "now", "lift_reason": "Disputa aprobada."},
+        {"ended": True},
+        {"future": True},
+    ],
+)
+def test_lifted_ended_or_future_suspension_does_not_block(buyer, active_sale, brownie, fields):
+    now = timezone.now()
+    starts_at = now - timedelta(days=1)
+    if fields.get("ended"):
+        starts_at = now - timedelta(days=8)
+    if fields.get("future"):
+        starts_at = now + timedelta(hours=1)
+    extra = {}
+    if fields.get("lifted_at"):
+        extra = {"lifted_at": now, "lift_reason": fields["lift_reason"]}
+    UserSuspension.objects.create(
+        user=buyer, starts_at=starts_at, ends_at=starts_at + timedelta(days=7), **extra
+    )
+    reservation, created = reserve(buyer, active_sale, [(brownie, 1)])
+    assert created and reservation.status == ReservationStatus.CONFIRMED
+
+
+def test_lazy_materialization_suspends_buyer_in_the_same_request(
+    buyer, active_sale, brownie, overdue
+):
+    """Sin cron: 2 reservas vencidas > 2 h → la 3.ª reserva materializa y responde 403."""
+    first, second = overdue(buyer), overdue(buyer)
+
+    with pytest.raises(DomainError) as exc:
+        reserve(buyer, active_sale, [(brownie, 1)])
+
+    assert (_error(exc).code, _error(exc).status_code) == ("USER_SUSPENDED", 403)
+    suspension = UserSuspension.objects.get(user=buyer)
+    assert _error(exc).details == {"ends_at": suspension.ends_at}
+    for reservation in (first, second):
+        reservation.refresh_from_db()
+        assert reservation.status == ReservationStatus.NO_SHOW
+    assert UserPenaltyStrike.objects.filter(user=buyer, suspension=suspension).count() == 2
+    assert _stock(brownie) == 10
+
+
+def test_single_pending_no_show_is_materialized_but_does_not_block(
+    buyer, active_sale, brownie, overdue
+):
+    pending = overdue(buyer)
+    reservation, created = reserve(buyer, active_sale, [(brownie, 1)])
+    assert created
+    pending.refresh_from_db()
+    assert pending.status == ReservationStatus.NO_SHOW
+    assert UserPenaltyStrike.objects.filter(user=buyer).count() == 1
+
+
+@pytest.mark.parametrize(
+    "case", ["unverified", "bad_request_id", "bad_sale_id", "no_items", "bad_quantity"]
+)
+def test_rejected_input_does_not_materialize(buyer, active_sale, brownie, overdue, case):
+    """EMAIL_NOT_VERIFIED y la validación de entrada van antes de la materialización previa."""
+    pending, _ = overdue(buyer), overdue(buyer)
+    kwargs = {
+        "sale_id": active_sale.id,
+        "items": [{"sale_item_id": brownie.id, "quantity": 1}],
+        "client_request_id": uuid.uuid4(),
+    }
+    expected = "VALIDATION_ERROR"
+    if case == "unverified":
+        buyer.email_verified_at = None
+        buyer.save(update_fields=["email_verified_at"])
+        expected = "EMAIL_NOT_VERIFIED"
+    elif case == "bad_request_id":
+        kwargs["client_request_id"] = "no-es-uuid"
+    elif case == "bad_sale_id":
+        kwargs["sale_id"] = "no-es-uuid"
+    elif case == "no_items":
+        kwargs["items"] = []
+    else:
+        kwargs["items"] = [{"sale_item_id": brownie.id, "quantity": 0}]
+
+    with pytest.raises(DomainError) as exc:
+        services.create_reservation(buyer, **kwargs)
+
+    assert _error(exc).code == expected
+    pending.refresh_from_db()
+    assert pending.status == ReservationStatus.CONFIRMED
+    assert not UserPenaltyStrike.objects.exists() and not UserSuspension.objects.exists()
+
+
+def test_idempotent_replay_returns_original_even_after_suspension(
+    buyer, active_sale, brownie, overdue
+):
+    request_id = uuid.uuid4()
+    original, _ = reserve(buyer, active_sale, [(brownie, 1)], request_id=request_id)
+    overdue(buyer)
+    overdue(buyer)
+
+    replay, created = reserve(buyer, active_sale, [(brownie, 1)], request_id=request_id)
+
+    assert (replay.pk, created) == (original.pk, False)
+    assert UserSuspension.objects.filter(user=buyer).count() == 1  # materializó igualmente
 
 
 def test_max_active_reservations_per_buyer(

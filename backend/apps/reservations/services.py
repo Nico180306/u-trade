@@ -31,9 +31,12 @@ User como primer paso:
 
 Uso por función:
 
-- create_reservation:          User(comprador, FOR UPDATE) → ScheduledSale → SaleItems asc. Los
-                                INSERT (Reservation, ReservationItem, AuditLog) referencian filas
-                                ya bloqueadas por esta misma transacción.
+- create_reservation:          [transacción previa propia: User(comprador, FOR UPDATE) →
+                                Reservations vencidas asc (materialize_no_shows)] y después
+                                User(comprador, FOR UPDATE) → Reservations vencidas asc (de nuevo,
+                                idempotente) → ScheduledSale → SaleItems asc. Los INSERT
+                                (Reservation, ReservationItem, AuditLog, strikes, suspensiones)
+                                referencian filas ya bloqueadas por esta misma transacción.
 - cancel_reservation_by_buyer: User(comprador, FOR UPDATE) → ScheduledSale → Reservation →
                                 SaleItems asc.
 - release_reservation_by_seller: User(vendedor, KEY SHARE) → SellerProfile → ScheduledSale →
@@ -47,6 +50,24 @@ Uso por función:
 - cancel_buyer_reservations_for_anonymization (desde anonymize_user_account):
                                 User (FOR UPDATE) → SellerProfile propio (si existe) → Sales asc
                                 → Reservations asc → SaleItems asc.
+
+Penalizaciones (apps/penalties/services.py) dentro de esta jerarquía
+=====================================================================
+- materialize_no_shows bloquea User (FOR UPDATE) → Reservations vencidas por id asc (FOR UPDATE
+  OF self, re-validando CONFIRMED sobre la fila bloqueada) y NO bloquea ScheduledSale. Saltar ese
+  nivel es seguro porque ninguna operación bloquea una Reservation y después espera una venta, y
+  una venta CLOSED ya no admite cancel_sale (fases terminadas), liberación (solo ACTIVE) ni
+  cancelación del comprador (hasta ends_at - 30 min). La única operación que modificaba reservas
+  de ventas CLOSED era la anonimización: anonymize_user_account materializa primero, bajo el mismo
+  lock de User, y solo después cancela las reservas vivas.
+- create_reservation NO debe bloquear otras ventas antes de la venta objetivo: eso rompería el
+  orden por id del nivel ScheduledSale. Por eso la materialización lazy toma solo User →
+  Reservation, y las reservas vencidas pertenecen a ventas CLOSED que nadie más modifica.
+- La materialización lazy corre primero en su propia transacción (se confirma aunque la reserva
+  termine en 403 USER_SUSPENDED) y se repite, idempotente, tras el lock del User de la
+  transacción principal.
+- void_strike / resolve_noshow_dispute: User admin (FOR KEY SHARE) y User comprador (FOR UPDATE)
+  por id asc → strike → suspensión → disputa.
 
 Las funciones que reciben un id de reserva primero hacen una lectura SIN lock para conocer su
 `sale_id` (con filtro de propiedad: 404 si no es tuya), después bloquean la venta y luego la
@@ -176,15 +197,26 @@ def lock_user_key_share(user_id) -> None:
 # --- Punto de enganche de penalizaciones -----------------------------------------------------
 
 
-def is_buyer_suspended(buyer: User) -> bool:
-    """Indica si el comprador tiene una suspensión activa que le impide reservar.
+def materialize_buyer_no_shows(buyer: User) -> None:
+    """Materializa las ausencias del comprador en su PROPIA transacción (se confirma aunque la
+    operación que la invoca termine con error, p. ej. 403 USER_SUSPENDED)."""
+    # Import diferido: penalties depende de reservations, no al revés a nivel de módulo.
+    from apps.penalties.services import materialize_no_shows
 
-    Se invoca con el User del comprador ya bloqueado (FOR UPDATE).
+    materialize_no_shows(user_id=buyer.pk)
+
+
+def active_suspension_for(locked_buyer: User, now: datetime):
+    """Suspensión activa del comprador (o None), tras re-materializar sus ausencias.
+
+    Exige el User del comprador ya bloqueado FOR UPDATE por el llamador: la materialización y la
+    lectura de la suspensión ocurren bajo ese mismo lock (idempotente si ya se materializó).
     """
-    # TODO(feature/penalties-be): antes de evaluar, ejecutar
-    #   penalties.services.materialize_no_shows(user_id=buyer.id) bajo este mismo lock y
-    #   consultar UserSuspension activa (starts_at <= now < ends_at y lifted_at IS NULL).
-    return False
+    from apps.penalties import selectors as penalty_selectors
+    from apps.penalties.services import materialize_for_locked_user
+
+    materialize_for_locked_user(locked_buyer, now)
+    return penalty_selectors.get_active_suspension(locked_buyer.pk, now)
 
 
 # --- Validación de entrada -------------------------------------------------------------------
@@ -315,9 +347,15 @@ def create_reservation(
     sale_uuid = _parse_uuid(sale_id, "sale_id")
     requested = _normalize_items(items)
 
+    # 0) Ausencias vencidas: transacción propia y confirmada ANTES de la principal, para que el
+    #    rollback de un 403 USER_SUSPENDED no revierta los NO_SHOW, strikes y suspensiones.
+    #    Va después de las validaciones: un correo sin verificar o un payload inválido no escriben.
+    materialize_buyer_no_shows(buyer)
+
     with transaction.atomic():
         # 1) Comprador: serializa sus reservas (idempotencia, tope de activas, max_per_buyer).
         locked_buyer = User.objects.select_for_update().get(pk=buyer.pk)
+        suspension = active_suspension_for(locked_buyer, timezone.now())
 
         existing = (
             Reservation.objects.filter(buyer=locked_buyer, client_request_id=request_id)
@@ -333,11 +371,12 @@ def create_reservation(
                 )
             return existing, False
 
-        if is_buyer_suspended(locked_buyer):
+        if suspension is not None:
             raise DomainError(
                 "USER_SUSPENDED",
                 "Tu cuenta tiene una suspensión activa y no puede reservar por ahora.",
                 status_code=status.HTTP_403_FORBIDDEN,
+                details={"ends_at": suspension.ends_at},
             )
 
         limit = settings.MAX_ACTIVE_RESERVATIONS_PER_BUYER

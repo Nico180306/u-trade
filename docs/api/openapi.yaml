@@ -391,8 +391,11 @@ paths:
   /api/v1/cron/sweep/:
     post:
       operationId: cron_sweep
-      description: Barrido periódico invocado por GitHub Actions. El middleware exige
-        X-Cron-Secret.
+      description: |-
+        Barrido periódico invocado por GitHub Actions. El middleware exige X-Cron-Secret.
+
+        Materializa las ausencias de todos los compradores (una transacción corta por comprador).
+        `status` es "partial" si algún comprador falló (se registró en el log y el resto siguió).
       tags:
       - core
       security:
@@ -1584,12 +1587,29 @@ components:
       type: object
       properties:
         status:
-          type: string
-        processed:
+          $ref: '#/components/schemas/CronSweepResponseStatusEnum'
+        materialized:
+          type: integer
+        strikes_created:
+          type: integer
+        suspensions_created:
+          type: integer
+        failed:
           type: integer
       required:
-      - processed
+      - failed
+      - materialized
       - status
+      - strikes_created
+      - suspensions_created
+    CronSweepResponseStatusEnum:
+      enum:
+      - ok
+      - partial
+      type: string
+      description: |-
+        * `ok` - ok
+        * `partial` - partial
     ErrorCodeEnum:
       enum:
       - VALIDATION_ERROR

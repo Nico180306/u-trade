@@ -246,15 +246,22 @@ def test_dispute_protects_strike(buyer, make_strike):
 # --- Admin -----------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("model", [UserPenaltyStrike, UserSuspension, NoShowDispute])
-def test_admin_is_read_only(admin_user, model):
+@pytest.mark.parametrize(
+    ("model", "actions"),
+    [
+        (UserPenaltyStrike, {"void_strikes"}),
+        (UserSuspension, set()),
+        (NoShowDispute, {"approve_disputes", "reject_disputes"}),
+    ],
+)
+def test_admin_fields_are_read_only_and_only_service_actions_exist(admin_user, model, actions):
     request = RequestFactory().get("/admin/")
     request.user = admin_user
     model_admin = site._registry[model]
     assert model_admin.has_add_permission(request) is False
     assert model_admin.has_change_permission(request) is False
     assert model_admin.has_delete_permission(request) is False
-    assert model_admin.get_actions(request) == {}
+    assert set(model_admin.get_actions(request)) == actions
     assert set(model_admin.get_readonly_fields(request)) == set(model_admin.fields)
 
 
