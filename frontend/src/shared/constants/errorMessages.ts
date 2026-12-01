@@ -5,6 +5,8 @@ export type OpenApiErrorCode = components['schemas']['ErrorCodeEnum']
 export type FutureApiErrorCode =
   | 'ALREADY_DELIVERED'
   | 'QR_INVALID_OWNER'
+  | 'DISPUTE_WINDOW_CLOSED'
+  | 'DISPUTE_ALREADY_EXISTS'
   | 'NETWORK_ERROR'
   | 'PROXY_MISCONFIGURED'
 
@@ -92,6 +94,9 @@ export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   RELEASE_REASON_REQUIRED: 'Debes indicar un motivo para liberar esta reserva.',
   RELEASE_LOCK_ACTIVE:
     'Aún no puedes liberar esta reserva. Deben pasar 30 minutos desde el inicio de la venta o la creación del pedido.',
+  DISPUTE_WINDOW_CLOSED:
+    'El plazo de 72 horas para disputar este No-Show ya cerró.',
+  DISPUTE_ALREADY_EXISTS: 'Ya existe una disputa para esta reserva.',
   SALE_PHASE_INVALID: 'La venta ya no se encuentra en una fase válida para esta acción.',
 
   // Dominios posteriores (QR y penalizaciones)

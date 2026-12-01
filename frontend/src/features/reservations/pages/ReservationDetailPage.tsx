@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Countdown, Modal, Skeleton } from '../../../shared/components'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
+import { NoShowDisputeCard } from '../../penalties/components'
 import {
   formatEcuadorDateTime,
   formatEcuadorSaleSchedule,
@@ -248,6 +249,10 @@ export function ReservationDetailPage() {
           </div>
         )}
       </section>
+
+      {reservation.status === 'NO_SHOW' && (
+        <NoShowDisputeCard reservationId={reservation.id} />
+      )}
 
       {/* Resumen de líneas del pedido */}
       <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
