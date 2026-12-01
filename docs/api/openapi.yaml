@@ -476,6 +476,162 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/reservations/:
+    post:
+      operationId: reservations_create
+      description: '201 si se creó. 200 si el mismo comprador repite el mismo `client_request_id`
+        con el mismo payload (devuelve la reserva original sin volver a descontar
+        stock). Mismo `client_request_id` con otro payload: 409 IDEMPOTENCY_KEY_REUSED.'
+      summary: Crea una reserva (idempotente por client_request_id).
+      tags:
+      - reservations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationDetail'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationDetail'
+          description: Reintento idempotente.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reservations/{id}/:
+    get:
+      operationId: reservations_retrieve
+      summary: Detalle de una reserva propia.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reservations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationDetail'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reservations/{id}/cancel/:
+    post:
+      operationId: reservations_cancel
+      summary: Cancela una reserva propia hasta 30 min antes del fin de la venta (sin
+        strike).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reservations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationDetail'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reservations/me/:
+    get:
+      operationId: reservations_me_list
+      summary: Mis pedidos, del más reciente al más antiguo.
+      tags:
+      - reservations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationListResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/sales/:
     get:
       operationId: public_sales_list
@@ -547,6 +703,58 @@ paths:
                 $ref: '#/components/schemas/PublicSaleDetail'
           description: ''
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/reservations/{id}/release/:
+    post:
+      operationId: seller_reservations_release
+      summary: Libera una reserva (solo venta ACTIVE y tras el candado de 30 min;
+        0 strikes).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - seller-reservations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationReleaseRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerReservationDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -1094,6 +1302,40 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/seller/sales/{id}/reservations/:
+    get:
+      operationId: seller_sale_reservations_list
+      summary: Reservas de una venta propia, en orden de llegada.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - seller-reservations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerReservationListResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/sellers/{id}/:
     get:
       operationId: sellers_profile_retrieve
@@ -1393,6 +1635,17 @@ components:
       - INSUFFICIENT_STOCK
       - INVALID_STOCK_ADJUSTMENT
       - SELLER_HAS_ACTIVE_SALES
+      - EMAIL_NOT_VERIFIED
+      - USER_SUSPENDED
+      - TOO_MANY_ACTIVE_RESERVATIONS
+      - CANNOT_RESERVE_OWN_SALE
+      - MAX_PER_BUYER_EXCEEDED
+      - IDEMPOTENCY_KEY_REUSED
+      - PUBLIC_CODE_GENERATION_FAILED
+      - RESERVATION_NOT_CONFIRMED
+      - CANCELLATION_WINDOW_CLOSED
+      - RELEASE_REASON_REQUIRED
+      - RELEASE_LOCK_ACTIVE
       type: string
       description: |-
         * `VALIDATION_ERROR` - Validation Error
@@ -1438,6 +1691,17 @@ components:
         * `INSUFFICIENT_STOCK` - Insufficient Stock
         * `INVALID_STOCK_ADJUSTMENT` - Invalid Stock Adjustment
         * `SELLER_HAS_ACTIVE_SALES` - Seller Has Active Sales
+        * `EMAIL_NOT_VERIFIED` - Email Not Verified
+        * `USER_SUSPENDED` - User Suspended
+        * `TOO_MANY_ACTIVE_RESERVATIONS` - Too Many Active Reservations
+        * `CANNOT_RESERVE_OWN_SALE` - Cannot Reserve Own Sale
+        * `MAX_PER_BUYER_EXCEEDED` - Max Per Buyer Exceeded
+        * `IDEMPOTENCY_KEY_REUSED` - Idempotency Key Reused
+        * `PUBLIC_CODE_GENERATION_FAILED` - Public Code Generation Failed
+        * `RESERVATION_NOT_CONFIRMED` - Reservation Not Confirmed
+        * `CANCELLATION_WINDOW_CLOSED` - Cancellation Window Closed
+        * `RELEASE_REASON_REQUIRED` - Release Reason Required
+        * `RELEASE_LOCK_ACTIVE` - Release Lock Active
     ErrorResponse:
       type: object
       description: Formato uniforme de errores de la API (solo documentación OpenAPI).
@@ -1956,6 +2220,327 @@ components:
       - accept_terms
       - email
       - password
+    Reservation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        public_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReservationStatusEnum'
+          readOnly: true
+        total_amount_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        sale:
+          allOf:
+          - $ref: '#/components/schemas/ReservationSale'
+          readOnly: true
+        seller:
+          allOf:
+          - $ref: '#/components/schemas/ReservationSeller'
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationLine'
+          readOnly: true
+        can_cancel:
+          type: boolean
+          readOnly: true
+        cancel_deadline_at:
+          type: string
+          format: date-time
+          readOnly: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancellation_reason:
+          type: string
+          readOnly: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - can_cancel
+      - cancel_deadline_at
+      - cancellation_reason
+      - cancelled_at
+      - created_at
+      - delivered_at
+      - id
+      - items
+      - public_code
+      - sale
+      - seller
+      - status
+      - total_amount_snapshot
+      - updated_at
+    ReservationBuyer:
+      type: object
+      description: 'Datos mínimos del comprador para entregar el pedido: solo el nombre
+        (LOPDP).'
+      properties:
+        full_name:
+          type: string
+          readOnly: true
+      required:
+      - full_name
+    ReservationCreateRequest:
+      type: object
+      properties:
+        sale_id:
+          type: string
+          format: uuid
+        client_request_id:
+          type: string
+          format: uuid
+          description: UUID generado por el cliente para cada intento de reserva (idempotencia).
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationItemInputRequest'
+      required:
+      - client_request_id
+      - items
+      - sale_id
+    ReservationDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        public_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReservationStatusEnum'
+          readOnly: true
+        total_amount_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        sale:
+          allOf:
+          - $ref: '#/components/schemas/ReservationSale'
+          readOnly: true
+        seller:
+          allOf:
+          - $ref: '#/components/schemas/ReservationSeller'
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationLine'
+          readOnly: true
+        can_cancel:
+          type: boolean
+          readOnly: true
+        cancel_deadline_at:
+          type: string
+          format: date-time
+          readOnly: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancellation_reason:
+          type: string
+          readOnly: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        server_time:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - can_cancel
+      - cancel_deadline_at
+      - cancellation_reason
+      - cancelled_at
+      - created_at
+      - delivered_at
+      - id
+      - items
+      - public_code
+      - sale
+      - seller
+      - server_time
+      - status
+      - total_amount_snapshot
+      - updated_at
+    ReservationItemInputRequest:
+      type: object
+      properties:
+        sale_item_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+      required:
+      - quantity
+      - sale_item_id
+    ReservationLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sale_item_id:
+          type: string
+          format: uuid
+          readOnly: true
+        item_name_snapshot:
+          type: string
+          readOnly: true
+        unit_price_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+      required:
+      - id
+      - item_name_snapshot
+      - quantity
+      - sale_item_id
+      - unit_price_snapshot
+    ReservationListResponse:
+      type: object
+      properties:
+        server_time:
+          type: string
+          format: date-time
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reservation'
+      required:
+      - results
+      - server_time
+    ReservationReleaseRequest:
+      type: object
+      description: '`reason` vacío o ausente llega al servicio, que responde RELEASE_REASON_REQUIRED.'
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
+    ReservationSale:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        location_text:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SaleStatusEnum'
+          readOnly: true
+        phase:
+          type: string
+          nullable: true
+          readOnly: true
+        accepted_payment_methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+      required:
+      - accepted_payment_methods
+      - ends_at
+      - id
+      - location_text
+      - phase
+      - starts_at
+      - status
+      - title
+    ReservationSeller:
+      type: object
+      description: '`contact_phone` solo mientras la reserva está CONFIRMED (LOPDP);
+        en otro caso null.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        venture_name:
+          type: string
+          readOnly: true
+        contact_phone:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - contact_phone
+      - id
+      - venture_name
+    ReservationStatusEnum:
+      enum:
+      - CONFIRMED
+      - DELIVERED
+      - CANCELLED_BY_BUYER
+      - CANCELLED_BY_SELLER
+      - NO_SHOW
+      type: string
+      description: |-
+        * `CONFIRMED` - Confirmada
+        * `DELIVERED` - Entregada
+        * `CANCELLED_BY_BUYER` - Cancelada por el comprador
+        * `CANCELLED_BY_SELLER` - Cancelada por el vendedor
+        * `NO_SHOW` - No se presentó
     Sale:
       type: object
       description: '`phase` se calcula en cada respuesta con sale_phase(); nunca se
@@ -2337,6 +2922,154 @@ components:
       - releases_count
       - reviews_count
       - venture_name
+    SellerReservation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        public_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReservationStatusEnum'
+          readOnly: true
+        total_amount_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        buyer:
+          allOf:
+          - $ref: '#/components/schemas/ReservationBuyer'
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationLine'
+          readOnly: true
+        can_release:
+          type: boolean
+          readOnly: true
+        release_available_at:
+          type: string
+          format: date-time
+          readOnly: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancellation_reason:
+          type: string
+          readOnly: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - buyer
+      - can_release
+      - cancellation_reason
+      - cancelled_at
+      - created_at
+      - delivered_at
+      - id
+      - items
+      - public_code
+      - release_available_at
+      - status
+      - total_amount_snapshot
+    SellerReservationDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        public_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReservationStatusEnum'
+          readOnly: true
+        total_amount_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        buyer:
+          allOf:
+          - $ref: '#/components/schemas/ReservationBuyer'
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationLine'
+          readOnly: true
+        can_release:
+          type: boolean
+          readOnly: true
+        release_available_at:
+          type: string
+          format: date-time
+          readOnly: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancellation_reason:
+          type: string
+          readOnly: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        server_time:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - buyer
+      - can_release
+      - cancellation_reason
+      - cancelled_at
+      - created_at
+      - delivered_at
+      - id
+      - items
+      - public_code
+      - release_available_at
+      - server_time
+      - status
+      - total_amount_snapshot
+    SellerReservationListResponse:
+      type: object
+      properties:
+        server_time:
+          type: string
+          format: date-time
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerReservation'
+      required:
+      - results
+      - server_time
     StatusEnum:
       enum:
       - PENDING

@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.sellers",
     "apps.sales",
+    "apps.reservations",
 ]
 
 MIDDLEWARE = [
@@ -203,6 +204,7 @@ SPECTACULAR_SETTINGS = {
         "SaleStatusEnum": "apps.sales.models.SaleStatus",
         "PaymentMethodEnum": "apps.sales.models.PaymentMethod",
         "UploadPurposeEnum": "apps.sales.media.UploadPurpose",
+        "ReservationStatusEnum": "apps.reservations.models.ReservationStatus",
     },
 }
 

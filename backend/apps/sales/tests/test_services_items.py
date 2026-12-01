@@ -19,8 +19,10 @@ def published_sale(seller_profile, make_sale):
 
 @pytest.fixture
 def has_reservations(monkeypatch):
-    """Simula reservas CONFIRMED/DELIVERED sin inventar tablas (llegan en reservations-engine)."""
+    """Simula reservas en las guardias de precio y borrado (con reservas reales se prueba en
+    apps/reservations/tests/test_integration_sales.py)."""
     monkeypatch.setattr(services, "sale_item_has_reservations", lambda item: True)
+    monkeypatch.setattr(services, "sale_item_has_any_reservation", lambda item: True)
 
 
 def _code(exc_info) -> str:
