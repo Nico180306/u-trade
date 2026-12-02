@@ -1,0 +1,63 @@
+name: Scheduled maintenance
+
+# Barrido periódico de ausencias (materialize_no_shows) cada 15 min, según el blueprint v1.2.
+# El backup diario pg_dump a R2 se agrega en feature/prod-hardening (Ola 9).
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cron-sweep
+  cancel-in-progress: false
+
+jobs:
+  cron-sweep:
+    name: POST /api/v1/cron/sweep/
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Llamar al barrido de penalizaciones
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          BACKEND_ORIGIN: ${{ secrets.BACKEND_ORIGIN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${CRON_SECRET}" ] || [ -z "${BACKEND_ORIGIN}" ]; then
+            echo "::error::Faltan los secretos CRON_SECRET o BACKEND_ORIGIN en GitHub."
+            exit 1
+          fi
+
+          # Render Free tarda ~50 s en despertar: hasta 90 s por intento y 2 reintentos.
+          # El barrido es idempotente, así que reintentar no duplica strikes.
+          http_status=$(curl --silent --show-error \
+            --output response.json --write-out "%{http_code}" \
+            --max-time 90 --retry 2 --retry-delay 15 --retry-all-errors \
+            --request POST \
+            --header "X-Cron-Secret: ${CRON_SECRET}" \
+            --header "Accept: application/json" \
+            "${BACKEND_ORIGIN%/}/api/v1/cron/sweep/")
+
+          echo "HTTP ${http_status}"
+          if [ "${http_status}" != "200" ]; then
+            echo "::error::El barrido respondió HTTP ${http_status}."
+            cat response.json || true
+            exit 1
+          fi
+
+          sweep_status=$(jq -r '.status' response.json)
+          jq '{status, materialized, strikes_created, suspensions_created, failed}' response.json
+
+          case "${sweep_status}" in
+            ok)
+              echo "Barrido completo." ;;
+            partial)
+              echo "::warning::Barrido parcial: $(jq -r '.failed' response.json) comprador(es) fallaron; revisar logs de Render." ;;
+            *)
+              echo "::error::Estado inesperado: ${sweep_status}"
+              exit 1 ;;
+          esac
