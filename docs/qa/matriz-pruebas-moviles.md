@@ -191,3 +191,38 @@ Corte parcial al 01/12/2026 (Fase 0: QA-01 a QA-04). QA-05, QA-06 y QA-07 corres
     - Con Resend en modo prueba, ninguna cuenta compradora nueva puede verificar su correo sin que alguien lea el código en los logs del backend; esto bloquea las reservas en QA.
 - Fecha de cierre: pendiente (QA-03 y QA-04)
 - Responsable: Integrante D
+
+
+---
+
+## 7. Ronda Ola 7 — PWA, QR físico y producción (01/12/2026)
+
+Casos según la definición de A para la Ola 7 (rama `ops/qa-mobile-and-cron`). Entorno: `https://u-trade.pages.dev` con `develop` en `534c3c8`. Dispositivo Android: Samsung Galaxy A55 5G (SM-A556E/DS), Android 17, Chrome 158.0.8127.92, 5G. Fotos de incógnito tomadas con un segundo celular (Galaxy A33 5G), porque Chrome bloquea capturas en ese modo.
+
+| ID | Escenario (definición de A) | Estado | Fecha / hora (Ecuador) |
+|---|---|---|---|
+| QA-01 | Safari iOS: instalación en pantalla de inicio, sesión standalone, navegación sin login y reserva rápida | PENDIENTE (sin iPhone) | — |
+| QA-02 | Chrome Android: instalación PWA, navegación sin login, reserva rápida, OTP y panel vendedor | PARCIAL: 3 PASS, 3 PENDIENTE | 01/12/2026, 21:34–21:39 |
+| QA-03 | Safari iOS: escaneo QR con `qr-scanner`, cámara se apaga al cerrar, permiso denegado → código manual, doble escaneo → 409 | PENDIENTE (bloqueado) | — |
+| QA-04 | Chrome Android: lo mismo con `BarcodeDetector` | PENDIENTE (bloqueado) | — |
+| QA-05 | iOS + Android: nuevo logotipo y manifest limpio | PENDIENTE (espera `feat/update-brand-logo`) | — |
+
+### QA-02 — Detalle (Chrome Android)
+
+| Paso | Resultado | Evidencia |
+|---|---|---|
+| Instalación PWA | PASS | Menú ⋮ → "Instalar y crear acceso directo". Aparece el ícono "U-Trade" en la pantalla de inicio |
+| Sesión en modo standalone | PASS | Abierta desde el ícono: sin barra de direcciones de Chrome, sesión activa y "Mis pedidos" accesible (0/5 activas) |
+| Navegación sin login | PASS | En incógnito, "Ventas de hoy" carga sin cuenta y muestra "Iniciar sesión". Mensaje mostrado: "No hay ventas activas o próximas para hoy" (no había ventas publicadas) |
+| Reserva rápida | PENDIENTE | No hay ventas activas hoy y la cuenta compradora no tiene el correo verificado |
+| OTP de correo | PENDIENTE | Resend en modo prueba: el código solo queda en los logs del backend |
+| Panel vendedor | PENDIENTE | La cuenta vendedora no tiene una venta ACTIVA |
+
+**Observación para A (QA-05):** el ícono instalado muestra un distintivo de Chrome en la esquina y el menú de Chrome sigue ofreciendo "Instalar y crear acceso directo" después de instalar. En Android eso suele indicar que se creó un acceso directo y no una app instalada completa (WebAPK). Revisar el `manifest` (`display`, íconos 192/512 px y `maskable`) junto con `feat/update-brand-logo`.
+
+### Bloqueos abiertos de esta ronda
+
+1. Verificar la cuenta compradora de prueba desde el admin (Resend en modo prueba).
+2. Una venta ACTIVA con stock en la cuenta vendedora.
+3. Un iPhone para QA-01 y QA-03.
+4. Merge de `feat/update-brand-logo` para QA-05.
