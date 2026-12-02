@@ -3,8 +3,6 @@ import type { components } from '../../api/schema'
 export type OpenApiErrorCode = components['schemas']['ErrorCodeEnum']
 
 export type FutureApiErrorCode =
-  | 'ALREADY_DELIVERED'
-  | 'QR_INVALID_OWNER'
   | 'NETWORK_ERROR'
   | 'PROXY_MISCONFIGURED'
 
@@ -102,9 +100,16 @@ export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   RESOLUTION_NOTE_REQUIRED: 'Debes indicar una nota para resolver la disputa.',
   SALE_PHASE_INVALID: 'La venta ya no se encuentra en una fase válida para esta acción.',
 
-  // Dominios posteriores (QR y penalizaciones)
-  ALREADY_DELIVERED: 'Esta reserva ya fue entregada.',
-  QR_INVALID_OWNER: 'No puedes validar este código desde esta cuenta.',
+  // Validación QR y entrega presencial
+  QR_INVALID_FORMAT:
+    'El código QR escaneado no pertenece a U-Trade o tiene un formato inválido.',
+  QR_INVALID_SIGNATURE:
+    'La firma de seguridad del código QR no es válida. Pide al comprador recargar su pedido o usa el código manual.',
+  QR_INVALID_OWNER:
+    'Este código QR corresponde a una venta de otro vendedor y no puede validarse desde tu cuenta.',
+  PICKUP_CODE_NOT_FOUND:
+    'No encontramos ninguna reserva en esta venta con ese código. Revísalo e intenta nuevamente.',
+  ALREADY_DELIVERED: 'Esta reserva ya fue marcada como entregada anteriormente.',
 }
 
 const DEFAULT_ERROR_MESSAGE = 'No pudimos completar la solicitud. Inténtalo de nuevo.'
