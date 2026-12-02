@@ -7,6 +7,7 @@ import { usePublicSaleDetail } from '../api'
 import { QuickReservePanel } from '../../reservations'
 import { PaymentMethods } from '../components/PaymentMethods'
 import { PublicStockBadge } from '../components/PublicStockBadge'
+import { ReportActionButton } from '../../reports/components/ReportActionButton'
 
 export function PublicSaleDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -130,6 +131,13 @@ export function PublicSaleDetailPage() {
           </span>
           <span aria-hidden="true" className="text-lg text-brand-700">›</span>
         </Link>
+        <div className="flex justify-end">
+          <ReportActionButton
+            targetType="SALE"
+            targetId={sale.id}
+            targetLabel="esta venta"
+          />
+        </div>
       </header>
 
       <section aria-labelledby="products-heading" className="space-y-3">

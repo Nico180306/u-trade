@@ -6,6 +6,8 @@ import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useMyPenalties } from '../../penalties/api'
 import { NoShowDisputeCard } from '../../penalties/components'
 import { ReservationQrCard } from '../../qr-validation'
+import { ReviewFormModal } from '../../reviews/components/ReviewFormModal'
+import { getReviewIneligibilityMessage } from '../../reviews/utils'
 import {
   formatEcuadorDateTime,
   formatEcuadorSaleSchedule,
@@ -38,6 +40,8 @@ export function ReservationDetailPage() {
   const { nowMs } = useServerClock(reservationQuery.data?.server_time ?? null)
 
   const [cancelModalOpen, setCancelModalOpen] = useState(false)
+  const [reviewModalOpen, setReviewModalOpen] = useState(false)
+  const [reviewSubmittedForId, setReviewSubmittedForId] = useState<string | null>(null)
   const [cancelledSuccess, setCancelledSuccess] = useState(false)
   const [codeCopied, setCodeCopied] = useState(false)
 
@@ -86,6 +90,7 @@ export function ReservationDetailPage() {
   }
 
   const reservation = reservationQuery.data
+  const reviewSubmitted = reviewSubmittedForId === reservation.id
   const strikeId =
     reservation.status === 'NO_SHOW'
       ? penaltiesQuery.data?.strikes.find(
@@ -112,6 +117,10 @@ export function ReservationDetailPage() {
     reservation.status === 'CONFIRMED' && reservation.seller.contact_phone
       ? reservation.seller.contact_phone
       : null
+
+  const reviewIneligibilityMessage = reservation.review_ineligibility_reason
+    ? getReviewIneligibilityMessage(reservation.review_ineligibility_reason)
+    : null
 
   async function handleCopyCode() {
     try {
@@ -153,6 +162,12 @@ export function ReservationDetailPage() {
       {cancelledSuccess && (
         <Alert variant="info" title="Reserva cancelada">
           Tu pedido fue cancelado sin strike y las unidades regresaron al inventario de la venta.
+        </Alert>
+      )}
+
+      {reviewSubmitted && (
+        <Alert variant="success" title="Gracias por tu reseña">
+          Tu experiencia ya fue publicada en el perfil del emprendimiento.
         </Alert>
       )}
 
@@ -263,6 +278,29 @@ export function ReservationDetailPage() {
 
       {reservation.status === 'NO_SHOW' && (
         <NoShowDisputeCard strikeId={strikeId} />
+      )}
+
+      {(reservation.can_review || reviewIneligibilityMessage) && (
+        <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
+          <h2 className="text-base font-bold text-ink-900">Reseña del emprendimiento</h2>
+          {reservation.can_review ? (
+            <>
+              <p className="mt-1 text-sm text-ink-700">
+                Cuéntale a otras personas cómo fue tu experiencia con {reservation.seller.venture_name}.
+              </p>
+              <Button
+                type="button"
+                className="mt-4"
+                disabled={reviewSubmitted}
+                onClick={() => setReviewModalOpen(true)}
+              >
+                {reviewSubmitted ? 'Reseña enviada' : 'Calificar experiencia'}
+              </Button>
+            </>
+          ) : (
+            <p className="mt-1 text-sm text-ink-700">{reviewIneligibilityMessage}</p>
+          )}
+        </section>
       )}
 
       {/* Resumen de líneas del pedido */}
@@ -471,6 +509,15 @@ export function ReservationDetailPage() {
           </div>
         </div>
       </Modal>
+
+      <ReviewFormModal
+        key={reservation.id}
+        open={reviewModalOpen}
+        onClose={() => setReviewModalOpen(false)}
+        reservationId={reservation.id}
+        sellerName={reservation.seller.venture_name}
+        onSuccess={() => setReviewSubmittedForId(reservation.id)}
+      />
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorSaleSchedule, formatUSD } from '../../../shared/utils/format'
 import { useMyReservations, type Reservation } from '../api'
 import { ReservationStatusBadge } from '../components/ReservationStatusBadge'
+import { getReviewIneligibilityMessage } from '../../reviews/utils'
 import {
   getReservationSaleCountdownMeta,
   getReservationStatusDisplay,
@@ -216,6 +217,23 @@ export function MyReservationsPage() {
                       <strong>Motivo:</strong> {statusDisplay.reasonText}{' '}
                       <span className="text-amber-800">(Sin strike)</span>
                     </p>
+                  )}
+
+                  {reservation.status === 'DELIVERED' && (
+                    <div className="mt-3">
+                      {reservation.can_review ? (
+                        <Link
+                          to={`/my-reservations/${reservation.id}`}
+                          className="inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline underline-offset-4 hover:text-brand-900"
+                        >
+                          Calificar experiencia
+                        </Link>
+                      ) : (
+                        <p className="text-xs text-ink-700">
+                          {getReviewIneligibilityMessage(reservation.review_ineligibility_reason)}
+                        </p>
+                      )}
+                    </div>
                   )}
 
                   {countdownMeta && (
