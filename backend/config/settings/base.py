@@ -44,6 +44,8 @@ INSTALLED_APPS = [
     "apps.sales",
     "apps.reservations",
     "apps.penalties",
+    "apps.reviews",
+    "apps.reports",
 ]
 
 MIDDLEWARE = [
@@ -212,6 +214,10 @@ SPECTACULAR_SETTINGS = {
         "StrikeReasonEnum": "apps.penalties.models.StrikeReason",
         "SuspensionCreatedByEnum": "apps.penalties.models.SuspensionCreatedBy",
         "DisputeStatusEnum": "apps.penalties.models.DisputeStatus",
+        "ReviewIneligibilityReasonEnum": "apps.reviews.selectors.ReviewIneligibilityReason",
+        "ReportTargetTypeEnum": "apps.reports.models.ReportTargetType",
+        "ReportCategoryEnum": "apps.reports.models.ReportCategory",
+        "ReportStatusEnum": "apps.reports.models.ReportStatus",
     },
 }
 

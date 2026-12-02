@@ -1,5 +1,6 @@
 from django.urls import path
 
+from apps.reviews.views import SellerReviewsListView
 from apps.sellers import views
 
 app_name = "sellers"
@@ -11,4 +12,6 @@ urlpatterns = [
     path("applications/me/", views.MySellerApplicationsView.as_view(), name="applications-me"),
     path("me/", views.SellerMeView.as_view(), name="me"),
     path("<uuid:id>/", views.SellerPublicProfileView.as_view(), name="profile"),
+    # Ruta del blueprint §8 bajo /sellers/; la vista vive en apps.reviews.
+    path("<uuid:id>/reviews/", SellerReviewsListView.as_view(), name="reviews"),
 ]
