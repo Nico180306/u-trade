@@ -6,6 +6,7 @@ import {
   formatWaitDuration,
   getErrorMessage as getCodeErrorMessage,
 } from '../constants/errorMessages'
+import { formatEcuadorDateTime } from './format'
 
 export { ERROR_MESSAGES, formatWaitDuration }
 
@@ -76,6 +77,12 @@ export function getErrorMessage(
       return remaining === 1
         ? 'El código no coincide. Te queda 1 intento antes de bloquear este código.'
         : `El código no coincide. Te quedan ${remaining} intentos.`
+    }
+    if (error.code === 'ALREADY_DELIVERED' && typeof error.details.delivered_at === 'string') {
+      const deliveredAt = error.details.delivered_at.trim()
+      if (deliveredAt) {
+        return `Esta reserva ya fue entregada el ${formatEcuadorDateTime(deliveredAt)} (hora Ecuador).`
+      }
     }
     const rateLimitMessage = formatRateLimitMessage(error.code, error.details)
     if (rateLimitMessage) {

@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Alert, Button, Countdown, Modal, Skeleton, Textarea } from '../../../shared/components'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime, formatUSD } from '../../../shared/utils/format'
+import { PickupQrScannerModal } from '../../qr-validation'
 import type { Sale } from '../../seller-sales/api'
 import {
   useReleaseSellerReservation,
@@ -30,6 +31,14 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
   const [releaseReason, setReleaseReason] = useState('')
   const [reasonClientError, setReasonClientError] = useState<string | null>(null)
   const [releasedNotice, setReleasedNotice] = useState<string | null>(null)
+  const [scannerOpen, setScannerOpen] = useState(false)
+
+  const canValidatePickup =
+    sale.status === 'PUBLISHED' && (sale.phase === 'ACTIVE' || sale.phase === 'RECONCILING')
+  const pickupDisabledReason =
+    sale.phase === 'UPCOMING'
+      ? 'Disponible cuando la venta inicie (en curso o durante las 2 horas de conciliación).'
+      : 'Solo se pueden validar entregas mientras la venta está en curso o en sus 2 horas de conciliación.'
 
   const allReservations = useMemo(
     () => reservationsQuery.data?.results ?? [],
@@ -315,9 +324,21 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
 
                 {isConfirmed && (
                   <div className="space-y-2 border-t border-line pt-3">
-                    {/*
-                      // SLOT Orden 7: ValidatePickupQrButton
-                    */}
+                    <div className="space-y-1.5">
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="md"
+                        fullWidth
+                        disabled={!canValidatePickup}
+                        onClick={() => setScannerOpen(true)}
+                      >
+                        Validar entrega (QR / código)
+                      </Button>
+                      {!canValidatePickup && (
+                        <p className="text-xs text-ink-500">{pickupDisabledReason}</p>
+                      )}
+                    </div>
 
                     {isActiveSale ? (
                       <div className="space-y-2">
@@ -444,6 +465,12 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
           </form>
         )}
       </Modal>
+
+      <PickupQrScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        saleId={sale.id}
+      />
     </section>
   )
 }

@@ -338,6 +338,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reservations/{id}/qr/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtiene el código QR firmado de una reserva confirmada propia.
+         * @description Endpoint 100% de solo lectura. Devuelve el payload QR firmado con HMAC-SHA256 para reservas propias en estado `CONFIRMED`.
+         */
+        get: operations["reservations_qr_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reservations/me/": {
         parameters: {
             query?: never;
@@ -400,6 +420,26 @@ export interface paths {
         put?: never;
         /** Libera una reserva (solo venta ACTIVE y tras el candado de 30 min; 0 strikes). */
         post: operations["seller_reservations_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/reservations/validate-pickup/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valida un código QR o código manual y marca la reserva como entregada.
+         * @description Acepta exclusivamente `{ qr_payload }` o `{ sale_id, public_code }`. Solo opera en fases `ACTIVE` o `RECONCILING` sobre reservas `CONFIRMED` de ventas del vendedor autenticado.
+         */
+        post: operations["seller_reservations_validate_pickup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -803,6 +843,11 @@ export interface components {
          *     * `CANCELLATION_WINDOW_CLOSED` - Cancellation Window Closed
          *     * `RELEASE_REASON_REQUIRED` - Release Reason Required
          *     * `RELEASE_LOCK_ACTIVE` - Release Lock Active
+         *     * `QR_INVALID_FORMAT` - Qr Invalid Format
+         *     * `QR_INVALID_SIGNATURE` - Qr Invalid Signature
+         *     * `QR_INVALID_OWNER` - Qr Invalid Owner
+         *     * `PICKUP_CODE_NOT_FOUND` - Pickup Code Not Found
+         *     * `ALREADY_DELIVERED` - Already Delivered
          *     * `STRIKE_VOIDED` - Strike Voided
          *     * `STRIKE_ALREADY_VOIDED` - Strike Already Voided
          *     * `VOID_REASON_REQUIRED` - Void Reason Required
@@ -812,7 +857,7 @@ export interface components {
          *     * `RESOLUTION_NOTE_REQUIRED` - Resolution Note Required
          * @enum {string}
          */
-        ErrorCodeEnum: "VALIDATION_ERROR" | "PARSE_ERROR" | "NOT_AUTHENTICATED" | "PERMISSION_DENIED" | "CSRF_FAILED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "UNSUPPORTED_MEDIA_TYPE" | "THROTTLED" | "INTERNAL_ERROR" | "FORBIDDEN_PROXY" | "UNAUTHORIZED" | "CONSENT_REQUIRED" | "DISPOSABLE_EMAIL" | "EMAIL_ALREADY_REGISTERED" | "INVALID_CREDENTIALS" | "INVALID_PASSWORD" | "INVALID_RESET_TOKEN" | "EMAIL_ALREADY_VERIFIED" | "UISEK_ALREADY_VERIFIED" | "UISEK_EMAIL_ALREADY_IN_USE" | "INVALID_UISEK_EMAIL" | "OTP_INVALID" | "OTP_EXPIRED_OR_INVALID" | "OTP_LOCKED" | "OTP_RATE_LIMITED" | "UISEK_NOT_VERIFIED" | "ALREADY_A_SELLER" | "SELLER_APPLICATION_ALREADY_PENDING" | "SELLER_APPLICATION_NOT_PENDING" | "REJECTION_REASON_REQUIRED" | "NOT_A_SELLER" | "INVALID_MEDIA_ASSET" | "MEDIA_NOT_CONFIGURED" | "SALE_PHASE_INVALID" | "SALE_REQUIRES_ITEMS" | "SALE_INVALID_SCHEDULE" | "STOCK_EDIT_REQUIRES_DELTA" | "ITEM_HAS_RESERVATIONS" | "INSUFFICIENT_STOCK" | "INVALID_STOCK_ADJUSTMENT" | "SELLER_HAS_ACTIVE_SALES" | "EMAIL_NOT_VERIFIED" | "USER_SUSPENDED" | "TOO_MANY_ACTIVE_RESERVATIONS" | "CANNOT_RESERVE_OWN_SALE" | "MAX_PER_BUYER_EXCEEDED" | "IDEMPOTENCY_KEY_REUSED" | "PUBLIC_CODE_GENERATION_FAILED" | "RESERVATION_NOT_CONFIRMED" | "CANCELLATION_WINDOW_CLOSED" | "RELEASE_REASON_REQUIRED" | "RELEASE_LOCK_ACTIVE" | "STRIKE_VOIDED" | "STRIKE_ALREADY_VOIDED" | "VOID_REASON_REQUIRED" | "DISPUTE_ALREADY_EXISTS" | "DISPUTE_WINDOW_CLOSED" | "DISPUTE_NOT_OPEN" | "RESOLUTION_NOTE_REQUIRED";
+        ErrorCodeEnum: "VALIDATION_ERROR" | "PARSE_ERROR" | "NOT_AUTHENTICATED" | "PERMISSION_DENIED" | "CSRF_FAILED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "UNSUPPORTED_MEDIA_TYPE" | "THROTTLED" | "INTERNAL_ERROR" | "FORBIDDEN_PROXY" | "UNAUTHORIZED" | "CONSENT_REQUIRED" | "DISPOSABLE_EMAIL" | "EMAIL_ALREADY_REGISTERED" | "INVALID_CREDENTIALS" | "INVALID_PASSWORD" | "INVALID_RESET_TOKEN" | "EMAIL_ALREADY_VERIFIED" | "UISEK_ALREADY_VERIFIED" | "UISEK_EMAIL_ALREADY_IN_USE" | "INVALID_UISEK_EMAIL" | "OTP_INVALID" | "OTP_EXPIRED_OR_INVALID" | "OTP_LOCKED" | "OTP_RATE_LIMITED" | "UISEK_NOT_VERIFIED" | "ALREADY_A_SELLER" | "SELLER_APPLICATION_ALREADY_PENDING" | "SELLER_APPLICATION_NOT_PENDING" | "REJECTION_REASON_REQUIRED" | "NOT_A_SELLER" | "INVALID_MEDIA_ASSET" | "MEDIA_NOT_CONFIGURED" | "SALE_PHASE_INVALID" | "SALE_REQUIRES_ITEMS" | "SALE_INVALID_SCHEDULE" | "STOCK_EDIT_REQUIRES_DELTA" | "ITEM_HAS_RESERVATIONS" | "INSUFFICIENT_STOCK" | "INVALID_STOCK_ADJUSTMENT" | "SELLER_HAS_ACTIVE_SALES" | "EMAIL_NOT_VERIFIED" | "USER_SUSPENDED" | "TOO_MANY_ACTIVE_RESERVATIONS" | "CANNOT_RESERVE_OWN_SALE" | "MAX_PER_BUYER_EXCEEDED" | "IDEMPOTENCY_KEY_REUSED" | "PUBLIC_CODE_GENERATION_FAILED" | "RESERVATION_NOT_CONFIRMED" | "CANCELLATION_WINDOW_CLOSED" | "RELEASE_REASON_REQUIRED" | "RELEASE_LOCK_ACTIVE" | "QR_INVALID_FORMAT" | "QR_INVALID_SIGNATURE" | "QR_INVALID_OWNER" | "PICKUP_CODE_NOT_FOUND" | "ALREADY_DELIVERED" | "STRIKE_VOIDED" | "STRIKE_ALREADY_VOIDED" | "VOID_REASON_REQUIRED" | "DISPUTE_ALREADY_EXISTS" | "DISPUTE_WINDOW_CLOSED" | "DISPUTE_NOT_OPEN" | "RESOLUTION_NOTE_REQUIRED";
         /** @description Formato uniforme de errores de la API (solo documentación OpenAPI). */
         ErrorResponse: {
             code: components["schemas"]["ErrorCodeEnum"];
@@ -953,6 +998,18 @@ export interface components {
          * @enum {string}
          */
         PhaseEnum: "UPCOMING" | "ACTIVE";
+        /** @description Entrada para validar entrega por QR (`qr_payload`) o código manual. */
+        PickupValidationRequest: {
+            /** @description Cadena firmada `UTRADE:v1:<reservation_uuid>:<hmac_sha256_b64url>`. */
+            qr_payload?: string | null;
+            /**
+             * Format: uuid
+             * @description UUID de la venta propia (obligatorio junto a `public_code` en modo manual).
+             */
+            sale_id?: string | null;
+            /** @description Código público de respaldo de la reserva (ej. `UT-7K9P2M`). */
+            public_code?: string | null;
+        };
         PublicSaleDetail: {
             /** Format: uuid */
             readonly id: string;
@@ -1121,6 +1178,15 @@ export interface components {
             /** Format: date-time */
             server_time: string;
             results: components["schemas"]["Reservation"][];
+        };
+        /** @description Payload QR firmado para el comprador dueño de una reserva CONFIRMED. */
+        ReservationQRResponse: {
+            /** Format: uuid */
+            readonly reservation_id: string;
+            readonly public_code: string;
+            readonly qr_payload: string;
+            /** Format: date-time */
+            readonly server_time: string;
         };
         /** @description `reason` vacío o ausente llega al servicio, que responde RELEASE_REASON_REQUIRED. */
         ReservationReleaseRequest: {
@@ -2290,6 +2356,51 @@ export interface operations {
             };
         };
     };
+    reservations_qr_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationQRResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     reservations_me_list: {
         parameters: {
             query?: never;
@@ -2392,6 +2503,61 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["ReservationReleaseRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerReservationDetail"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_reservations_validate_pickup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PickupValidationRequest"];
             };
         };
         responses: {

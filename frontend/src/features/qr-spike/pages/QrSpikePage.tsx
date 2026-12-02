@@ -1,24 +1,12 @@
-import QrScanner from 'qr-scanner'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Badge, Button, Input } from '../../../shared/components'
-
-type EnginePreference = 'auto' | 'native' | 'qr-scanner'
-type ActiveEngineKind = 'native' | 'qr-scanner'
-type CameraStatus = 'idle' | 'starting' | 'scanning' | 'stopped' | 'error'
-
-interface BarcodeDetectorLike {
-  detect(image: ImageBitmapSource): Promise<Array<{ rawValue: string }>>
-}
-
-interface BarcodeDetectorConstructorLike {
-  new (options?: { formats: string[] }): BarcodeDetectorLike
-  getSupportedFormats?: () => Promise<string[]>
-}
-
-interface WindowWithBarcodeDetector extends Window {
-  BarcodeDetector?: BarcodeDetectorConstructorLike
-}
+import {
+  formatQrEngineLabel,
+  useQrCameraScanner,
+  type QrCameraDetection,
+} from '../../qr-validation/hooks/useQrCameraScanner'
+import { isUtradeQrPayload } from '../../qr-validation/utils/qrSvg'
 
 interface ScanDetection {
   rawText: string
@@ -29,424 +17,42 @@ interface ScanDetection {
   detectedAtIso: string
 }
 
-interface CameraMetadata {
-  label: string
-  width: number
-  height: number
-  facingMode: string
-}
-
-const SCAN_INTERVAL_MS = 180
-const UTRADE_QR_PREFIX = 'UTRADE:v1:'
-
-function getBarcodeDetectorCtor(): BarcodeDetectorConstructorLike | null {
-  if (typeof window === 'undefined') {
-    return null
-  }
-  const ctor = (window as WindowWithBarcodeDetector).BarcodeDetector
-  return typeof ctor === 'function' ? ctor : null
-}
-
-async function detectNativeQrSupport(): Promise<boolean> {
-  const ctor = getBarcodeDetectorCtor()
-  if (!ctor) {
-    return false
-  }
-  if (typeof ctor.getSupportedFormats !== 'function') {
-    return true
-  }
-  try {
-    const formats = await ctor.getSupportedFormats()
-    return formats.includes('qr_code')
-  } catch {
-    return false
-  }
-}
-
-function stopMediaStream(stream: MediaStream | null) {
-  if (!stream) {
-    return
-  }
-  for (const track of stream.getTracks()) {
-    track.stop()
-  }
-}
-
-function describeCameraError(error: unknown): string {
-  if (error instanceof DOMException) {
-    switch (error.name) {
-      case 'NotAllowedError':
-      case 'PermissionDeniedError':
-        return 'Permiso de cámara denegado. Habilita el acceso a la cámara en los ajustes del navegador o usa el ingreso manual abajo.'
-      case 'NotFoundError':
-      case 'DevicesNotFoundError':
-        return 'No se encontró una cámara disponible en este dispositivo. Puedes usar el ingreso manual abajo.'
-      case 'NotReadableError':
-      case 'TrackStartError':
-        return 'La cámara está siendo usada por otra aplicación o pestaña. Ciérrala e inténtalo nuevamente.'
-      case 'OverconstrainedError':
-        return 'La cámara trasera solicitada no está disponible con esas restricciones. Intenta nuevamente o usa el ingreso manual.'
-      case 'SecurityError':
-        return 'El navegador bloqueó la cámara porque la página no se cargó en un contexto HTTPS seguro.'
-      default:
-        return `No se pudo abrir la cámara (${error.name}). Usa el ingreso manual como respaldo.`
-    }
-  }
-  if (error instanceof Error && error.message) {
-    return error.message
-  }
-  return 'No se pudo iniciar la cámara. Verifica permisos y conexión HTTPS, o usa el ingreso manual.'
-}
-
-function formatEngineLabel(kind: ActiveEngineKind): string {
-  return kind === 'native' ? 'BarcodeDetector (nativo)' : 'qr-scanner (fallback Web Worker)'
-}
-
 export function QrSpikePage() {
-  const videoRef = useRef<HTMLVideoElement | null>(null)
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const streamRef = useRef<MediaStream | null>(null)
-  const nativeDetectorRef = useRef<BarcodeDetectorLike | null>(null)
-  const workerRef = useRef<Worker | null>(null)
-  const scanTimerRef = useRef<number | null>(null)
-  const sessionIdRef = useRef(0)
-  const scanStartedAtRef = useRef<number>(0)
-  const activeEngineRef = useRef<ActiveEngineKind>('qr-scanner')
-  const isDecodingRef = useRef(false)
-
-  const [nativeSupported, setNativeSupported] = useState<boolean | null>(null)
-  const [enginePreference, setEnginePreference] = useState<EnginePreference>('auto')
-  const [activeEngine, setActiveEngine] = useState<ActiveEngineKind>('qr-scanner')
-  const [cameraStatus, setCameraStatus] = useState<CameraStatus>('idle')
-  const [cameraError, setCameraError] = useState<string | null>(null)
-  const [cameraMeta, setCameraMeta] = useState<CameraMetadata | null>(null)
   const [lastDetection, setLastDetection] = useState<ScanDetection | null>(null)
-  const [framesScanned, setFramesScanned] = useState(0)
   const [manualInput, setManualInput] = useState('')
   const [manualError, setManualError] = useState<string | null>(null)
   const [copiedResult, setCopiedResult] = useState(false)
 
-  const isSecureContext =
-    typeof window !== 'undefined' ? Boolean(window.isSecureContext) : true
-  const hasMediaDevices =
-    typeof navigator !== 'undefined' &&
-    Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function')
-
-  const resolveEngineKind = useCallback(
-    (preference: EnginePreference, supportsNative: boolean): ActiveEngineKind => {
-      if (preference === 'native' && supportsNative) {
-        return 'native'
-      }
-      if (preference === 'qr-scanner') {
-        return 'qr-scanner'
-      }
-      return supportsNative ? 'native' : 'qr-scanner'
-    },
-    [],
-  )
-
-  const disposeWorker = useCallback(() => {
-    if (workerRef.current) {
-      workerRef.current.terminate()
-      workerRef.current = null
-    }
-  }, [])
-
-  const clearScanTimer = useCallback(() => {
-    if (scanTimerRef.current !== null) {
-      window.clearTimeout(scanTimerRef.current)
-      scanTimerRef.current = null
-    }
-  }, [])
-
-  const stopCamera = useCallback(
-    (nextStatus: CameraStatus = 'stopped') => {
-      sessionIdRef.current += 1
-      clearScanTimer()
-      isDecodingRef.current = false
-      nativeDetectorRef.current = null
-      disposeWorker()
-
-      const activeStream = streamRef.current
-      streamRef.current = null
-      stopMediaStream(activeStream)
-
-      const video = videoRef.current
-      if (video) {
-        video.pause()
-        video.srcObject = null
-      }
-
-      setCameraStatus(nextStatus)
-      setCameraMeta(null)
-    },
-    [clearScanTimer, disposeWorker],
-  )
-
-  const ensureEngineReady = useCallback(
-    async (kind: ActiveEngineKind): Promise<ActiveEngineKind> => {
-      if (kind === 'native') {
-        const Ctor = getBarcodeDetectorCtor()
-        if (Ctor) {
-          disposeWorker()
-          nativeDetectorRef.current = new Ctor({ formats: ['qr_code'] })
-          activeEngineRef.current = 'native'
-          setActiveEngine('native')
-          return 'native'
-        }
-      }
-
-      nativeDetectorRef.current = null
-      if (!workerRef.current) {
-        try {
-          const workerModule = await import('qr-scanner/qr-scanner-worker.min.js')
-          workerRef.current = workerModule.createWorker()
-        } catch {
-          const fallbackEngine = await QrScanner.createQrEngine()
-          if (fallbackEngine instanceof Worker) {
-            workerRef.current = fallbackEngine
-          }
-        }
-      }
-      activeEngineRef.current = 'qr-scanner'
-      setActiveEngine('qr-scanner')
-      return 'qr-scanner'
-    },
-    [disposeWorker],
-  )
-
-  useEffect(() => {
-    let cancelled = false
-    void detectNativeQrSupport().then((supported) => {
-      if (!cancelled) {
-        setNativeSupported(supported)
-        setActiveEngine(supported ? 'native' : 'qr-scanner')
-      }
+  const handleCameraDetect = useCallback((detection: QrCameraDetection) => {
+    setLastDetection({
+      rawText: detection.rawText,
+      source: 'camera',
+      engineLabel: detection.engineLabel,
+      timeToDetectMs: detection.timeToDetectMs,
+      frameDecodeMs: detection.frameDecodeMs,
+      detectedAtIso: detection.detectedAtIso,
     })
-    return () => {
-      cancelled = true
-    }
+    setCopiedResult(false)
   }, [])
 
-  // Garantiza liberación total de MediaStream y Web Worker al desmontar la ruta.
-  useEffect(() => {
-    return () => {
-      sessionIdRef.current += 1
-      clearScanTimer()
-      nativeDetectorRef.current = null
-      disposeWorker()
-      stopMediaStream(streamRef.current)
-      streamRef.current = null
-    }
-  }, [clearScanTimer, disposeWorker])
-
-  const scheduleNextScan = useCallback(
-    (sessionId: number) => {
-      const enqueueNextTick = () => {
-        clearScanTimer()
-        if (sessionIdRef.current !== sessionId) {
-          return
-        }
-
-        scanTimerRef.current = window.setTimeout(async () => {
-          if (sessionIdRef.current !== sessionId) {
-            return
-          }
-
-          const video = videoRef.current
-          if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || video.paused) {
-            enqueueNextTick()
-            return
-          }
-
-          if (isDecodingRef.current) {
-            enqueueNextTick()
-            return
-          }
-
-          isDecodingRef.current = true
-          const frameStart = performance.now()
-          let decodedText: string | null = null
-          const engineUsed = activeEngineRef.current
-
-          try {
-            if (engineUsed === 'native' && nativeDetectorRef.current) {
-              const barcodes = await nativeDetectorRef.current.detect(video)
-              const firstMatch = barcodes.find(
-                (item) => typeof item.rawValue === 'string' && item.rawValue.trim().length > 0,
-              )
-              if (firstMatch) {
-                decodedText = firstMatch.rawValue
-              }
-            } else {
-              if (!canvasRef.current) {
-                canvasRef.current = document.createElement('canvas')
-              }
-              const qrEngine = workerRef.current
-              if (qrEngine) {
-                const result = await QrScanner.scanImage(video, {
-                  qrEngine,
-                  canvas: canvasRef.current,
-                  returnDetailedScanResult: true,
-                })
-                if (result.data) {
-                  decodedText = result.data
-                }
-              }
-            }
-          } catch (error) {
-            if (error !== QrScanner.NO_QR_CODE_FOUND) {
-              // Si BarcodeDetector falla en tiempo de ejecución (ej. macOS/WebKit), caer al worker sin reabrir cámara.
-              if (engineUsed === 'native') {
-                await ensureEngineReady('qr-scanner')
-              }
-            }
-          } finally {
-            isDecodingRef.current = false
-          }
-
-          if (sessionIdRef.current !== sessionId) {
-            return
-          }
-
-          setFramesScanned((count) => count + 1)
-
-          if (decodedText) {
-            const nowPerf = performance.now()
-            setLastDetection({
-              rawText: decodedText,
-              source: 'camera',
-              engineLabel: formatEngineLabel(engineUsed),
-              timeToDetectMs: Math.max(1, Math.round(nowPerf - scanStartedAtRef.current)),
-              frameDecodeMs: Math.max(1, Math.round(nowPerf - frameStart)),
-              detectedAtIso: new Date().toISOString(),
-            })
-            setCopiedResult(false)
-            // Reinicia el cronómetro para la siguiente lectura continua.
-            scanStartedAtRef.current = nowPerf
-          }
-
-          enqueueNextTick()
-        }, SCAN_INTERVAL_MS)
-      }
-
-      enqueueNextTick()
-    },
-    [clearScanTimer, ensureEngineReady],
-  )
-
-  async function startCamera() {
-    setCameraError(null)
-
-    if (!isSecureContext) {
-      setCameraStatus('error')
-      setCameraError(
-        'La cámara requiere HTTPS (o localhost). Abre /spike-qr desde la Preview URL HTTPS de Cloudflare Pages.',
-      )
-      return
-    }
-
-    if (!hasMediaDevices) {
-      setCameraStatus('error')
-      setCameraError(
-        'Este navegador no expone navigator.mediaDevices.getUserMedia(). Usa el ingreso manual.',
-      )
-      return
-    }
-
-    // Garantizar que jamás exista un MediaStream previo activo antes de solicitar uno nuevo.
-    stopCamera('starting')
-    const currentSessionId = sessionIdRef.current + 1
-    sessionIdRef.current = currentSessionId
-    setFramesScanned(0)
-
-    const supportsNative = nativeSupported ?? (await detectNativeQrSupport())
-    if (sessionIdRef.current !== currentSessionId) {
-      return
-    }
-    setNativeSupported(supportsNative)
-
-    const targetEngine = resolveEngineKind(enginePreference, supportsNative)
-    await ensureEngineReady(targetEngine)
-    if (sessionIdRef.current !== currentSessionId) {
-      return
-    }
-
-    let stream: MediaStream | null = null
-    try {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-          },
-          audio: false,
-        })
-      } catch {
-        // Fallback de restricciones si el dispositivo no soporta resolución ideal/facingMode.
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: true,
-          audio: false,
-        })
-      }
-
-      if (sessionIdRef.current !== currentSessionId) {
-        stopMediaStream(stream)
-        return
-      }
-
-      const video = videoRef.current
-      if (!video) {
-        stopMediaStream(stream)
-        setCameraStatus('error')
-        setCameraError('No se pudo vincular el elemento de video de la cámara.')
-        return
-      }
-
-      streamRef.current = stream
-      video.srcObject = stream
-      await video.play()
-
-      if (sessionIdRef.current !== currentSessionId) {
-        stopCamera('stopped')
-        return
-      }
-
-      const videoTrack = stream.getVideoTracks()[0]
-      const settings = videoTrack?.getSettings?.()
-      setCameraMeta({
-        label: videoTrack?.label || 'Cámara activa',
-        width: settings?.width ?? video.videoWidth,
-        height: settings?.height ?? video.videoHeight,
-        facingMode: settings?.facingMode || 'environment',
-      })
-
-      scanStartedAtRef.current = performance.now()
-      setCameraStatus('scanning')
-      scheduleNextScan(currentSessionId)
-    } catch (error) {
-      stopMediaStream(stream)
-      if (sessionIdRef.current === currentSessionId) {
-        setCameraStatus('error')
-        setCameraError(describeCameraError(error))
-      }
-    }
-  }
-
-  async function handleEngineChange(nextPreference: EnginePreference) {
-    setEnginePreference(nextPreference)
-    const supportsNative = nativeSupported ?? false
-    const nextEngine = resolveEngineKind(nextPreference, supportsNative)
-
-    // Si la cámara ya está corriendo, reutilizamos el mismo MediaStream y solo cambiamos el motor.
-    if (cameraStatus === 'scanning' && streamRef.current) {
-      await ensureEngineReady(nextEngine)
-      scanStartedAtRef.current = performance.now()
-    } else {
-      setActiveEngine(nextEngine)
-    }
-  }
+  const {
+    videoRef,
+    isSecureContext,
+    hasMediaDevices,
+    nativeSupported,
+    enginePreference,
+    activeEngine,
+    cameraStatus,
+    cameraError,
+    cameraMeta,
+    framesScanned,
+    startCamera,
+    stopCamera,
+    setEnginePreference,
+    resetDetectionTimer,
+  } = useQrCameraScanner({
+    onDetect: handleCameraDetect,
+  })
 
   function handleManualSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -479,7 +85,7 @@ export function QrSpikePage() {
     }
   }
 
-  const isUtradePayload = Boolean(lastDetection?.rawText.startsWith(UTRADE_QR_PREFIX))
+  const isUtradePayload = Boolean(lastDetection && isUtradeQrPayload(lastDetection.rawText))
 
   return (
     <div className="space-y-5">
@@ -533,7 +139,7 @@ export function QrSpikePage() {
             <Button
               size="md"
               variant={enginePreference === 'auto' ? 'primary' : 'secondary'}
-              onClick={() => void handleEngineChange('auto')}
+              onClick={() => void setEnginePreference('auto')}
             >
               Automático
             </Button>
@@ -541,20 +147,21 @@ export function QrSpikePage() {
               size="md"
               variant={enginePreference === 'native' ? 'primary' : 'secondary'}
               disabled={!nativeSupported}
-              onClick={() => void handleEngineChange('native')}
+              onClick={() => void setEnginePreference('native')}
             >
               BarcodeDetector
             </Button>
             <Button
               size="md"
               variant={enginePreference === 'qr-scanner' ? 'primary' : 'secondary'}
-              onClick={() => void handleEngineChange('qr-scanner')}
+              onClick={() => void setEnginePreference('qr-scanner')}
             >
               qr-scanner (Worker)
             </Button>
           </div>
           <p className="text-xs text-ink-500">
-            Motor activo actual: <strong className="text-ink-900">{formatEngineLabel(activeEngine)}</strong>
+            Motor activo actual:{' '}
+            <strong className="text-ink-900">{formatQrEngineLabel(activeEngine)}</strong>
           </p>
         </div>
       </section>
@@ -568,7 +175,7 @@ export function QrSpikePage() {
           )}
         </div>
 
-        {cameraError && <Alert variant="error">{cameraError}</Alert>}
+        {cameraError && <Alert variant="error">{cameraError.message}</Alert>}
 
         <div className="relative overflow-hidden rounded-2xl border border-line bg-slate-950">
           <video
@@ -591,9 +198,7 @@ export function QrSpikePage() {
           {cameraStatus !== 'scanning' && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 px-4 text-center text-white">
               <p className="text-sm font-semibold">
-                {cameraStatus === 'starting'
-                  ? 'Abriendo cámara trasera…'
-                  : 'Cámara detenida'}
+                {cameraStatus === 'starting' ? 'Abriendo cámara trasera…' : 'Cámara detenida'}
               </p>
               <p className="mt-1 text-xs text-slate-300">
                 Pulsa «Iniciar escáner» y apunta a un código QR.
@@ -613,11 +218,7 @@ export function QrSpikePage() {
               Detener y liberar cámara
             </Button>
           ) : (
-            <Button
-              size="lg"
-              fullWidth
-              onClick={() => void startCamera()}
-            >
+            <Button size="lg" fullWidth onClick={() => void startCamera()}>
               Iniciar escáner QR
             </Button>
           )}
@@ -645,7 +246,11 @@ export function QrSpikePage() {
           <h2 className="text-sm font-bold text-ink-900">3. Última lectura registrada</h2>
           {lastDetection && (
             <Badge variant={isUtradePayload ? 'success' : 'info'}>
-              {isUtradePayload ? 'Formato UTRADE:v1' : lastDetection.source === 'manual' ? 'Manual' : 'QR genérico'}
+              {isUtradePayload
+                ? 'Formato UTRADE:v1'
+                : lastDetection.source === 'manual'
+                  ? 'Manual'
+                  : 'QR genérico'}
             </Badge>
           )}
         </div>
@@ -692,7 +297,7 @@ export function QrSpikePage() {
                 onClick={() => {
                   setLastDetection(null)
                   setCopiedResult(false)
-                  scanStartedAtRef.current = performance.now()
+                  resetDetectionTimer()
                 }}
               >
                 Limpiar lectura

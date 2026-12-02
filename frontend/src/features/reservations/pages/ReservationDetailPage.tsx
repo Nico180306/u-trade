@@ -5,6 +5,7 @@ import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useMyPenalties } from '../../penalties/api'
 import { NoShowDisputeCard } from '../../penalties/components'
+import { ReservationQrCard } from '../../qr-validation'
 import {
   formatEcuadorDateTime,
   formatEcuadorSaleSchedule,
@@ -184,9 +185,11 @@ export function ReservationDetailPage() {
           </div>
         </div>
 
-        {/*
-          // SLOT Orden 7: ReservationQrCard (QR SVG offline)
-        */}
+        <ReservationQrCard
+          reservationId={reservation.id}
+          status={reservation.status}
+          fallbackPublicCode={reservation.public_code}
+        />
 
         {/* Explicación contextual del estado */}
         <div className="mt-4 space-y-2">
