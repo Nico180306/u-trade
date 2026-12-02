@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
-from apps.reservations.models import Reservation, ReservationStatus
+from apps.reservations.models import CANCELLED_STATUSES, Reservation, ReservationStatus
 from apps.reservations.tests.conftest import (  # noqa: F401  (fixtures reutilizadas)
     _client_for,
     _make_buyer,
@@ -46,6 +46,10 @@ def make_delivered(seller_profile, make_sale, make_item, make_reservation):  # n
         fields = {"status": status}
         if status == ReservationStatus.DELIVERED:
             fields["delivered_at"] = sale.ends_at - timedelta(minutes=30)
+        elif status in CANCELLED_STATUSES:
+            fields["cancelled_at"] = sale.starts_at
+            if status == ReservationStatus.CANCELLED_BY_SELLER:
+                fields["cancellation_reason"] = "Producto agotado."
         return make_reservation(sale, buyer, [(item, 1)], **fields)
 
     return _make

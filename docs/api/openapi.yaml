@@ -1946,6 +1946,16 @@ components:
       - DISPUTE_WINDOW_CLOSED
       - DISPUTE_NOT_OPEN
       - RESOLUTION_NOTE_REQUIRED
+      - RESERVATION_NOT_DELIVERED
+      - REVIEW_ALREADY_EXISTS
+      - SELLER_COOLDOWN_30D
+      - CANNOT_REVIEW_OWN_SALE
+      - MODERATION_REASON_REQUIRED
+      - REVIEW_ALREADY_HIDDEN
+      - REVIEW_NOT_HIDDEN
+      - REPORT_ALREADY_EXISTS
+      - CANNOT_REPORT_OWN_TARGET
+      - REPORT_NOT_OPEN
       type: string
       description: |-
         * `VALIDATION_ERROR` - Validation Error
@@ -2014,6 +2024,16 @@ components:
         * `DISPUTE_WINDOW_CLOSED` - Dispute Window Closed
         * `DISPUTE_NOT_OPEN` - Dispute Not Open
         * `RESOLUTION_NOTE_REQUIRED` - Resolution Note Required
+        * `RESERVATION_NOT_DELIVERED` - Reservation Not Delivered
+        * `REVIEW_ALREADY_EXISTS` - Review Already Exists
+        * `SELLER_COOLDOWN_30D` - Seller Cooldown 30D
+        * `CANNOT_REVIEW_OWN_SALE` - Cannot Review Own Sale
+        * `MODERATION_REASON_REQUIRED` - Moderation Reason Required
+        * `REVIEW_ALREADY_HIDDEN` - Review Already Hidden
+        * `REVIEW_NOT_HIDDEN` - Review Not Hidden
+        * `REPORT_ALREADY_EXISTS` - Report Already Exists
+        * `CANNOT_REPORT_OWN_TARGET` - Cannot Report Own Target
+        * `REPORT_NOT_OPEN` - Report Not Open
     ErrorResponse:
       type: object
       description: Formato uniforme de errores de la API (solo documentación OpenAPI).
