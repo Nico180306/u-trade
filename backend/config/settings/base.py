@@ -44,6 +44,8 @@ INSTALLED_APPS = [
     "apps.sales",
     "apps.reservations",
     "apps.penalties",
+    "apps.reviews",
+    "apps.reports",
 ]
 
 MIDDLEWARE = [
