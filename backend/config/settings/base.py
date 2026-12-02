@@ -215,6 +215,9 @@ SPECTACULAR_SETTINGS = {
         "SuspensionCreatedByEnum": "apps.penalties.models.SuspensionCreatedBy",
         "DisputeStatusEnum": "apps.penalties.models.DisputeStatus",
         "ReviewIneligibilityReasonEnum": "apps.reviews.selectors.ReviewIneligibilityReason",
+        "ReportTargetTypeEnum": "apps.reports.models.ReportTargetType",
+        "ReportCategoryEnum": "apps.reports.models.ReportCategory",
+        "ReportStatusEnum": "apps.reports.models.ReportStatus",
     },
 }
 

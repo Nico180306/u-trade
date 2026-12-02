@@ -558,6 +558,54 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/reports/:
+    post:
+      operationId: reports_create
+      description: 404 NOT_FOUND si el elemento no existe o no es visible públicamente;
+        403 CANNOT_REPORT_OWN_TARGET si es propio; 409 REPORT_ALREADY_EXISTS si ya
+        tienes un reporte abierto sobre el mismo elemento.
+      summary: Reporta un emprendimiento, una venta o una reseña.
+      tags:
+      - reports
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportCreated'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/reservations/:
     post:
       operationId: reservations_create
@@ -716,6 +764,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReservationQRResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reservations/{id}/review/:
+    post:
+      operationId: reservations_review_create
+      description: 'Solo el comprador dueño de una reserva DELIVERED. 403 CANNOT_REVIEW_OWN_SALE;
+        404 NOT_FOUND si la reserva no es tuya; 409 RESERVATION_NOT_DELIVERED, REVIEW_ALREADY_EXISTS
+        o SELLER_COOLDOWN_30D (details.cooldown_until): máximo 1 reseña por emprendimiento
+        cada 30 días.'
+      summary: Califica un pedido entregado (reseña verificada 1:1).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewCreated'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '403':
           content:
@@ -1535,6 +1639,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: 'NOT_FOUND: no existe o no está activo.'
+  /api/v1/sellers/{id}/reviews/:
+    get:
+      operationId: sellers_reviews_list
+      description: 'Ordenadas de la más reciente a la más antigua. Paginación limit/offset:
+        limit por defecto 20, máximo 50. Del comprador solo se muestra el primer nombre
+        y la insignia de comprador UISEK verificado.'
+      summary: Reseñas visibles de un emprendimiento (público).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: limit
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: El índice inicial a partir del cual devolver los resultados.
+        schema:
+          type: integer
+      tags:
+      - reviews
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPublicReviewList'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: 'NOT_FOUND: no existe o no está activo.'
   /api/v1/sellers/applications/:
     post:
       operationId: sellers_applications_create
@@ -2125,6 +2273,29 @@ components:
       - expires_at
       - purpose
       - target_email
+    PaginatedPublicReviewList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicReview'
     PasswordChangeRequest:
       type: object
       properties:
@@ -2413,6 +2584,36 @@ components:
           nullable: true
           description: Código público de respaldo de la reserva (ej. `UT-7K9P2M`).
           maxLength: 32
+    PublicReview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        rating:
+          type: integer
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        buyer_display_name:
+          type: string
+          readOnly: true
+        is_uisek_verified_buyer:
+          type: boolean
+          readOnly: true
+      required:
+      - buyer_display_name
+      - comment
+      - created_at
+      - id
+      - is_uisek_verified_buyer
+      - rating
     PublicSaleDetail:
       type: object
       properties:
@@ -2682,6 +2883,95 @@ components:
       - accept_terms
       - email
       - password
+    ReportCategoryEnum:
+      enum:
+      - FRAUD
+      - INAPPROPRIATE_CONTENT
+      - PROHIBITED_ITEM
+      - HARASSMENT
+      - SPAM
+      - OTHER
+      type: string
+      description: |-
+        * `FRAUD` - Fraude o estafa
+        * `INAPPROPRIATE_CONTENT` - Contenido inapropiado
+        * `PROHIBITED_ITEM` - Producto prohibido
+        * `HARASSMENT` - Acoso o trato indebido
+        * `SPAM` - Spam
+        * `OTHER` - Otro
+    ReportCreateRequest:
+      type: object
+      properties:
+        target_type:
+          $ref: '#/components/schemas/ReportTargetTypeEnum'
+        target_id:
+          type: string
+          format: uuid
+        category:
+          $ref: '#/components/schemas/ReportCategoryEnum'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - category
+      - reason
+      - target_id
+      - target_type
+    ReportCreated:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        target_type:
+          allOf:
+          - $ref: '#/components/schemas/ReportTargetTypeEnum'
+          readOnly: true
+        target_id:
+          type: string
+          format: uuid
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/ReportCategoryEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReportStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - created_at
+      - id
+      - status
+      - target_id
+      - target_type
+    ReportStatusEnum:
+      enum:
+      - OPEN
+      - RESOLVED
+      - DISMISSED
+      type: string
+      description: |-
+        * `OPEN` - Abierto
+        * `RESOLVED` - Resuelto
+        * `DISMISSED` - Descartado
+    ReportTargetTypeEnum:
+      enum:
+      - SELLER
+      - REVIEW
+      - SALE
+      type: string
+      description: |-
+        * `SELLER` - Emprendimiento
+        * `REVIEW` - Reseña
+        * `SALE` - Venta
     Reservation:
       type: object
       properties:
@@ -3048,6 +3338,51 @@ components:
         * `CANCELLED_BY_BUYER` - Cancelada por el comprador
         * `CANCELLED_BY_SELLER` - Cancelada por el vendedor
         * `NO_SHOW` - No se presentó
+    ReviewCreateRequest:
+      type: object
+      properties:
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        comment:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - rating
+    ReviewCreated:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reservation_id:
+          type: string
+          format: uuid
+          readOnly: true
+        seller_id:
+          type: string
+          format: uuid
+          readOnly: true
+        rating:
+          type: integer
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - comment
+      - created_at
+      - id
+      - rating
+      - reservation_id
+      - seller_id
     ReviewIneligibilityReasonEnum:
       enum:
       - NOT_DELIVERED

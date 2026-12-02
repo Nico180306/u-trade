@@ -67,3 +67,35 @@ def last_review_at(buyer_id: uuid.UUID, seller_id: uuid.UUID) -> datetime | None
         .values_list("created_at", flat=True)
         .first()
     )
+
+
+# --- Listado público de reseñas de un vendedor -----------------------------------------------
+
+UNKNOWN_BUYER_NAME = "Comprador"
+
+
+def list_public_seller_reviews(seller_id: uuid.UUID):
+    """Reseñas visibles (no ocultas) de un vendedor, de la más reciente a la más antigua.
+
+    Un solo JOIN con el comprador (para el nombre visible y la insignia UISEK): cero N+1. Usa
+    idx_review_seller_hid_crt. La vista valida antes que el vendedor exista y esté activo.
+    """
+    return (
+        Review.objects.filter(seller_id=seller_id, hidden_at__isnull=True)
+        .select_related("buyer")
+        .order_by("-created_at", "-id")
+    )
+
+
+def buyer_display_name(buyer) -> str:
+    """Nombre visible del autor de una reseña: solo el primer nombre (LOPDP).
+
+    Un comprador anonimizado (cuenta eliminada) o desactivado aparece como "Usuario eliminado";
+    sin nombre registrado, "Comprador". Nunca email, teléfono, apellidos ni ids.
+    """
+    from apps.accounts.services import ANONYMIZED_EMAIL_DOMAIN, ANONYMIZED_FULL_NAME
+
+    if not buyer.is_active or buyer.email.endswith(f"@{ANONYMIZED_EMAIL_DOMAIN}"):
+        return ANONYMIZED_FULL_NAME
+    parts = (buyer.full_name or "").split()
+    return parts[0] if parts else UNKNOWN_BUYER_NAME
