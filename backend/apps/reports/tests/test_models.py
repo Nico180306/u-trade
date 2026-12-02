@@ -118,7 +118,7 @@ def test_closed_report_allows_reporting_again(buyer, make_report, status):
     assert Report.objects.filter(reporter=buyer, target_id=target).count() == 2
 
 
-def test_admin_is_read_only_without_actions(admin_user):
+def test_admin_fields_are_read_only(admin_user):
     request = RequestFactory().get("/admin/")
     request.user = admin_user
     model_admin = site._registry[Report]

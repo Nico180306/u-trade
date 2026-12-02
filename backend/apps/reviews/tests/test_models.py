@@ -105,7 +105,7 @@ def test_reservation_seller_and_buyer_are_protected(buyer, make_review):
         review.seller.delete()
 
 
-def test_admin_is_read_only_without_actions(admin_user):
+def test_admin_fields_are_read_only(admin_user):
     request = RequestFactory().get("/admin/")
     request.user = admin_user
     model_admin = site._registry[Review]

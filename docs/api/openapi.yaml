@@ -2093,6 +2093,9 @@ components:
       required:
       - email
       - password
+    NullEnum:
+      enum:
+      - null
     OTPCodeRequest:
       type: object
       properties:
@@ -2718,6 +2721,15 @@ components:
           type: string
           format: date-time
           readOnly: true
+        can_review:
+          type: boolean
+          readOnly: true
+        review_ineligibility_reason:
+          nullable: true
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/ReviewIneligibilityReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
         cancelled_at:
           type: string
           format: date-time
@@ -2741,6 +2753,7 @@ components:
           readOnly: true
       required:
       - can_cancel
+      - can_review
       - cancel_deadline_at
       - cancellation_reason
       - cancelled_at
@@ -2749,6 +2762,7 @@ components:
       - id
       - items
       - public_code
+      - review_ineligibility_reason
       - sale
       - seller
       - status
@@ -2821,6 +2835,15 @@ components:
           type: string
           format: date-time
           readOnly: true
+        can_review:
+          type: boolean
+          readOnly: true
+        review_ineligibility_reason:
+          nullable: true
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/ReviewIneligibilityReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
         cancelled_at:
           type: string
           format: date-time
@@ -2848,6 +2871,7 @@ components:
           readOnly: true
       required:
       - can_cancel
+      - can_review
       - cancel_deadline_at
       - cancellation_reason
       - cancelled_at
@@ -2856,6 +2880,7 @@ components:
       - id
       - items
       - public_code
+      - review_ineligibility_reason
       - sale
       - seller
       - server_time
@@ -3023,6 +3048,16 @@ components:
         * `CANCELLED_BY_BUYER` - Cancelada por el comprador
         * `CANCELLED_BY_SELLER` - Cancelada por el vendedor
         * `NO_SHOW` - No se presentó
+    ReviewIneligibilityReasonEnum:
+      enum:
+      - NOT_DELIVERED
+      - ALREADY_REVIEWED
+      - SELLER_COOLDOWN_30D
+      type: string
+      description: |-
+        * `NOT_DELIVERED` - NOT_DELIVERED
+        * `ALREADY_REVIEWED` - ALREADY_REVIEWED
+        * `SELLER_COOLDOWN_30D` - SELLER_COOLDOWN_30D
     Sale:
       type: object
       description: '`phase` se calcula en cada respuesta con sale_phase(); nunca se

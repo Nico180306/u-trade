@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timedelta
 
 from django.conf import settings
-from django.db.models import Prefetch, QuerySet
+from django.db.models import Exists, OuterRef, Prefetch, QuerySet, Subquery
 from django.utils import timezone
 
 from apps.reservations.models import Reservation, ReservationItem, ReservationStatus
@@ -59,6 +59,28 @@ def seller_contact_visible(reservation: Reservation) -> bool:
 # --- Consultas -------------------------------------------------------------------------------
 
 
+def review_ineligibility_reason(reservation: Reservation, now: datetime) -> str | None:
+    """Motivo por el que el comprador no puede reseñar la reserva (None si puede).
+
+    Función pura sobre las anotaciones `has_review` y `last_seller_review_at` que añade
+    list_buyer_reservations / get_buyer_reservation: no consulta la base de datos.
+    """
+    # Import diferido: apps.reviews depende de apps.reservations; un import de módulo aquí
+    # crearía una dependencia circular entre apps.
+    from apps.reviews import selectors as review_selectors
+
+    return review_selectors.review_ineligibility_reason(
+        status=reservation.status,
+        has_review=reservation.has_review,
+        last_seller_review_at=reservation.last_seller_review_at,
+        now=now,
+    )
+
+
+def can_review(reservation: Reservation, now: datetime) -> bool:
+    return review_ineligibility_reason(reservation, now) is None
+
+
 def seller_owns_sale(seller_profile, sale_id: uuid.UUID) -> bool:
     return ScheduledSale.objects.filter(pk=sale_id, seller=seller_profile).exists()
 
@@ -67,11 +89,33 @@ def _ordered_items() -> Prefetch:
     return Prefetch("items", queryset=ReservationItem.objects.order_by("created_at", "id"))
 
 
+def _review_annotations() -> dict:
+    """Elegibilidad de reseña en la MISMA consulta de reservas (cero N+1):
+    - has_review: la reserva ya tiene reseña (1:1).
+    - last_seller_review_at: última reseña del comprador a ese vendedor, ocultas incluidas
+      (cooldown REVIEW_SELLER_COOLDOWN_DAYS). No depende de `now`: el corte se aplica en la
+      función pura, así el queryset sigue siendo de solo lectura e independiente del reloj."""
+    from apps.reviews.models import Review  # import diferido (ver review_ineligibility_reason)
+
+    return {
+        "has_review": Exists(Review.objects.filter(reservation_id=OuterRef("pk"))),
+        "last_seller_review_at": Subquery(
+            Review.objects.filter(
+                buyer_id=OuterRef("buyer_id"), seller_id=OuterRef("sale__seller_id")
+            )
+            .order_by("-created_at")
+            .values("created_at")[:1]
+        ),
+    }
+
+
 def list_buyer_reservations(buyer) -> QuerySet[Reservation]:
-    """Reservas del comprador, de la más reciente a la más antigua, sin N+1."""
+    """Reservas del comprador, de la más reciente a la más antigua, sin N+1 (incluye la
+    elegibilidad de reseña anotada)."""
     return (
         Reservation.objects.filter(buyer=buyer)
         .select_related("sale__seller")
+        .annotate(**_review_annotations())
         .prefetch_related(_ordered_items())
         .order_by("-created_at", "-id")
     )

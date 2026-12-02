@@ -16,6 +16,11 @@ from apps.sellers.models import SellerProfile
 
 MAX_ITEMS_PER_RESERVATION = 50
 
+# Literales de apps.reviews.selectors.ReviewIneligibilityReason (fuente de verdad). Se declaran
+# aquí para no importar apps.reviews a nivel de módulo (reviews depende de reservations);
+# apps/reviews/tests/test_reservation_eligibility.py verifica que coincidan.
+REVIEW_INELIGIBILITY_REASONS = ("NOT_DELIVERED", "ALREADY_REVIEWED", "SELLER_COOLDOWN_30D")
+
 
 def _now(serializer):
     return serializer.context["now"]
@@ -101,6 +106,8 @@ class ReservationSerializer(serializers.ModelSerializer):
     items = ReservationLineSerializer(many=True, read_only=True)
     can_cancel = serializers.SerializerMethodField()
     cancel_deadline_at = serializers.SerializerMethodField()
+    can_review = serializers.SerializerMethodField()
+    review_ineligibility_reason = serializers.SerializerMethodField()
 
     class Meta:
         model = Reservation
@@ -114,6 +121,8 @@ class ReservationSerializer(serializers.ModelSerializer):
             "items",
             "can_cancel",
             "cancel_deadline_at",
+            "can_review",
+            "review_ineligibility_reason",
             "cancelled_at",
             "cancellation_reason",
             "delivered_at",
@@ -139,6 +148,15 @@ class ReservationSerializer(serializers.ModelSerializer):
         return serializers.DateTimeField().to_representation(
             selectors.cancel_deadline_at(reservation.sale)
         )
+
+    def get_can_review(self, reservation: Reservation) -> bool:
+        return selectors.can_review(reservation, _now(self))
+
+    @extend_schema_field(
+        serializers.ChoiceField(choices=REVIEW_INELIGIBILITY_REASONS, allow_null=True)
+    )
+    def get_review_ineligibility_reason(self, reservation: Reservation) -> str | None:
+        return selectors.review_ineligibility_reason(reservation, _now(self))
 
 
 class ReservationDetailSerializer(ReservationSerializer):
