@@ -280,7 +280,7 @@ export function ReservationDetailPage() {
         <NoShowDisputeCard strikeId={strikeId} />
       )}
 
-      {(reservation.can_review || reviewIneligibilityMessage) && (
+      {reservation.status === 'DELIVERED' && (
         <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
           <h2 className="text-base font-bold text-ink-900">Reseña del emprendimiento</h2>
           {reservation.can_review ? (

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useAuthModal } from '../../../app/authModalContext'
+import type { ReportTargetType } from '../api/reportsApi'
 import { Button } from '../../../shared/components'
 import { useCurrentUser } from '../../auth/hooks'
-import type { ReportTargetType } from '../api/reports.types'
 import { ReportModal } from './ReportModal'
 
 interface ReportActionButtonProps {

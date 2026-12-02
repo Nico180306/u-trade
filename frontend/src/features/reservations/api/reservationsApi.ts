@@ -1,28 +1,16 @@
 import { apiRequest } from '../../../api/client'
 import type { components } from '../../../api/schema'
-import type { ReviewIneligibilityReason } from '../../reviews/api/reviewsApi'
 
 export type PaymentMethod = components['schemas']['PaymentMethodEnum']
 export type PublicSaleDetail = components['schemas']['PublicSaleDetail']
 export type PublicSaleItem = components['schemas']['PublicSaleItem']
+export type Reservation = components['schemas']['Reservation']
 export type ReservationBuyer = components['schemas']['ReservationBuyer']
 export type ReservationCreateRequest = components['schemas']['ReservationCreateRequest']
-interface ReservationReviewEligibility {
-  readonly can_review: boolean
-  readonly review_ineligibility_reason: ReviewIneligibilityReason | null
-}
-
-export type Reservation = components['schemas']['Reservation'] & ReservationReviewEligibility
-export type ReservationDetail = components['schemas']['ReservationDetail'] &
-  ReservationReviewEligibility
+export type ReservationDetail = components['schemas']['ReservationDetail']
 export type ReservationItemInputRequest = components['schemas']['ReservationItemInputRequest']
 export type ReservationLine = components['schemas']['ReservationLine']
-export type ReservationListResponse = Omit<
-  components['schemas']['ReservationListResponse'],
-  'results'
-> & {
-  results: Reservation[]
-}
+export type ReservationListResponse = components['schemas']['ReservationListResponse']
 export type ReservationReleaseRequest = components['schemas']['ReservationReleaseRequest']
 export type ReservationSale = components['schemas']['ReservationSale']
 export type ReservationSeller = components['schemas']['ReservationSeller']

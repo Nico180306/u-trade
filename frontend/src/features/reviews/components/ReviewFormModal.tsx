@@ -34,9 +34,8 @@ export function ReviewFormModal({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const trimmedComment = comment.trim()
     mutation.mutate(
-      trimmedComment ? { rating, comment: trimmedComment } : { rating },
+      { rating, comment: comment.trim() },
       {
         onSuccess: () => {
           setSubmitted(true)

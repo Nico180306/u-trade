@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../api/client'
+import { PUBLIC_DISCOVERY_QUERY_KEYS } from '../../public-discovery/api'
+import { SELLER_QUERY_KEYS } from '../../seller-onboarding/api/hooks'
 import { createReview, listPublicSellerReviews, type CreateReviewRequest } from './reviewsApi'
 
 export const REVIEW_QUERY_KEYS = {
@@ -35,7 +37,10 @@ export function useCreateReview(reservationId: string) {
         queryKey: REVIEW_QUERY_KEYS.seller(review.seller_id),
       })
       void queryClient.invalidateQueries({
-        queryKey: ['sellers', 'public', review.seller_id],
+        queryKey: SELLER_QUERY_KEYS.publicProfile(review.seller_id),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: PUBLIC_DISCOVERY_QUERY_KEYS.salesRoot,
       })
     },
   })

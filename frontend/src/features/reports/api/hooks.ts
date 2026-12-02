@@ -1,6 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { createReport } from './reportsApi'
-import type { ReportCreateRequest } from './reports.types'
+import { createReport, type ReportCreateRequest } from './reportsApi'
 
 export function useCreateReport() {
   return useMutation({

@@ -100,6 +100,19 @@ export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   RESOLUTION_NOTE_REQUIRED: 'Debes indicar una nota para resolver la disputa.',
   SALE_PHASE_INVALID: 'La venta ya no se encuentra en una fase válida para esta acción.',
 
+  // Reseñas y reportes
+  RESERVATION_NOT_DELIVERED: 'Solo puedes reseñar una reserva entregada.',
+  REVIEW_ALREADY_EXISTS: 'Esta reserva ya tiene una reseña.',
+  SELLER_COOLDOWN_30D:
+    'Ya calificaste a este emprendimiento en los últimos 30 días.',
+  CANNOT_REVIEW_OWN_SALE: 'No puedes reseñar tu propia venta.',
+  MODERATION_REASON_REQUIRED: 'Debes indicar un motivo para moderar la reseña.',
+  REVIEW_ALREADY_HIDDEN: 'Esta reseña ya está oculta.',
+  REVIEW_NOT_HIDDEN: 'Esta reseña no está oculta.',
+  REPORT_ALREADY_EXISTS: 'Ya tienes un reporte abierto sobre este contenido.',
+  CANNOT_REPORT_OWN_TARGET: 'No puedes reportar tu propio contenido.',
+  REPORT_NOT_OPEN: 'Este reporte ya fue revisado y no está abierto.',
+
   // Validación QR y entrega presencial
   QR_INVALID_FORMAT:
     'El código QR escaneado no pertenece a U-Trade o tiene un formato inválido.',

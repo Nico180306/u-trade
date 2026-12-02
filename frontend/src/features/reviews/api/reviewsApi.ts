@@ -1,39 +1,11 @@
 import { apiRequest } from '../../../api/client'
+import type { components } from '../../../api/schema'
 
-export type ReviewIneligibilityReason =
-  | 'NOT_DELIVERED'
-  | 'ALREADY_REVIEWED'
-  | 'SELLER_COOLDOWN_30D'
-
-export interface CreateReviewRequest {
-  rating: number
-  comment?: string
-}
-
-export interface Review {
-  id: string
-  rating: number
-  comment: string
-  created_at: string
-  buyer_display_name: string
-  is_uisek_verified_buyer: boolean
-}
-
-export interface ReviewCreateResponse {
-  id: string
-  reservation_id: string
-  seller_id: string
-  rating: number
-  comment: string
-  created_at: string
-}
-
-export interface PublicReviewListResponse {
-  count: number
-  next: string | null
-  previous: string | null
-  results: Review[]
-}
+export type ReviewIneligibilityReason = components['schemas']['ReviewIneligibilityReasonEnum']
+export type CreateReviewRequest = components['schemas']['ReviewCreateRequest']
+export type Review = components['schemas']['PublicReview']
+export type ReviewCreateResponse = components['schemas']['ReviewCreated']
+export type PublicReviewListResponse = components['schemas']['PaginatedPublicReviewList']
 
 export function createReview(
   reservationId: string,

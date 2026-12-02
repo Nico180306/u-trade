@@ -1,11 +1,17 @@
 import { useState, type FormEvent } from 'react'
+import type { ReportTargetType } from '../api/reportsApi'
 import { Alert, Button, Modal, Textarea } from '../../../shared/components'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useCreateReport } from '../api/hooks'
-import {
-  type ReportCategory,
-  type ReportModalProps,
-} from '../api/reports.types'
+import type { ReportCategory } from '../api/reportsApi'
+
+interface ReportModalProps {
+  open: boolean
+  onClose: () => void
+  targetType: ReportTargetType
+  targetId: string
+  targetLabel: string
+}
 
 const REPORT_CATEGORIES: { value: ReportCategory; label: string }[] = [
   { value: 'FRAUD', label: 'Fraude o engaño' },
@@ -59,6 +65,9 @@ export function ReportModal({
         </div>
       ) : (
         <form className="space-y-4" onSubmit={handleSubmit}>
+          <p className="text-xs text-ink-500">
+            Tu reporte es confidencial y solo lo verá el equipo de moderación.
+          </p>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="report-category" className="text-sm font-medium text-ink-900">
               Motivo del reporte <span className="text-feedback-error">*</span>
