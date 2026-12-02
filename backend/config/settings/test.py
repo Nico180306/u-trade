@@ -28,6 +28,7 @@ SECRET_KEY = "django-insecure-test-only"
 INTERNAL_PROXY_SECRET = "test-proxy-secret"
 CRON_SECRET = "test-cron-secret"
 OTP_SIGNING_SECRET = "test-otp-signing-secret"
+QR_SIGNING_SECRET = "test-qr-signing-secret"
 EMAIL_PROVIDER = "console"
 RESEND_API_KEY = ""
 

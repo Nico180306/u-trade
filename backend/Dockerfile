@@ -37,6 +37,7 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.production \
     INTERNAL_PROXY_SECRET=build-only \
     CRON_SECRET=build-only \
     OTP_SIGNING_SECRET=build-only \
+    QR_SIGNING_SECRET=build-only \
     RESEND_API_KEY=build-only \
     python manage.py collectstatic --noinput \
     && chown -R appuser:appuser /app/staticfiles

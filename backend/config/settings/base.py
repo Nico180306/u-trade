@@ -159,6 +159,9 @@ DEFAULT_FROM_EMAIL = (
 # --- OTP: HMAC-SHA256(OTP_SIGNING_SECRET, "user_id:purpose:target_email:code") ---
 OTP_SIGNING_SECRET = os.getenv("OTP_SIGNING_SECRET", "")
 
+# --- QR: HMAC-SHA256(QR_SIGNING_SECRET, "v1:<reservation_uuid>:<qr_nonce>") ---
+QR_SIGNING_SECRET = os.getenv("QR_SIGNING_SECRET", "")
+
 # --- Django REST Framework ---
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
