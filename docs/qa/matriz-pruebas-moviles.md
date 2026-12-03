@@ -16,31 +16,33 @@
 
 ## 1. Dispositivos usados
 
-Completar antes de ejecutar las pruebas.
+Entorno probado: `https://u-trade.pages.dev` (Cloudflare Pages + backend en Render Free, `develop` en `534c3c8`).
 
 | Dispositivo | Modelo | Versión de SO | Navegador y versión | Tipo de red |
 |---|---|---|---|---|
-| iOS | | | Safari | Wi-Fi / 4G |
-| Android | | | Chrome | Wi-Fi / 4G |
+| iOS | Sin dispositivo disponible | — | Safari | — |
+| Android | Samsung Galaxy A55 5G (SM-A556E/DS) | Android 17 | Chrome 158.0.8127.92 | 5G (Wi-Fi apagado) |
+
+> **Nota (01/12/2026):** el equipo no contó con un iPhone. Por indicación de A, QA-01 se ejecutó en Chrome Android. Queda pendiente repetirlo en Safari iOS si se consigue un dispositivo.
 
 ## 2. Requisitos generales
 
-- [ ] URL de **Preview** del frontend (Cloudflare Pages), proporcionada por el equipo de frontend.
-- [ ] Backend de pruebas accesible desde esa URL.
-- [ ] **Cuenta compradora** con correo verificado.
-- [ ] **Cuenta vendedora** aprobada, con una venta en fase ACTIVA y stock disponible.
+- [x] URL de **Preview** del frontend (Cloudflare Pages), proporcionada por el equipo de frontend: `https://u-trade.pages.dev`.
+- [x] Backend de pruebas accesible desde esa URL (`GET /api/v1/health/` verificado por A).
+- [ ] **Cuenta compradora** con correo verificado. *Creada el 01/12/2026, pero sin verificar: con Resend en modo prueba el código OTP solo queda en los logs del backend.*
+- [ ] **Cuenta vendedora** aprobada, con una venta en fase ACTIVA y stock disponible. *Cuenta de A disponible; falta una venta ACTIVA.*
 - [ ] **Cuenta compradora con 2 strikes vigentes en los últimos 30 días** (para QA-07; coordinar con Backend la preparación de estos datos).
 - [ ] Dos celulares disponibles para QA-03 (uno muestra el QR y el otro lo escanea).
-- [ ] Datos móviles 4G activos para QA-02.
+- [x] Datos móviles activos para QA-02 (5G).
 
 ## 3. Resumen de casos
 
 | ID | Categoría | Navegador / SO | Escenario | Estado |
 |---|---|---|---|---|
-| QA-01 | Cookies / Auth | Safari / iOS | Cierre y reapertura del navegador tras iniciar sesión | PENDIENTE |
-| QA-02 | Cookies / Auth | Chrome / Android | Peticiones `POST`/`PATCH` en red móvil 4G | PENDIENTE |
-| QA-03 | QR / Cámara | Safari / iOS | Escaneo del QR del comprador desde la pantalla del vendedor | PENDIENTE |
-| QA-04 | QR / Contingencia | Chrome / Android | Ingreso por código manual `UT-XXXXXX` | PENDIENTE |
+| QA-01 | Cookies / Auth | Safari / iOS | Cierre y reapertura del navegador tras iniciar sesión | PASS en Chrome Android · iOS PENDIENTE |
+| QA-02 | Cookies / Auth | Chrome / Android | Peticiones `POST`/`PATCH` en red móvil 4G | PASS |
+| QA-03 | QR / Cámara | Safari / iOS | Escaneo del QR del comprador desde la pantalla del vendedor | PENDIENTE (bloqueado) |
+| QA-04 | QR / Contingencia | Chrome / Android | Ingreso por código manual `UT-XXXXXX` | PENDIENTE (bloqueado) |
 | QA-05 | Rendimiento | iOS y Android | Reserva completa en menos de 60 s | PENDIENTE |
 | QA-06 | PWA / Offline | Safari / iOS | Ticket QR en modo avión | PENDIENTE |
 | QA-07 | Penalización | Chrome / Android | Bloqueo con 2 strikes vigentes (403 `USER_SUSPENDED`) | PENDIENTE |
@@ -53,9 +55,10 @@ Completar antes de ejecutar las pruebas.
 |---|---|
 | **Precondiciones** | Cuenta compradora con correo verificado. URL de Preview abierta en Safari |
 | **Resultado esperado** | La sesión permanece activa; las cookies `SameSite=Lax` y `Secure` persisten sin desautenticar |
-| **Estado** | PENDIENTE |
-| **Dispositivo / versión** | |
-| **Evidencia** | |
+| **Estado** | PASS en Chrome Android · Safari iOS PENDIENTE (sin dispositivo) |
+| **Dispositivo / versión** | Samsung Galaxy A55 5G (SM-A556E/DS) · Android 17 · Chrome 158.0.8127.92 · 5G |
+| **Fecha** | 01/12/2026, 20:53–20:54 (hora Ecuador) |
+| **Evidencia** | Con sesión iniciada en `/profile`, se cerró Chrome por completo desde apps recientes, se esperó 1 minuto y se reabrió. Chrome restauró la pestaña ("Vista en vivo de la página"), así que se recargó la página para forzar una petición nueva al servidor: la sesión siguió activa sin pedir contraseña. Verificado por la tester, sin captura. |
 
 **Pasos:**
 1. Abrir la URL de Preview en Safari.
@@ -70,9 +73,10 @@ Completar antes de ejecutar las pruebas.
 |---|---|
 | **Precondiciones** | Cuenta compradora con correo verificado. Datos móviles 4G activos (Wi-Fi apagado) |
 | **Resultado esperado** | La cabecera `X-CSRFToken` es leída y adjuntada correctamente, sin rechazos 403 |
-| **Estado** | PENDIENTE |
-| **Dispositivo / versión** | |
-| **Evidencia** | |
+| **Estado** | PASS |
+| **Dispositivo / versión** | Samsung Galaxy A55 5G (SM-A556E/DS) · Android 17 · Chrome 158.0.8127.92 · 5G, Wi-Fi apagado |
+| **Fecha** | 01/12/2026, 20:37 (hora Ecuador) |
+| **Evidencia** | Registro e inicio de sesión de una cuenta compradora nueva con 5G. En `/profile` → "Datos personales" se editó el teléfono y se pulsó "Guardar cambios" (`PATCH`): la app mostró "Tus datos personales fueron actualizados." sin error 403, y el cambio siguió tras recargar. Captura tomada por la tester (no se sube al repositorio porque muestra un teléfono real, LOPDP). |
 
 **Pasos:**
 1. Apagar el Wi-Fi y usar datos móviles 4G.
@@ -87,10 +91,10 @@ Completar antes de ejecutar las pruebas.
 |---|---|
 | **Precondiciones** | Cuenta vendedora aprobada con una venta ACTIVA. Una reserva CONFIRMADA de un comprador, con su QR visible en un segundo celular. Permiso de cámara disponible |
 | **Resultado esperado** | Cámara abierta sin latencia excesiva, enfoque rápido e identificación del payload HMAC en menos de 2 segundos |
-| **Estado** | PENDIENTE |
-| **Dispositivo / versión** | |
+| **Estado** | PENDIENTE (bloqueado) |
+| **Dispositivo / versión** | — |
 | **Tiempo medido** | ___ s |
-| **Evidencia** | |
+| **Evidencia** | Bloqueado: (1) la cuenta compradora no tiene el correo verificado (Resend en modo prueba), así que no puede reservar ni mostrar el QR; (2) la cuenta vendedora necesita una venta ACTIVA para que aparezca el botón de validar retiro; (3) no hay iPhone. Si no se consigue iPhone, se ejecutará en Chrome Android con el QR mostrado desde una computadora. |
 
 **Pasos:**
 1. En el segundo celular, abrir la reserva del comprador y mostrar el QR.
@@ -105,9 +109,9 @@ Completar antes de ejecutar las pruebas.
 |---|---|
 | **Precondiciones** | Cuenta vendedora aprobada con una venta ACTIVA. Una reserva CONFIRMADA con su código manual `UT-XXXXXX` anotado |
 | **Resultado esperado** | El vendedor ingresa el `public_code` (formato `UT-XXXXXX`) junto con la venta (`sale_id`) y el sistema procesa la validación exitosamente |
-| **Estado** | PENDIENTE |
-| **Dispositivo / versión** | |
-| **Evidencia** | |
+| **Estado** | PENDIENTE (bloqueado) |
+| **Dispositivo / versión** | — |
+| **Evidencia** | Bloqueado por los puntos (1) y (2) de QA-03: sin correo verificado no hay reserva ni código `UT-XXXXXX`, y sin venta ACTIVA no aparece el ingreso manual. |
 
 **Pasos:**
 1. Con la cuenta vendedora en Chrome Android, abrir la opción de ingreso manual (sin usar la cámara).
@@ -177,9 +181,48 @@ Si un caso falla, crear un Issue en GitHub con:
 
 ## 6. Resumen final
 
-- Casos PASS: ___ / 7
-- Casos FAIL: ___ / 7
-- Casos PENDIENTE: ___ / 7
+Corte parcial al 01/12/2026 (Fase 0: QA-01 a QA-04). QA-05, QA-06 y QA-07 corresponden a fases posteriores.
+
+- Casos PASS: 2 / 7 (QA-01 en Chrome Android, QA-02)
+- Casos FAIL: 0 / 7
+- Casos PENDIENTE: 5 / 7 (QA-03 y QA-04 bloqueados; QA-05, QA-06 y QA-07 de fases posteriores)
 - Riesgos abiertos:
-- Fecha de cierre:
+    - Sin dispositivo iOS: QA-01 no se ha comprobado en Safari, que tiene reglas de cookies propias (ITP).
+    - Con Resend en modo prueba, ninguna cuenta compradora nueva puede verificar su correo sin que alguien lea el código en los logs del backend; esto bloquea las reservas en QA.
+- Fecha de cierre: pendiente (QA-03 y QA-04)
 - Responsable: Integrante D
+
+
+---
+
+## 7. Ronda Ola 7 — PWA, QR físico y producción (01/12/2026)
+
+Casos según la definición de A para la Ola 7 (rama `ops/qa-mobile-and-cron`). Entorno: `https://u-trade.pages.dev` con `develop` en `534c3c8`. Dispositivo Android: Samsung Galaxy A55 5G (SM-A556E/DS), Android 17, Chrome 158.0.8127.92, 5G. Fotos de incógnito tomadas con un segundo celular (Galaxy A33 5G), porque Chrome bloquea capturas en ese modo.
+
+| ID | Escenario (definición de A) | Estado | Fecha / hora (Ecuador) |
+|---|---|---|---|
+| QA-01 | Safari iOS: instalación en pantalla de inicio, sesión standalone, navegación sin login y reserva rápida | PENDIENTE (sin iPhone) | — |
+| QA-02 | Chrome Android: instalación PWA, navegación sin login, reserva rápida, OTP y panel vendedor | PARCIAL: 3 PASS, 3 PENDIENTE | 01/12/2026, 21:34–21:39 |
+| QA-03 | Safari iOS: escaneo QR con `qr-scanner`, cámara se apaga al cerrar, permiso denegado → código manual, doble escaneo → 409 | PENDIENTE (bloqueado) | — |
+| QA-04 | Chrome Android: lo mismo con `BarcodeDetector` | PENDIENTE (bloqueado) | — |
+| QA-05 | iOS + Android: nuevo logotipo y manifest limpio | PENDIENTE (espera `feat/update-brand-logo`) | — |
+
+### QA-02 — Detalle (Chrome Android)
+
+| Paso | Resultado | Evidencia |
+|---|---|---|
+| Instalación PWA | PASS | Menú ⋮ → "Instalar y crear acceso directo". Aparece el ícono "U-Trade" en la pantalla de inicio |
+| Sesión en modo standalone | PASS | Abierta desde el ícono: sin barra de direcciones de Chrome, sesión activa y "Mis pedidos" accesible (0/5 activas) |
+| Navegación sin login | PASS | En incógnito, "Ventas de hoy" carga sin cuenta y muestra "Iniciar sesión". Mensaje mostrado: "No hay ventas activas o próximas para hoy" (no había ventas publicadas) |
+| Reserva rápida | PENDIENTE | No hay ventas activas hoy y la cuenta compradora no tiene el correo verificado |
+| OTP de correo | PENDIENTE | Resend en modo prueba: el código solo queda en los logs del backend |
+| Panel vendedor | PENDIENTE | La cuenta vendedora no tiene una venta ACTIVA |
+
+**Observación para A (QA-05):** el ícono instalado muestra un distintivo de Chrome en la esquina y el menú de Chrome sigue ofreciendo "Instalar y crear acceso directo" después de instalar. En Android eso suele indicar que se creó un acceso directo y no una app instalada completa (WebAPK). Revisar el `manifest` (`display`, íconos 192/512 px y `maskable`) junto con `feat/update-brand-logo`.
+
+### Bloqueos abiertos de esta ronda
+
+1. Verificar la cuenta compradora de prueba desde el admin (Resend en modo prueba).
+2. Una venta ACTIVA con stock en la cuenta vendedora.
+3. Un iPhone para QA-01 y QA-03.
+4. Merge de `feat/update-brand-logo` para QA-05.
