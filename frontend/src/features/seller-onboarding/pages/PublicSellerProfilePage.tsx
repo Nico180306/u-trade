@@ -7,6 +7,8 @@ import { usePublicSellerProfile } from '../api'
 import { SellerAvatar } from '../components/SellerAvatar'
 import { usePublicSales } from '../../public-discovery/api'
 import { PublicSaleCard } from '../../public-discovery/components/PublicSaleCard'
+import { PublicReviewsSection } from '../../reviews/components/PublicReviewsSection'
+import { ReportActionButton } from '../../reports/components/ReportActionButton'
 
 export function PublicSellerProfilePage() {
   const { id } = useParams<{ id: string }>()
@@ -74,6 +76,13 @@ export function PublicSellerProfilePage() {
               En U-Trade desde {formatEcuadorDateTime(seller.created_at)}
             </p>
           </div>
+        </div>
+        <div className="mt-4 flex justify-end">
+          <ReportActionButton
+            targetType="SELLER"
+            targetId={seller.id}
+            targetLabel="este emprendimiento"
+          />
         </div>
 
         <div className="mt-4 border-t border-line pt-4">
@@ -145,6 +154,8 @@ export function PublicSellerProfilePage() {
           </div>
         </dl>
       </section>
+
+      <PublicReviewsSection key={seller.id} sellerId={seller.id} />
 
       <div className="flex justify-center">
         <Link

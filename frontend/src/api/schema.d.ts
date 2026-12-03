@@ -284,6 +284,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reporta un emprendimiento, una venta o una reseña.
+         * @description 404 NOT_FOUND si el elemento no existe o no es visible públicamente; 403 CANNOT_REPORT_OWN_TARGET si es propio; 409 REPORT_ALREADY_EXISTS si ya tienes un reporte abierto sobre el mismo elemento.
+         */
+        post: operations["reports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reservations/": {
         parameters: {
             query?: never;
@@ -352,6 +372,26 @@ export interface paths {
         get: operations["reservations_qr_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reservations/{id}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Califica un pedido entregado (reseña verificada 1:1).
+         * @description Solo el comprador dueño de una reserva DELIVERED. 403 CANNOT_REVIEW_OWN_SALE; 404 NOT_FOUND si la reserva no es tuya; 409 RESERVATION_NOT_DELIVERED, REVIEW_ALREADY_EXISTS o SELLER_COOLDOWN_30D (details.cooldown_until): máximo 1 reseña por emprendimiento cada 30 días.
+         */
+        post: operations["reservations_review_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -643,6 +683,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sellers/{id}/reviews/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reseñas visibles de un emprendimiento (público).
+         * @description Ordenadas de la más reciente a la más antigua. Paginación limit/offset: limit por defecto 20, máximo 50. Del comprador solo se muestra el primer nombre y la insignia de comprador UISEK verificado.
+         */
+        get: operations["sellers_reviews_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sellers/applications/": {
         parameters: {
             query?: never;
@@ -855,9 +915,19 @@ export interface components {
          *     * `DISPUTE_WINDOW_CLOSED` - Dispute Window Closed
          *     * `DISPUTE_NOT_OPEN` - Dispute Not Open
          *     * `RESOLUTION_NOTE_REQUIRED` - Resolution Note Required
+         *     * `RESERVATION_NOT_DELIVERED` - Reservation Not Delivered
+         *     * `REVIEW_ALREADY_EXISTS` - Review Already Exists
+         *     * `SELLER_COOLDOWN_30D` - Seller Cooldown 30D
+         *     * `CANNOT_REVIEW_OWN_SALE` - Cannot Review Own Sale
+         *     * `MODERATION_REASON_REQUIRED` - Moderation Reason Required
+         *     * `REVIEW_ALREADY_HIDDEN` - Review Already Hidden
+         *     * `REVIEW_NOT_HIDDEN` - Review Not Hidden
+         *     * `REPORT_ALREADY_EXISTS` - Report Already Exists
+         *     * `CANNOT_REPORT_OWN_TARGET` - Cannot Report Own Target
+         *     * `REPORT_NOT_OPEN` - Report Not Open
          * @enum {string}
          */
-        ErrorCodeEnum: "VALIDATION_ERROR" | "PARSE_ERROR" | "NOT_AUTHENTICATED" | "PERMISSION_DENIED" | "CSRF_FAILED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "UNSUPPORTED_MEDIA_TYPE" | "THROTTLED" | "INTERNAL_ERROR" | "FORBIDDEN_PROXY" | "UNAUTHORIZED" | "CONSENT_REQUIRED" | "DISPOSABLE_EMAIL" | "EMAIL_ALREADY_REGISTERED" | "INVALID_CREDENTIALS" | "INVALID_PASSWORD" | "INVALID_RESET_TOKEN" | "EMAIL_ALREADY_VERIFIED" | "UISEK_ALREADY_VERIFIED" | "UISEK_EMAIL_ALREADY_IN_USE" | "INVALID_UISEK_EMAIL" | "OTP_INVALID" | "OTP_EXPIRED_OR_INVALID" | "OTP_LOCKED" | "OTP_RATE_LIMITED" | "UISEK_NOT_VERIFIED" | "ALREADY_A_SELLER" | "SELLER_APPLICATION_ALREADY_PENDING" | "SELLER_APPLICATION_NOT_PENDING" | "REJECTION_REASON_REQUIRED" | "NOT_A_SELLER" | "INVALID_MEDIA_ASSET" | "MEDIA_NOT_CONFIGURED" | "SALE_PHASE_INVALID" | "SALE_REQUIRES_ITEMS" | "SALE_INVALID_SCHEDULE" | "STOCK_EDIT_REQUIRES_DELTA" | "ITEM_HAS_RESERVATIONS" | "INSUFFICIENT_STOCK" | "INVALID_STOCK_ADJUSTMENT" | "SELLER_HAS_ACTIVE_SALES" | "EMAIL_NOT_VERIFIED" | "USER_SUSPENDED" | "TOO_MANY_ACTIVE_RESERVATIONS" | "CANNOT_RESERVE_OWN_SALE" | "MAX_PER_BUYER_EXCEEDED" | "IDEMPOTENCY_KEY_REUSED" | "PUBLIC_CODE_GENERATION_FAILED" | "RESERVATION_NOT_CONFIRMED" | "CANCELLATION_WINDOW_CLOSED" | "RELEASE_REASON_REQUIRED" | "RELEASE_LOCK_ACTIVE" | "QR_INVALID_FORMAT" | "QR_INVALID_SIGNATURE" | "QR_INVALID_OWNER" | "PICKUP_CODE_NOT_FOUND" | "ALREADY_DELIVERED" | "STRIKE_VOIDED" | "STRIKE_ALREADY_VOIDED" | "VOID_REASON_REQUIRED" | "DISPUTE_ALREADY_EXISTS" | "DISPUTE_WINDOW_CLOSED" | "DISPUTE_NOT_OPEN" | "RESOLUTION_NOTE_REQUIRED";
+        ErrorCodeEnum: "VALIDATION_ERROR" | "PARSE_ERROR" | "NOT_AUTHENTICATED" | "PERMISSION_DENIED" | "CSRF_FAILED" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "UNSUPPORTED_MEDIA_TYPE" | "THROTTLED" | "INTERNAL_ERROR" | "FORBIDDEN_PROXY" | "UNAUTHORIZED" | "CONSENT_REQUIRED" | "DISPOSABLE_EMAIL" | "EMAIL_ALREADY_REGISTERED" | "INVALID_CREDENTIALS" | "INVALID_PASSWORD" | "INVALID_RESET_TOKEN" | "EMAIL_ALREADY_VERIFIED" | "UISEK_ALREADY_VERIFIED" | "UISEK_EMAIL_ALREADY_IN_USE" | "INVALID_UISEK_EMAIL" | "OTP_INVALID" | "OTP_EXPIRED_OR_INVALID" | "OTP_LOCKED" | "OTP_RATE_LIMITED" | "UISEK_NOT_VERIFIED" | "ALREADY_A_SELLER" | "SELLER_APPLICATION_ALREADY_PENDING" | "SELLER_APPLICATION_NOT_PENDING" | "REJECTION_REASON_REQUIRED" | "NOT_A_SELLER" | "INVALID_MEDIA_ASSET" | "MEDIA_NOT_CONFIGURED" | "SALE_PHASE_INVALID" | "SALE_REQUIRES_ITEMS" | "SALE_INVALID_SCHEDULE" | "STOCK_EDIT_REQUIRES_DELTA" | "ITEM_HAS_RESERVATIONS" | "INSUFFICIENT_STOCK" | "INVALID_STOCK_ADJUSTMENT" | "SELLER_HAS_ACTIVE_SALES" | "EMAIL_NOT_VERIFIED" | "USER_SUSPENDED" | "TOO_MANY_ACTIVE_RESERVATIONS" | "CANNOT_RESERVE_OWN_SALE" | "MAX_PER_BUYER_EXCEEDED" | "IDEMPOTENCY_KEY_REUSED" | "PUBLIC_CODE_GENERATION_FAILED" | "RESERVATION_NOT_CONFIRMED" | "CANCELLATION_WINDOW_CLOSED" | "RELEASE_REASON_REQUIRED" | "RELEASE_LOCK_ACTIVE" | "QR_INVALID_FORMAT" | "QR_INVALID_SIGNATURE" | "QR_INVALID_OWNER" | "PICKUP_CODE_NOT_FOUND" | "ALREADY_DELIVERED" | "STRIKE_VOIDED" | "STRIKE_ALREADY_VOIDED" | "VOID_REASON_REQUIRED" | "DISPUTE_ALREADY_EXISTS" | "DISPUTE_WINDOW_CLOSED" | "DISPUTE_NOT_OPEN" | "RESOLUTION_NOTE_REQUIRED" | "RESERVATION_NOT_DELIVERED" | "REVIEW_ALREADY_EXISTS" | "SELLER_COOLDOWN_30D" | "CANNOT_REVIEW_OWN_SALE" | "MODERATION_REASON_REQUIRED" | "REVIEW_ALREADY_HIDDEN" | "REVIEW_NOT_HIDDEN" | "REPORT_ALREADY_EXISTS" | "CANNOT_REPORT_OWN_TARGET" | "REPORT_NOT_OPEN";
         /** @description Formato uniforme de errores de la API (solo documentación OpenAPI). */
         ErrorResponse: {
             code: components["schemas"]["ErrorCodeEnum"];
@@ -883,6 +953,8 @@ export interface components {
             email: string;
             password: string;
         };
+        /** @enum {unknown} */
+        NullEnum: null;
         OTPCodeRequest: {
             code: string;
         };
@@ -892,6 +964,21 @@ export interface components {
             readonly target_email: string;
             /** Format: date-time */
             readonly expires_at: string;
+        };
+        PaginatedPublicReviewList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?offset=400&limit=100
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?offset=200&limit=100
+             */
+            previous?: string | null;
+            results: components["schemas"]["PublicReview"][];
         };
         PasswordChangeRequest: {
             current_password: string;
@@ -1010,6 +1097,16 @@ export interface components {
             /** @description Código público de respaldo de la reserva (ej. `UT-7K9P2M`). */
             public_code?: string | null;
         };
+        PublicReview: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly rating: number;
+            readonly comment: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly buyer_display_name: string;
+            readonly is_uisek_verified_buyer: boolean;
+        };
         PublicSaleDetail: {
             /** Format: uuid */
             readonly id: string;
@@ -1097,6 +1194,48 @@ export interface components {
             accept_terms: boolean;
             accept_privacy: boolean;
         };
+        /**
+         * @description * `FRAUD` - Fraude o estafa
+         *     * `INAPPROPRIATE_CONTENT` - Contenido inapropiado
+         *     * `PROHIBITED_ITEM` - Producto prohibido
+         *     * `HARASSMENT` - Acoso o trato indebido
+         *     * `SPAM` - Spam
+         *     * `OTHER` - Otro
+         * @enum {string}
+         */
+        ReportCategoryEnum: "FRAUD" | "INAPPROPRIATE_CONTENT" | "PROHIBITED_ITEM" | "HARASSMENT" | "SPAM" | "OTHER";
+        ReportCreateRequest: {
+            target_type: components["schemas"]["ReportTargetTypeEnum"];
+            /** Format: uuid */
+            target_id: string;
+            category: components["schemas"]["ReportCategoryEnum"];
+            reason: string;
+        };
+        ReportCreated: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly target_type: components["schemas"]["ReportTargetTypeEnum"];
+            /** Format: uuid */
+            readonly target_id: string;
+            readonly category: components["schemas"]["ReportCategoryEnum"];
+            readonly status: components["schemas"]["ReportStatusEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `OPEN` - Abierto
+         *     * `RESOLVED` - Resuelto
+         *     * `DISMISSED` - Descartado
+         * @enum {string}
+         */
+        ReportStatusEnum: "OPEN" | "RESOLVED" | "DISMISSED";
+        /**
+         * @description * `SELLER` - Emprendimiento
+         *     * `REVIEW` - Reseña
+         *     * `SALE` - Venta
+         * @enum {string}
+         */
+        ReportTargetTypeEnum: "SELLER" | "REVIEW" | "SALE";
         Reservation: {
             /** Format: uuid */
             readonly id: string;
@@ -1110,6 +1249,8 @@ export interface components {
             readonly can_cancel: boolean;
             /** Format: date-time */
             readonly cancel_deadline_at: string;
+            readonly can_review: boolean;
+            readonly review_ineligibility_reason: (components["schemas"]["ReviewIneligibilityReasonEnum"] | components["schemas"]["NullEnum"]) | null;
             /** Format: date-time */
             readonly cancelled_at: string | null;
             readonly cancellation_reason: string;
@@ -1147,6 +1288,8 @@ export interface components {
             readonly can_cancel: boolean;
             /** Format: date-time */
             readonly cancel_deadline_at: string;
+            readonly can_review: boolean;
+            readonly review_ineligibility_reason: (components["schemas"]["ReviewIneligibilityReasonEnum"] | components["schemas"]["NullEnum"]) | null;
             /** Format: date-time */
             readonly cancelled_at: string | null;
             readonly cancellation_reason: string;
@@ -1222,6 +1365,30 @@ export interface components {
          * @enum {string}
          */
         ReservationStatusEnum: "CONFIRMED" | "DELIVERED" | "CANCELLED_BY_BUYER" | "CANCELLED_BY_SELLER" | "NO_SHOW";
+        ReviewCreateRequest: {
+            rating: number;
+            /** @default  */
+            comment: string;
+        };
+        ReviewCreated: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly reservation_id: string;
+            /** Format: uuid */
+            readonly seller_id: string;
+            readonly rating: number;
+            readonly comment: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `NOT_DELIVERED` - NOT_DELIVERED
+         *     * `ALREADY_REVIEWED` - ALREADY_REVIEWED
+         *     * `SELLER_COOLDOWN_30D` - SELLER_COOLDOWN_30D
+         * @enum {string}
+         */
+        ReviewIneligibilityReasonEnum: "NOT_DELIVERED" | "ALREADY_REVIEWED" | "SELLER_COOLDOWN_30D";
         /** @description `phase` se calcula en cada respuesta con sale_phase(); nunca se guarda. */
         Sale: {
             /** Format: uuid */
@@ -2202,6 +2369,61 @@ export interface operations {
             };
         };
     };
+    reports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCreated"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     reservations_create: {
         parameters: {
             query?: never;
@@ -2373,6 +2595,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReservationQRResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reservations_review_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewCreated"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             403: {
@@ -3222,6 +3501,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SellerPublicProfile"];
+                };
+            };
+            /** @description NOT_FOUND: no existe o no está activo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sellers_reviews_list: {
+        parameters: {
+            query?: {
+                /** @description Número de resultados a devolver por página. */
+                limit?: number;
+                /** @description El índice inicial a partir del cual devolver los resultados. */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPublicReviewList"];
                 };
             };
             /** @description NOT_FOUND: no existe o no está activo. */
