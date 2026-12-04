@@ -11,6 +11,7 @@ export interface RegisterFormProps {
 }
 
 interface RegisterFieldErrors {
+  full_name?: string
   email?: string
   password?: string
   accept_terms?: string
@@ -35,6 +36,9 @@ export function RegisterForm({
   const termsErrorId = `${termsId}-error`
   const privacyId = useId()
   const privacyErrorId = `${privacyId}-error`
+  const fullNameRef = useRef<HTMLInputElement>(null)
+  const emailRef = useRef<HTMLInputElement>(null)
+  const passwordRef = useRef<HTMLInputElement>(null)
   const acceptTermsRef = useRef<HTMLInputElement>(null)
   const acceptPrivacyRef = useRef<HTMLInputElement>(null)
 
@@ -51,8 +55,13 @@ export function RegisterForm({
     setSubmittedAttempt(true)
     setClientError(null)
 
+    const trimmedFullName = fullName.trim()
     const trimmedEmail = email.trim()
     const nextFieldErrors: RegisterFieldErrors = {}
+
+    if (!trimmedFullName) {
+      nextFieldErrors.full_name = 'Ingresa tu nombre completo.'
+    }
 
     if (!trimmedEmail) {
       nextFieldErrors.email = 'Ingresa tu correo electrónico.'
@@ -76,9 +85,10 @@ export function RegisterForm({
 
     if (Object.keys(nextFieldErrors).length > 0) {
       setClientFieldErrors(nextFieldErrors)
-      if (nextFieldErrors.email || nextFieldErrors.password) {
+      if (nextFieldErrors.full_name || nextFieldErrors.email || nextFieldErrors.password) {
         setClientError(
-          nextFieldErrors.email ??
+          nextFieldErrors.full_name ??
+            nextFieldErrors.email ??
             nextFieldErrors.password ??
             'Revisa los requisitos del formulario antes de continuar.',
         )
@@ -86,13 +96,21 @@ export function RegisterForm({
         setClientError(
           'Debes aceptar los Términos de Uso y la Política de Privacidad (LOPDP) para crear tu cuenta.',
         )
-        const firstMissingCheckbox = nextFieldErrors.accept_terms
-          ? acceptTermsRef.current
-          : acceptPrivacyRef.current
-        if (firstMissingCheckbox) {
-          firstMissingCheckbox.scrollIntoView({ behavior: 'smooth', block: 'center' })
-          firstMissingCheckbox.focus({ preventScroll: true })
-        }
+      }
+
+      const firstInvalidField = nextFieldErrors.full_name
+        ? fullNameRef.current
+        : nextFieldErrors.email
+          ? emailRef.current
+          : nextFieldErrors.password
+            ? passwordRef.current
+            : nextFieldErrors.accept_terms
+              ? acceptTermsRef.current
+              : acceptPrivacyRef.current
+
+      if (firstInvalidField) {
+        firstInvalidField.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        firstInvalidField.focus({ preventScroll: true })
       }
       return
     }
@@ -103,7 +121,7 @@ export function RegisterForm({
       {
         email: trimmedEmail,
         password,
-        full_name: fullName.trim(),
+        full_name: trimmedFullName,
         phone_number: phoneNumber.trim(),
         accept_terms: acceptTerms,
         accept_privacy: acceptPrivacy,
@@ -125,6 +143,7 @@ export function RegisterForm({
       )}
 
       <Input
+        ref={fullNameRef}
         label="Nombre completo"
         type="text"
         name="full_name"
@@ -132,11 +151,19 @@ export function RegisterForm({
         placeholder="Ej. María Pérez"
         maxLength={150}
         value={fullName}
-        onChange={(event) => setFullName(event.target.value)}
-        error={serverFieldErrors.full_name}
+        onChange={(event) => {
+          setFullName(event.target.value)
+          if (clientFieldErrors.full_name) {
+            setClientFieldErrors((prev) => ({ ...prev, full_name: undefined }))
+          }
+          if (clientError) setClientError(null)
+        }}
+        error={clientFieldErrors.full_name ?? serverFieldErrors.full_name}
+        required
       />
 
       <Input
+        ref={emailRef}
         label="Correo electrónico"
         type="email"
         name="email"
@@ -171,6 +198,7 @@ export function RegisterForm({
 
       <div className="space-y-2">
         <Input
+          ref={passwordRef}
           label="Contraseña"
           type="password"
           name="password"

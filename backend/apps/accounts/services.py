@@ -68,14 +68,22 @@ def register_user(
     *,
     email: str,
     password: str,
+    full_name: str,
     accept_terms: bool,
     accept_privacy: bool,
-    full_name: str = "",
     phone_number: str = "",
     client_ip: str = UNKNOWN_CLIENT,
 ) -> User:
     """Crea la cuenta. El cupo estricto de registros por IP se verifica solo cuando el registro
     ya es válido y se va a crear, y se consume tras el commit: un 400/409 no gasta cupo."""
+    full_name = (full_name or "").strip()
+    if not full_name:
+        raise DomainError(
+            "VALIDATION_ERROR",
+            "Los datos enviados no son válidos.",
+            details={"full_name": ["Ingresa tu nombre completo."]},
+        )
+
     if not (accept_terms and accept_privacy):
         raise DomainError(
             "CONSENT_REQUIRED",

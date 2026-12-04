@@ -46,7 +46,9 @@ def test_validation_error_lists_fields_in_details(csrf_client):
     response = csrf_client.post("/api/v1/auth/register/", {}, format="json")
 
     body = assert_error(response, 400, "VALIDATION_ERROR")
-    assert {"email", "password", "accept_terms", "accept_privacy"} <= set(body["details"])
+    assert {"email", "password", "full_name", "accept_terms", "accept_privacy"} <= set(
+        body["details"]
+    )
 
 
 def test_not_authenticated_uses_uniform_format(api_client):

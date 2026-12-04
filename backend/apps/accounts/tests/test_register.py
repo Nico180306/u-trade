@@ -81,6 +81,33 @@ def test_register_with_missing_consent_fields_is_a_validation_error(csrf_client)
     assert {"accept_terms", "accept_privacy"} <= set(body["details"])
 
 
+def test_register_requires_full_name_when_missing(csrf_client):
+    data = payload()
+    del data["full_name"]
+
+    body = assert_error(csrf_client.post(REGISTER, data, format="json"), 400, "VALIDATION_ERROR")
+    assert body["details"]["full_name"] == ["Ingresa tu nombre completo."]
+    assert not User.objects.exists()
+
+
+@pytest.mark.parametrize("full_name", ["", "   ", "\t\n"])
+def test_register_rejects_blank_or_whitespace_full_name(csrf_client, full_name):
+    response = csrf_client.post(REGISTER, payload(full_name=full_name), format="json")
+
+    body = assert_error(response, 400, "VALIDATION_ERROR")
+    assert body["details"]["full_name"] == ["Ingresa tu nombre completo."]
+    assert not User.objects.exists()
+
+
+def test_register_strips_surrounding_whitespace_from_full_name(csrf_client):
+    response = csrf_client.post(REGISTER, payload(full_name="  María Pérez  "), format="json")
+
+    assert response.status_code == 201, response.content
+    assert response.json()["full_name"] == "María Pérez"
+    user = User.objects.get(email="nuevo.comprador@example.com")
+    assert user.full_name == "María Pérez"
+
+
 def test_register_duplicate_email_case_insensitive_returns_409(csrf_client, user):
     response = csrf_client.post(REGISTER, payload(email=user.email.upper()), format="json")
 

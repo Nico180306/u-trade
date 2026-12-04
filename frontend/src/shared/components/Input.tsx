@@ -1,9 +1,10 @@
-import { useId, type InputHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type Ref } from 'react'
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string
   error?: string
   hint?: string
+  ref?: Ref<HTMLInputElement>
 }
 
 export function Input({
@@ -13,6 +14,7 @@ export function Input({
   id,
   className = '',
   required,
+  ref,
   ...props
 }: InputProps) {
   const generatedId = useId()
@@ -26,6 +28,7 @@ export function Input({
         {required && <span className="ml-0.5 text-rose-600">*</span>}
       </label>
       <input
+        ref={ref}
         id={inputId}
         required={required}
         aria-invalid={error ? true : undefined}

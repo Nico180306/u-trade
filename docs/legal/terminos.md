@@ -121,7 +121,7 @@ Podemos actualizar estos Términos. Publicaremos la nueva versión en `docs/lega
 
 ## 14. Ley aplicable y contacto
 
-Estos Términos se rigen por las leyes de la **República del Ecuador**. Contacto: `contacto@utrade.example` *(correo provisional; se actualizará al registrar el dominio del proyecto)*.
+Estos Términos se rigen por las leyes de la **República del Ecuador**. Contacto: `soporte@utrade-uisek.me`.
 
 ---
 

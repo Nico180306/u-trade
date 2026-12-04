@@ -16,7 +16,7 @@
 |---|---|
 | Responsable | Equipo del proyecto académico **U-Trade** (estudiantes UISEK) |
 | Naturaleza | Proyecto universitario sin fines comerciales |
-| Contacto para temas de privacidad | `contacto@utrade.example` *(correo provisional; se actualizará al registrar el dominio del proyecto)* |
+| Contacto para temas de privacidad | `soporte@utrade-uisek.me` |
 | Ubicación | Quito, Pichincha, Ecuador |
 
 ## 2. Qué es U-Trade (y qué no es)

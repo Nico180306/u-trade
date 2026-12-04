@@ -2884,6 +2884,7 @@ components:
           maxLength: 128
         full_name:
           type: string
+          minLength: 1
           maxLength: 150
         phone_number:
           type: string
@@ -2896,6 +2897,7 @@ components:
       - accept_privacy
       - accept_terms
       - email
+      - full_name
       - password
     ReportCategoryEnum:
       enum:
