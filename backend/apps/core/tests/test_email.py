@@ -221,9 +221,7 @@ def test_resend_uses_default_from_email_when_optional_override_is_empty():
 def test_resend_403_logs_status_and_error_without_exposing_otp(caplog):
     caplog.set_level(logging.INFO, logger="apps.core.email")
     error_body = io.BytesIO(
-        json.dumps(
-            {"name": "validation_error", "message": "Testing domain restriction"}
-        ).encode()
+        json.dumps({"name": "validation_error", "message": "Testing domain restriction"}).encode()
     )
     http_403 = urllib.error.HTTPError(RESEND_API_URL, 403, "Forbidden", {}, error_body)
 
