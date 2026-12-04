@@ -150,6 +150,7 @@ CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
 CORS_ALLOW_CREDENTIALS = True
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 
+
 def resolve_default_from_email() -> str:
     """Resuelve el remitente de correo desde variables de entorno antes del fallback."""
     for env_name in ("EMAIL_FROM", "DEFAULT_FROM_EMAIL", "RESEND_FROM_EMAIL"):
