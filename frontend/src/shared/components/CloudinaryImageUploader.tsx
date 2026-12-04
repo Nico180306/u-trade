@@ -27,6 +27,7 @@ export interface CloudinaryImageUploaderProps {
   currentImageUrl?: string | null
   onUploaded: (result: CloudinaryUploadResult) => void
   onClear?: () => void
+  onUploadingChange?: (isUploading: boolean) => void
   disabled?: boolean
   label?: string
   hint?: string
@@ -68,6 +69,7 @@ export function CloudinaryImageUploader({
   currentImageUrl = null,
   onUploaded,
   onClear,
+  onUploadingChange,
   disabled = false,
   label,
   hint = 'Formatos permitidos: JPG, PNG o WebP. Tamaño máximo: 3 MB.',
@@ -136,6 +138,7 @@ export function CloudinaryImageUploader({
     const previewUrl = URL.createObjectURL(file)
     replaceLocalPreview(previewUrl)
     setIsUploading(true)
+    onUploadingChange?.(true)
 
     try {
       // 1. Solicitar parámetros firmados al backend (cookie de sesión + X-CSRFToken vía apiRequest).
@@ -261,6 +264,7 @@ export function CloudinaryImageUploader({
       onUploaded({ imageUrl: secureUrl, imagePublicId: publicId })
     } finally {
       setIsUploading(false)
+      onUploadingChange?.(false)
     }
   }
 
