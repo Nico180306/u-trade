@@ -105,6 +105,7 @@ def test_rolled_back_register_does_not_consume_quota(register, django_capture_on
             services.register_user(
                 email="rollback@example.com",
                 password=USER_PASSWORD,
+                full_name="Usuario Rollback",
                 accept_terms=True,
                 accept_privacy=True,
                 client_ip=CAMPUS_IP,

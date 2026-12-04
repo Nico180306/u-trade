@@ -49,7 +49,17 @@ class ProfileUpdateSerializer(serializers.Serializer):
 class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField(max_length=254)
     password = _password_field()
-    full_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    full_name = serializers.CharField(
+        max_length=150,
+        required=True,
+        allow_blank=False,
+        trim_whitespace=True,
+        error_messages={
+            "required": "Ingresa tu nombre completo.",
+            "blank": "Ingresa tu nombre completo.",
+            "null": "Ingresa tu nombre completo.",
+        },
+    )
     phone_number = serializers.CharField(max_length=20, required=False, allow_blank=True)
     accept_terms = serializers.BooleanField()
     accept_privacy = serializers.BooleanField()
