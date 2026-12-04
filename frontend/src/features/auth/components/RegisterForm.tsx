@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent } from 'react'
 import { Alert, Button, Input } from '../../../shared/components'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { useRegister } from '../hooks'
@@ -8,6 +8,13 @@ import { PasswordRequirements } from './PasswordRequirements'
 export interface RegisterFormProps {
   onSuccess?: () => void
   submitLabel?: string
+}
+
+interface RegisterFieldErrors {
+  email?: string
+  password?: string
+  accept_terms?: string
+  accept_privacy?: string
 }
 
 export function RegisterForm({
@@ -22,14 +29,22 @@ export function RegisterForm({
   const [acceptPrivacy, setAcceptPrivacy] = useState(false)
   const [submittedAttempt, setSubmittedAttempt] = useState(false)
   const [clientError, setClientError] = useState<string | null>(null)
-  const [clientFieldErrors, setClientFieldErrors] = useState<{
-    email?: string
-    password?: string
-  }>({})
+  const [clientFieldErrors, setClientFieldErrors] = useState<RegisterFieldErrors>({})
+
+  const termsId = useId()
+  const termsErrorId = `${termsId}-error`
+  const privacyId = useId()
+  const privacyErrorId = `${privacyId}-error`
+  const acceptTermsRef = useRef<HTMLInputElement>(null)
+  const acceptPrivacyRef = useRef<HTMLInputElement>(null)
 
   const registerMutation = useRegister()
   const serverFieldErrors = getFieldErrors(registerMutation.error)
   const passwordValidation = validatePasswordClient(password, { email })
+
+  const termsError = clientFieldErrors.accept_terms ?? serverFieldErrors.accept_terms
+  const privacyError = clientFieldErrors.accept_privacy ?? serverFieldErrors.accept_privacy
+  const hasConsentError = Boolean(termsError || privacyError)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -37,7 +52,7 @@ export function RegisterForm({
     setClientError(null)
 
     const trimmedEmail = email.trim()
-    const nextFieldErrors: { email?: string; password?: string } = {}
+    const nextFieldErrors: RegisterFieldErrors = {}
 
     if (!trimmedEmail) {
       nextFieldErrors.email = 'Ingresa tu correo electrónico.'
@@ -49,24 +64,40 @@ export function RegisterForm({
       nextFieldErrors.password = passwordValidation.passwordError
     }
 
+    if (!acceptTerms) {
+      nextFieldErrors.accept_terms =
+        'Debes aceptar los Términos de Uso para crear tu cuenta.'
+    }
+
+    if (!acceptPrivacy) {
+      nextFieldErrors.accept_privacy =
+        'Debes aceptar la Política de Privacidad (LOPDP) para crear tu cuenta.'
+    }
+
     if (Object.keys(nextFieldErrors).length > 0) {
       setClientFieldErrors(nextFieldErrors)
-      setClientError(
-        nextFieldErrors.email ??
-          nextFieldErrors.password ??
-          'Revisa los requisitos del formulario antes de continuar.',
-      )
+      if (nextFieldErrors.email || nextFieldErrors.password) {
+        setClientError(
+          nextFieldErrors.email ??
+            nextFieldErrors.password ??
+            'Revisa los requisitos del formulario antes de continuar.',
+        )
+      } else {
+        setClientError(
+          'Debes aceptar los Términos de Uso y la Política de Privacidad (LOPDP) para crear tu cuenta.',
+        )
+        const firstMissingCheckbox = nextFieldErrors.accept_terms
+          ? acceptTermsRef.current
+          : acceptPrivacyRef.current
+        if (firstMissingCheckbox) {
+          firstMissingCheckbox.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          firstMissingCheckbox.focus({ preventScroll: true })
+        }
+      }
       return
     }
 
     setClientFieldErrors({})
-
-    if (!acceptTerms || !acceptPrivacy) {
-      setClientError(
-        'Debes aceptar los Términos de Uso y la Política de Privacidad (LOPDP) para crear tu cuenta.',
-      )
-      return
-    }
 
     registerMutation.mutate(
       {
@@ -164,44 +195,109 @@ export function RegisterForm({
         />
       </div>
 
-      <fieldset className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+      <fieldset
+        className={[
+          'space-y-3 rounded-xl border p-3 transition-colors',
+          hasConsentError
+            ? 'border-rose-300 bg-rose-50/40'
+            : 'border-slate-200 bg-slate-50',
+        ].join(' ')}
+      >
         <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-600">
           Consentimiento obligatorio (LOPDP)
         </legend>
 
-        <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            checked={acceptTerms}
-            onChange={(event) => {
-              setAcceptTerms(event.target.checked)
-              if (clientError) setClientError(null)
-            }}
-            className="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 text-slate-900 accent-slate-900"
-            required
-          />
-          <span>
-            Acepto los <strong>Términos de Uso</strong> de U-Trade, incluyendo las reglas de
-            reservas, ausencias automáticas (strikes) y disputas.
-          </span>
-        </label>
+        <div className="space-y-1">
+          <label
+            htmlFor={termsId}
+            className={[
+              'flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-2.5 py-2 text-sm transition-colors',
+              termsError
+                ? 'border-rose-500 bg-rose-50 text-slate-900'
+                : 'border-transparent text-slate-700',
+            ].join(' ')}
+          >
+            <input
+              ref={acceptTermsRef}
+              id={termsId}
+              name="accept_terms"
+              type="checkbox"
+              checked={acceptTerms}
+              aria-invalid={termsError ? 'true' : undefined}
+              aria-describedby={termsError ? termsErrorId : undefined}
+              onChange={(event) => {
+                const checked = event.target.checked
+                setAcceptTerms(checked)
+                if (checked && clientFieldErrors.accept_terms) {
+                  setClientFieldErrors((prev) => ({ ...prev, accept_terms: undefined }))
+                }
+                if (clientError) setClientError(null)
+              }}
+              className={[
+                'mt-0.5 h-5 w-5 shrink-0 rounded text-slate-900 accent-slate-900 focus:outline-none focus:ring-2',
+                termsError
+                  ? 'border-rose-500 ring-2 ring-rose-200 focus:ring-rose-300'
+                  : 'border-slate-300 focus:ring-slate-300',
+              ].join(' ')}
+              required
+            />
+            <span>
+              Acepto los <strong>Términos de Uso</strong> de U-Trade, incluyendo las reglas de
+              reservas, ausencias automáticas (strikes) y disputas.
+            </span>
+          </label>
+          {termsError && (
+            <p id={termsErrorId} role="alert" className="px-1 text-xs font-medium text-rose-600">
+              {termsError}
+            </p>
+          )}
+        </div>
 
-        <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            checked={acceptPrivacy}
-            onChange={(event) => {
-              setAcceptPrivacy(event.target.checked)
-              if (clientError) setClientError(null)
-            }}
-            className="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 text-slate-900 accent-slate-900"
-            required
-          />
-          <span>
-            Acepto la <strong>Política de Privacidad</strong> y el tratamiento de mis datos
-            personales conforme a la LOPDP (Ecuador).
-          </span>
-        </label>
+        <div className="space-y-1">
+          <label
+            htmlFor={privacyId}
+            className={[
+              'flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-2.5 py-2 text-sm transition-colors',
+              privacyError
+                ? 'border-rose-500 bg-rose-50 text-slate-900'
+                : 'border-transparent text-slate-700',
+            ].join(' ')}
+          >
+            <input
+              ref={acceptPrivacyRef}
+              id={privacyId}
+              name="accept_privacy"
+              type="checkbox"
+              checked={acceptPrivacy}
+              aria-invalid={privacyError ? 'true' : undefined}
+              aria-describedby={privacyError ? privacyErrorId : undefined}
+              onChange={(event) => {
+                const checked = event.target.checked
+                setAcceptPrivacy(checked)
+                if (checked && clientFieldErrors.accept_privacy) {
+                  setClientFieldErrors((prev) => ({ ...prev, accept_privacy: undefined }))
+                }
+                if (clientError) setClientError(null)
+              }}
+              className={[
+                'mt-0.5 h-5 w-5 shrink-0 rounded text-slate-900 accent-slate-900 focus:outline-none focus:ring-2',
+                privacyError
+                  ? 'border-rose-500 ring-2 ring-rose-200 focus:ring-rose-300'
+                  : 'border-slate-300 focus:ring-slate-300',
+              ].join(' ')}
+              required
+            />
+            <span>
+              Acepto la <strong>Política de Privacidad</strong> y el tratamiento de mis datos
+              personales conforme a la LOPDP (Ecuador).
+            </span>
+          </label>
+          {privacyError && (
+            <p id={privacyErrorId} role="alert" className="px-1 text-xs font-medium text-rose-600">
+              {privacyError}
+            </p>
+          )}
+        </div>
       </fieldset>
 
       <Button type="submit" fullWidth size="lg" loading={registerMutation.isPending}>

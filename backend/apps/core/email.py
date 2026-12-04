@@ -60,6 +60,28 @@ def _provider() -> str:
     return "console"
 
 
+def _resend_from_email() -> str:
+    """Usa RESEND_FROM_EMAIL solo si se configuró explícitamente; si no, DEFAULT_FROM_EMAIL."""
+    override = (getattr(settings, "RESEND_FROM_EMAIL", "") or "").strip()
+    return override or (settings.DEFAULT_FROM_EMAIL or "").strip()
+
+
+def _extract_resend_error_detail(raw_body: bytes | None) -> str:
+    """Extrae un resumen corto y seguro de la respuesta de error de Resend (nunca el payload)."""
+    if not raw_body:
+        return ""
+    try:
+        parsed = json.loads(raw_body.decode("utf-8", errors="replace"))
+    except ValueError:
+        return raw_body.decode("utf-8", errors="replace").strip()[:200]
+    if isinstance(parsed, dict):
+        name = str(parsed.get("name") or "").strip()
+        message = str(parsed.get("message") or "").strip()
+        detail = f"{name}: {message}" if name and message else (message or name)
+        return detail[:200]
+    return ""
+
+
 class EmailService:
     @classmethod
     def send(cls, *, to: str, subject: str, body: str, category: str = "generic") -> bool:
@@ -68,7 +90,7 @@ class EmailService:
         log_extra = {"provider": provider, "category": category, "to": mask_email(to)}
         try:
             if provider == "resend":
-                cls._send_via_resend(to=to, subject=subject, body=body)
+                cls._send_via_resend(to=to, subject=subject, body=body, category=category)
             else:
                 send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [to], fail_silently=False)
         except Exception as exc:  # efecto externo best-effort
@@ -79,9 +101,10 @@ class EmailService:
         return True
 
     @staticmethod
-    def _send_via_resend(*, to: str, subject: str, body: str) -> None:
+    def _send_via_resend(*, to: str, subject: str, body: str, category: str = "generic") -> None:
+        from_email = _resend_from_email()
         payload = json.dumps(
-            {"from": settings.DEFAULT_FROM_EMAIL, "to": [to], "subject": subject, "text": body}
+            {"from": from_email, "to": [to], "subject": subject, "text": body}
         ).encode()
         request = urllib.request.Request(
             RESEND_API_URL,
@@ -96,10 +119,36 @@ class EmailService:
         )
         try:
             with urllib.request.urlopen(request, timeout=RESEND_TIMEOUT_SECONDS) as response:
+                if response.status >= 400:
+                    raw = response.read() if hasattr(response, "read") else b""
+                    logger.error(
+                        "Resend rechazó el envío de correo",
+                        extra={
+                            "provider": "resend",
+                            "category": category,
+                            "to": mask_email(to),
+                            "from_email": from_email,
+                            "status_code": response.status,
+                            "resend_error": _extract_resend_error_detail(raw),
+                        },
+                    )
+                    raise RuntimeError(f"Resend respondió HTTP {response.status}")
                 if not 200 <= response.status < 300:
                     raise RuntimeError(f"Resend respondió HTTP {response.status}")
         except urllib.error.HTTPError as exc:
-            # Solo se registra el status HTTP, nunca el payload enviado.
+            # Solo se registra el status y el mensaje del proveedor, nunca el payload ni el OTP.
+            raw = exc.read() if getattr(exc, "fp", None) is not None else b""
+            logger.error(
+                "Resend rechazó el envío de correo",
+                extra={
+                    "provider": "resend",
+                    "category": category,
+                    "to": mask_email(to),
+                    "from_email": from_email,
+                    "status_code": exc.code,
+                    "resend_error": _extract_resend_error_detail(raw),
+                },
+            )
             raise RuntimeError(f"Resend respondió HTTP {exc.code}") from None
 
     # --- Plantillas de dominio ----------------------------------------------------------------
@@ -112,7 +161,7 @@ class EmailService:
             subject="U-Trade: tu código de verificación",
             body=(
                 f"Usa este código para {action} en U-Trade:\n\n"
-                f"    {code}\n\n"
+                f"    {code} \n\n"
                 f"El código vence en {ttl_minutes} minutos. "
                 "Si no solicitaste este código, ignora este correo."
             ),

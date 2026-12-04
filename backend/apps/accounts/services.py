@@ -322,6 +322,7 @@ def request_email_otp(
     """
     target = _otp_target_email(user, purpose, target_email)
 
+    delivery: list[bool] = []
     with transaction.atomic():
         locked = User.objects.select_for_update().get(pk=user.pk)
         now = timezone.now()
@@ -357,7 +358,17 @@ def request_email_otp(
             expires_at=now + timedelta(minutes=settings.OTP_TTL_MINUTES),
         )
         ttl = settings.OTP_TTL_MINUTES
-        transaction.on_commit(lambda: EmailService.send_otp_email(target, code, purpose, ttl))
+        transaction.on_commit(
+            lambda: delivery.append(EmailService.send_otp_email(target, code, purpose, ttl))
+        )
+
+    if delivery and not delivery[0]:
+        EmailVerificationOTP.objects.filter(pk=otp.pk).delete()
+        raise DomainError(
+            "EMAIL_DELIVERY_FAILED",
+            "No pudimos enviar el código de verificación en este momento. Intenta nuevamente.",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
     return otp
 
 

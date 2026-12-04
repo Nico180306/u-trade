@@ -48,6 +48,8 @@ export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   OTP_EXPIRED_OR_INVALID: 'El código venció o no es válido. Solicita uno nuevo.',
   OTP_LOCKED: 'Alcanzaste el límite de intentos. Solicita un nuevo código.',
   OTP_RATE_LIMITED: 'Has solicitado varios códigos. Espera 15 minutos antes de pedir otro.',
+  EMAIL_DELIVERY_FAILED:
+    'No pudimos enviar el código de verificación en este momento. Inténtalo de nuevo en unos minutos.',
 
   // Vendedores y solicitudes
   ALREADY_A_SELLER: 'Tu cuenta ya tiene un perfil de vendedor.',

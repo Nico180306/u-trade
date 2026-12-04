@@ -7,8 +7,11 @@ ocultar reseña", "Descartar") piden una nota y delegan al 100% en reports.servi
 """
 
 from django.contrib import admin
+from django.contrib.admin.views.main import ChangeList
+from django.urls import reverse
+from django.utils.html import format_html
 
-from apps.reports import services
+from apps.reports import selectors, services
 from apps.reports.models import Report, ReportStatus
 from apps.reviews.admin import ModerateActionsMixin, ReadOnlyAdminMixin, ask_reason_or_apply
 
@@ -17,6 +20,7 @@ REPORT_ADMIN_FIELDS = (
     "reporter",
     "target_type",
     "target_id",
+    "target_summary",
     "category",
     "reason",
     "status",
@@ -28,16 +32,48 @@ REPORT_ADMIN_FIELDS = (
 )
 
 
+class ReportChangeList(ChangeList):
+    """Precarga en bloque los objetivos de la página visible para evitar consultas N+1."""
+
+    def get_results(self, request):
+        super().get_results(request)
+        targets = selectors.resolve_report_targets(self.result_list)
+        for report in self.result_list:
+            report._resolved_target = targets.get((report.target_type, report.target_id))
+
+
 @admin.register(Report)
 class ReportAdmin(ModerateActionsMixin, ReadOnlyAdminMixin, admin.ModelAdmin):
     fields = REPORT_ADMIN_FIELDS
     readonly_fields = REPORT_ADMIN_FIELDS
-    list_display = ("id", "target_type", "category", "status", "reporter", "created_at")
+    list_display = (
+        "id",
+        "target_type",
+        "target_summary",
+        "category",
+        "status",
+        "reporter",
+        "created_at",
+    )
     list_filter = ("status", "target_type", "category")
     list_select_related = ("reporter",)
     search_fields = ("reporter__email", "target_id")
     ordering = ("-created_at",)
     actions = ("resolve_reports", "resolve_reports_hiding_review", "dismiss_reports")
+
+    def get_changelist(self, request, **kwargs):
+        return ReportChangeList
+
+    @admin.display(description="Objetivo reportado")
+    def target_summary(self, obj: Report):
+        if hasattr(obj, "_resolved_target"):
+            summary = obj._resolved_target
+        else:
+            summary = selectors.resolve_report_targets([obj]).get((obj.target_type, obj.target_id))
+        if summary is None:
+            return f"Objeto eliminado ({obj.target_id})"
+        url = reverse(summary.admin_url_name, args=[obj.target_id])
+        return format_html('<a href="{}">{}</a>', url, summary.label)
 
     def _resolve(self, request, queryset, status, *, hide_review=False, action, title, submit):
         return ask_reason_or_apply(

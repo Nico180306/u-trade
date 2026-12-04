@@ -150,13 +150,22 @@ CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
 CORS_ALLOW_CREDENTIALS = True
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 
+
+def resolve_default_from_email() -> str:
+    """Resuelve el remitente de correo desde variables de entorno antes del fallback."""
+    for env_name in ("EMAIL_FROM", "DEFAULT_FROM_EMAIL", "RESEND_FROM_EMAIL"):
+        value = os.getenv(env_name, "").strip()
+        if value:
+            return value
+    return "onboarding@resend.dev"
+
+
 # --- Correo (apps.core.email.EmailService) ---
 # "console": send_mail -> EMAIL_BACKEND (local/test). "resend": API HTTPS de Resend (producción).
 EMAIL_PROVIDER = os.getenv("EMAIL_PROVIDER", "console").strip().lower()
-# EMAIL_FROM es el nombre canónico; RESEND_FROM_EMAIL se acepta como respaldo heredado.
-DEFAULT_FROM_EMAIL = (
-    os.getenv("EMAIL_FROM") or os.getenv("RESEND_FROM_EMAIL") or "onboarding@resend.dev"
-)
+# EMAIL_FROM es el nombre canónico en Render; DEFAULT_FROM_EMAIL y RESEND_FROM_EMAIL actúan como
+# respaldos opcionales antes de caer en onboarding@resend.dev.
+DEFAULT_FROM_EMAIL = resolve_default_from_email()
 
 # --- OTP: HMAC-SHA256(OTP_SIGNING_SECRET, "user_id:purpose:target_email:code") ---
 OTP_SIGNING_SECRET = os.getenv("OTP_SIGNING_SECRET", "")
