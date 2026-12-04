@@ -32,9 +32,14 @@ export function AppLayout() {
               to="/"
               className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-base font-extrabold tracking-tight text-slate-950 sm:gap-2 sm:text-lg"
             >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">
-                UT
-              </span>
+              <img
+                src="/logo.png"
+                alt=""
+                aria-hidden="true"
+                width={32}
+                height={32}
+                className="h-8 w-8 shrink-0 object-contain"
+              />
               <span>U-Trade</span>
             </Link>
 
