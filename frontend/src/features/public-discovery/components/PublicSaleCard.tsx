@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Badge, Countdown } from '../../../shared/components'
 import { formatEcuadorSaleSchedule, formatUSD } from '../../../shared/utils/format'
+import { SellerAvatar } from '../../seller-onboarding/components/SellerAvatar'
 import type { PublicSaleSummary } from '../api'
 import { PaymentMethods } from './PaymentMethods'
 import { PublicStockBadge } from './PublicStockBadge'
@@ -69,13 +70,20 @@ export function PublicSaleCard({ sale, serverTime }: PublicSaleCardProps) {
         <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
           <Link
             to={`/sellers/${sale.seller.id}`}
-            className="min-w-0 min-h-11 flex-1 rounded-xl px-1 py-2 text-sm font-bold text-ink-900 hover:bg-canvas"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1 py-1.5 text-sm font-bold text-ink-900 hover:bg-canvas"
           >
-            <span className="block truncate">{sale.seller.venture_name}</span>
-            <span className="mt-0.5 block text-xs font-medium text-ink-500">
-              {hasReviews
-                ? `★ ${numericRating.toFixed(1)} · ${sale.seller.reviews_count} reseñas`
-                : 'Sin reseñas'}
+            <SellerAvatar
+              ventureName={sale.seller.venture_name}
+              logoUrl={sale.seller.logo_url}
+              size="sm"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate">{sale.seller.venture_name}</span>
+              <span className="mt-0.5 block text-xs font-medium text-ink-500">
+                {hasReviews
+                  ? `★ ${numericRating.toFixed(1)} · ${sale.seller.reviews_count} reseñas`
+                  : 'Sin reseñas'}
+              </span>
             </span>
           </Link>
           <Link

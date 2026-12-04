@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../api/client'
 import { AUTH_QUERY_KEYS } from '../../auth/hooks'
+import { PUBLIC_DISCOVERY_QUERY_KEYS } from '../../public-discovery/api/hooks'
 import {
   createSellerApplication,
   getMySellerApplications,
@@ -138,6 +139,7 @@ export function useUpdateMySellerProfile() {
     onSuccess: (profile) => {
       queryClient.setQueryData(SELLER_QUERY_KEYS.sellerMe, profile)
       invalidateVerificationAndSellerQueries(queryClient, profile.id)
+      void queryClient.invalidateQueries({ queryKey: PUBLIC_DISCOVERY_QUERY_KEYS.root })
     },
   })
 }

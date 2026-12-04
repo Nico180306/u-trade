@@ -7,6 +7,7 @@ import {
 } from './publicDiscoveryApi'
 
 export const PUBLIC_DISCOVERY_QUERY_KEYS = {
+  root: ['public-discovery'] as const,
   salesRoot: ['public-discovery', 'sales'] as const,
   sales: (filters: PublicSalesFilters) =>
     [

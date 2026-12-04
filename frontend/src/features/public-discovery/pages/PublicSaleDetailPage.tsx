@@ -5,6 +5,7 @@ import { formatEcuadorSaleSchedule, formatUSD } from '../../../shared/utils/form
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { usePublicSaleDetail } from '../api'
 import { QuickReservePanel } from '../../reservations'
+import { SellerAvatar } from '../../seller-onboarding/components/SellerAvatar'
 import { PaymentMethods } from '../components/PaymentMethods'
 import { PublicStockBadge } from '../components/PublicStockBadge'
 import { ReportActionButton } from '../../reports/components/ReportActionButton'
@@ -120,16 +121,23 @@ export function PublicSaleDetailPage() {
           className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 hover:bg-canvas"
           aria-label={`Ver emprendimiento ${sale.seller.venture_name}`}
         >
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-bold text-ink-900">
-              {sale.seller.venture_name}
-            </span>
-            <span className="mt-0.5 block text-xs text-ink-500">
-              ★ {Number.isFinite(numericRating) ? numericRating.toFixed(1) : '0.0'} ·{' '}
-              {sale.seller.reviews_count} reseñas
+          <span className="flex min-w-0 flex-1 items-center gap-3">
+            <SellerAvatar
+              ventureName={sale.seller.venture_name}
+              logoUrl={sale.seller.logo_url}
+              size="sm"
+            />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-bold text-ink-900">
+                {sale.seller.venture_name}
+              </span>
+              <span className="mt-0.5 block text-xs text-ink-500">
+                ★ {Number.isFinite(numericRating) ? numericRating.toFixed(1) : '0.0'} ·{' '}
+                {sale.seller.reviews_count} reseñas
+              </span>
             </span>
           </span>
-          <span aria-hidden="true" className="text-lg text-brand-700">›</span>
+          <span aria-hidden="true" className="shrink-0 text-lg text-brand-700">›</span>
         </Link>
         <div className="flex justify-end">
           <ReportActionButton

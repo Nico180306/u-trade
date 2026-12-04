@@ -1,16 +1,30 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Badge, Button, Input, Skeleton, Textarea } from '../../../shared/components'
+import {
+  Alert,
+  Badge,
+  Button,
+  CloudinaryImageUploader,
+  Input,
+  Skeleton,
+  Textarea,
+} from '../../../shared/components'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
 import {
   useMySellerProfile,
   useUpdateMySellerProfile,
+  type PatchedSellerProfileUpdateRequest,
   type SellerOwnProfile,
 } from '../api'
 import { SellerAvatar } from '../components/SellerAvatar'
 
 const PHONE_PATTERN = /^\+?[0-9][0-9 -]{6,18}$/
+
+type LogoChangeState =
+  | { mode: 'unchanged' }
+  | { mode: 'updated'; logoUrl: string; logoPublicId: string }
+  | { mode: 'cleared' }
 
 interface SellerProfileFormProps {
   profile: SellerOwnProfile
@@ -20,14 +34,36 @@ function SellerProfileEditForm({ profile }: SellerProfileFormProps) {
   const [ventureName, setVentureName] = useState(profile.venture_name)
   const [description, setDescription] = useState(profile.description)
   const [contactPhone, setContactPhone] = useState(profile.contact_phone)
+  const [logoChange, setLogoChange] = useState<LogoChangeState>({ mode: 'unchanged' })
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false)
   const [saved, setSaved] = useState(false)
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({})
 
   const updateMutation = useUpdateMySellerProfile()
   const serverFieldErrors = getFieldErrors(updateMutation.error)
+  const logoServerError = serverFieldErrors.logo_url || serverFieldErrors.logo_public_id
+
+  const currentLogoUrl =
+    logoChange.mode === 'updated'
+      ? logoChange.logoUrl
+      : logoChange.mode === 'cleared'
+        ? null
+        : profile.logo_url
+
+  const hasTextChanges =
+    ventureName.trim() !== profile.venture_name ||
+    description.trim() !== profile.description ||
+    contactPhone.trim() !== profile.contact_phone
+  const hasLogoChanges =
+    logoChange.mode === 'updated' ||
+    (logoChange.mode === 'cleared' && Boolean(profile.logo_url))
+  const hasChanges = hasTextChanges || hasLogoChanges
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (isUploadingLogo || updateMutation.isPending) {
+      return
+    }
     setSaved(false)
 
     const trimmedName = ventureName.trim()
@@ -52,21 +88,28 @@ function SellerProfileEditForm({ profile }: SellerProfileFormProps) {
     }
 
     setClientErrors({})
-    updateMutation.mutate(
-      {
-        venture_name: trimmedName,
-        description: trimmedDescription,
-        contact_phone: trimmedPhone,
+    const payload: PatchedSellerProfileUpdateRequest = {
+      venture_name: trimmedName,
+      description: trimmedDescription,
+      contact_phone: trimmedPhone,
+    }
+    if (logoChange.mode === 'updated') {
+      payload.logo_url = logoChange.logoUrl
+      payload.logo_public_id = logoChange.logoPublicId
+    } else if (logoChange.mode === 'cleared') {
+      payload.logo_url = null
+      payload.logo_public_id = null
+    }
+
+    updateMutation.mutate(payload, {
+      onSuccess: (updated) => {
+        setVentureName(updated.venture_name)
+        setDescription(updated.description)
+        setContactPhone(updated.contact_phone)
+        setLogoChange({ mode: 'unchanged' })
+        setSaved(true)
       },
-      {
-        onSuccess: (updated) => {
-          setVentureName(updated.venture_name)
-          setDescription(updated.description)
-          setContactPhone(updated.contact_phone)
-          setSaved(true)
-        },
-      },
-    )
+    })
   }
 
   return (
@@ -75,6 +118,41 @@ function SellerProfileEditForm({ profile }: SellerProfileFormProps) {
       {updateMutation.isError && (
         <Alert variant="error">{getErrorMessage(updateMutation.error)}</Alert>
       )}
+
+      <div className="space-y-2">
+        <CloudinaryImageUploader
+          purpose="logos"
+          currentImageUrl={currentLogoUrl}
+          disabled={updateMutation.isPending}
+          label="Logo del emprendimiento"
+          hint="Imagen cuadrada recomendada (JPG, PNG o WebP, máximo 3 MB). Visible en tu perfil y ventas públicas."
+          onUploadingChange={setIsUploadingLogo}
+          onUploaded={({ imageUrl, imagePublicId }) => {
+            setLogoChange({
+              mode: 'updated',
+              logoUrl: imageUrl,
+              logoPublicId: imagePublicId,
+            })
+            if (saved) setSaved(false)
+          }}
+          onClear={() => {
+            setLogoChange(profile.logo_url ? { mode: 'cleared' } : { mode: 'unchanged' })
+            if (saved) setSaved(false)
+          }}
+        />
+        {logoServerError && (
+          <Alert variant="error" className="text-xs">
+            {logoServerError}
+          </Alert>
+        )}
+        {hasLogoChanges && !isUploadingLogo && (
+          <p className="text-xs font-medium text-brand-700">
+            {logoChange.mode === 'cleared'
+              ? 'El logo se quitará cuando guardes los cambios.'
+              : 'Guarda los cambios para publicar el nuevo logo en tu perfil.'}
+          </p>
+        )}
+      </div>
 
       <Input
         label="Nombre del emprendimiento"
@@ -131,8 +209,14 @@ function SellerProfileEditForm({ profile }: SellerProfileFormProps) {
         required
       />
 
-      <Button type="submit" fullWidth size="lg" loading={updateMutation.isPending}>
-        Guardar perfil de emprendimiento
+      <Button
+        type="submit"
+        fullWidth
+        size="lg"
+        loading={updateMutation.isPending}
+        disabled={isUploadingLogo || !hasChanges}
+      >
+        {isUploadingLogo ? 'Esperando carga de logo…' : 'Guardar perfil de emprendimiento'}
       </Button>
     </form>
   )
@@ -232,24 +316,11 @@ export function SellerProfilePage() {
         </dl>
       </section>
 
-      {/* Aviso discreto de logo (próximamente en Orden 4 Cloudinary) */}
-      <section className="rounded-2xl border border-dashed border-line bg-canvas/80 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-sm font-semibold text-ink-900">Logo del emprendimiento</p>
-            <p className="mt-0.5 text-xs text-ink-500">
-              La carga de imagen de logo estará disponible próximamente.
-            </p>
-          </div>
-          <Badge variant="neutral">Próximamente</Badge>
-        </div>
-      </section>
-
       {/* Edición de perfil */}
       <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
         <h2 className="text-base font-bold text-ink-900">Editar información</h2>
         <p className="mt-1 text-sm text-ink-700">
-          Actualiza el nombre, la descripción pública y tu teléfono de contacto.
+          Actualiza el logo, el nombre, la descripción pública y tu teléfono de contacto.
         </p>
 
         <div className="mt-4">

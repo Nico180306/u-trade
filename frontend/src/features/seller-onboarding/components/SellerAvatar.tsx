@@ -1,7 +1,9 @@
+import { useState } from 'react'
+
 export interface SellerAvatarProps {
   ventureName: string
   logoUrl: string | null
-  size?: 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg'
 }
 
 function getInitials(name: string): string {
@@ -11,14 +13,23 @@ function getInitials(name: string): string {
   return `${words[0][0]}${words[1][0]}`.toUpperCase()
 }
 
-export function SellerAvatar({ ventureName, logoUrl, size = 'lg' }: SellerAvatarProps) {
-  const sizeClasses = size === 'lg' ? 'h-16 w-16 text-xl rounded-2xl' : 'h-12 w-12 text-base rounded-xl'
+const SIZE_CLASSES: Record<NonNullable<SellerAvatarProps['size']>, string> = {
+  sm: 'h-10 w-10 text-xs rounded-xl',
+  md: 'h-12 w-12 text-base rounded-xl',
+  lg: 'h-16 w-16 text-xl rounded-2xl',
+}
 
-  if (logoUrl) {
+export function SellerAvatar({ ventureName, logoUrl, size = 'lg' }: SellerAvatarProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const sizeClasses = SIZE_CLASSES[size]
+  const showImage = Boolean(logoUrl) && failedUrl !== logoUrl
+
+  if (showImage && logoUrl) {
     return (
       <img
         src={logoUrl}
         alt={`Logo de ${ventureName}`}
+        onError={() => setFailedUrl(logoUrl)}
         className={`${sizeClasses} shrink-0 border border-line object-cover`}
       />
     )
