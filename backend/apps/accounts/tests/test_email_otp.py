@@ -307,3 +307,21 @@ def test_otp_request_is_throttled_per_client_ip(monkeypatch, user):
     body = assert_error(clients[3].post(REQUEST), 429, "THROTTLED")
     assert body["details"]["wait_seconds"] > 0
     assert logged_client_for(USER_EMAIL, ip="192.0.2.51").post(REQUEST).status_code == 200
+
+
+@pytest.mark.django_db(transaction=True)
+def test_otp_request_returns_503_and_does_not_consume_quota_when_email_provider_fails(monkeypatch):
+    from apps.core.email import EmailService
+
+    user = User.objects.create_user(email="otp-fail@example.com", password=USER_PASSWORD)
+    client = logged_client_for(user.email, ip="192.0.2.77")
+
+    monkeypatch.setattr(EmailService, "send_otp_email", classmethod(lambda cls, *a, **kw: False))
+    for _ in range(3):
+        assert_error(client.post(REQUEST), 503, "EMAIL_DELIVERY_FAILED")
+        assert not EmailVerificationOTP.objects.filter(user=user).exists()
+
+    monkeypatch.setattr(EmailService, "send_otp_email", classmethod(lambda cls, *a, **kw: True))
+    response = client.post(REQUEST)
+    assert response.status_code == 200, response.content
+    assert EmailVerificationOTP.objects.filter(user=user).count() == 1

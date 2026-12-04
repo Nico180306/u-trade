@@ -41,7 +41,14 @@ class UisekOTPRequestView(APIView):
         tags=TAG,
         request=UisekOTPRequestSerializer,
         summary="Envía un OTP al correo institucional @uisek.edu.ec (UISEK_SELLER).",
-        responses={200: OTPRequestResponseSerializer, 400: ERR, 403: ERR, 409: ERR, 429: ERR},
+        responses={
+            200: OTPRequestResponseSerializer,
+            400: ERR,
+            403: ERR,
+            409: ERR,
+            429: ERR,
+            503: ERR,
+        },
     )
     def post(self, request):
         serializer = UisekOTPRequestSerializer(data=request.data)

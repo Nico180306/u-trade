@@ -1,5 +1,6 @@
 """EmailService: proveedor console/locmem vs. API HTTPS de Resend (sin red real)."""
 
+import io
 import json
 import logging
 import urllib.error
@@ -10,6 +11,8 @@ from django.core import mail
 from django.test import override_settings
 
 from apps.core.email import RESEND_API_URL, RESEND_TIMEOUT_SECONDS, EmailService, mask_email
+from apps.core.testing import last_otp_code
+from config.settings.base import resolve_default_from_email
 
 CODE = "482913"
 
@@ -179,3 +182,71 @@ def test_dispute_received_and_strike_voided_emails():
     received, voided = mail.outbox[-2:]
     assert "UT-ABC234" in received.subject
     assert "Error." in voided.body and "No tienes ninguna suspensión" in voided.body
+
+
+def test_resolve_default_from_email_precedence(monkeypatch):
+    for var in ("EMAIL_FROM", "DEFAULT_FROM_EMAIL", "RESEND_FROM_EMAIL"):
+        monkeypatch.delenv(var, raising=False)
+    assert resolve_default_from_email() == "onboarding@resend.dev"
+
+    monkeypatch.setenv("RESEND_FROM_EMAIL", "  legacy@utrade-uisek.me  ")
+    assert resolve_default_from_email() == "legacy@utrade-uisek.me"
+
+    monkeypatch.setenv("DEFAULT_FROM_EMAIL", "U-Trade <no-reply@utrade-uisek.me>")
+    assert resolve_default_from_email() == "U-Trade <no-reply@utrade-uisek.me>"
+
+    monkeypatch.setenv("EMAIL_FROM", "U-Trade <canonical@utrade-uisek.me>")
+    assert resolve_default_from_email() == "U-Trade <canonical@utrade-uisek.me>"
+
+
+@override_settings(
+    EMAIL_PROVIDER="resend",
+    RESEND_API_KEY="re_test_key",
+    DEFAULT_FROM_EMAIL="U-Trade <no-reply@utrade-uisek.me>",
+    RESEND_FROM_EMAIL="",
+)
+def test_resend_uses_default_from_email_when_optional_override_is_empty():
+    with mock.patch("urllib.request.urlopen", return_value=FakeResponse(200)) as urlopen:
+        assert EmailService.send_otp_email("ana@example.com", CODE, "BUYER_EMAIL", 10) is True
+
+    payload = json.loads(urlopen.call_args.args[0].data)
+    assert payload["from"] == "U-Trade <no-reply@utrade-uisek.me>"
+
+
+@override_settings(
+    EMAIL_PROVIDER="resend",
+    RESEND_API_KEY="re_test_key",
+    DEFAULT_FROM_EMAIL="U-Trade <no-reply@utrade-uisek.me>",
+)
+def test_resend_403_logs_status_and_error_without_exposing_otp(caplog):
+    caplog.set_level(logging.INFO, logger="apps.core.email")
+    error_body = io.BytesIO(
+        json.dumps(
+            {"name": "validation_error", "message": "Testing domain restriction"}
+        ).encode()
+    )
+    http_403 = urllib.error.HTTPError(RESEND_API_URL, 403, "Forbidden", {}, error_body)
+
+    with (
+        mock.patch("urllib.request.urlopen", side_effect=http_403),
+        mock.patch("apps.core.email.sentry_sdk.capture_exception") as capture,
+    ):
+        sent = EmailService.send_otp_email("ana@example.com", CODE, "BUYER_EMAIL", 10)
+
+    assert sent is False
+    capture.assert_called_once()
+    assert CODE not in caplog.text
+    assert "ana@example.com" not in caplog.text
+    error_records = [r for r in caplog.records if getattr(r, "status_code", None) == 403]
+    assert len(error_records) == 1
+    assert error_records[0].from_email == "U-Trade <no-reply@utrade-uisek.me>"
+    assert "Testing domain restriction" in error_records[0].resend_error
+
+
+def test_otp_email_body_keeps_code_separated_from_expiration_text():
+    assert EmailService.send_otp_email("ana@example.com", CODE, "BUYER_EMAIL", 10) is True
+
+    body = mail.outbox[-1].body
+    assert last_otp_code("ana@example.com") == CODE
+    assert f"{CODE}El código" not in body.replace("\n", "")
+    assert f"{CODE} El código vence en 10 minutos." in body.replace("\n", "")

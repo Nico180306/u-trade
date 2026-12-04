@@ -179,12 +179,13 @@ def resolve_report(
     snapshot = Report.objects.filter(pk=report_uuid).only("target_type", "target_id").first()
     if snapshot is None:
         raise _not_found("Reporte no encontrado.")
-    if hide_review and (
-        status != ReportStatus.RESOLVED or snapshot.target_type != ReportTargetType.REVIEW
-    ):
-        raise _validation_error(
-            "hide_review", "Solo se puede ocultar la reseña al resolver un reporte de reseña."
-        )
+    if hide_review:
+        if snapshot.target_type != ReportTargetType.REVIEW:
+            msg = "Solo se puede ocultar contenido en reportes de tipo Reseña."
+            raise DomainError("VALIDATION_ERROR", msg, details={"hide_review": [msg]})
+        if status != ReportStatus.RESOLVED:
+            msg = "Solo se puede ocultar la reseña al marcar el reporte como resuelto."
+            raise DomainError("VALIDATION_ERROR", msg, details={"hide_review": [msg]})
 
     with transaction.atomic():
         lock_user_key_share(admin_user.pk)

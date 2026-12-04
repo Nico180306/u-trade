@@ -1,11 +1,15 @@
 """Acciones del Admin de reportes: piden nota y delegan en resolve_report."""
 
+import uuid
 from decimal import Decimal
 
 import pytest
 from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
 from django.contrib.admin.sites import site
+from django.db import connection
 from django.test import RequestFactory
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 
 from apps.reports import services
 from apps.reports.models import Report, ReportStatus, ReportTargetType
@@ -92,14 +96,28 @@ def test_resolve_hiding_review_hides_and_recounts(admin_client, seller_profile, 
     assert (seller_profile.avg_rating, seller_profile.reviews_count) == (Decimal("0.00"), 0)
 
 
-def test_resolve_hiding_review_on_seller_report_is_reported_as_error(admin_client, seller_report):
-    response = _post_action(
-        admin_client, "resolve_reports_hiding_review", [seller_report], note="Nota."
+def test_resolve_hiding_review_on_non_review_reports_shows_clear_error(
+    admin_client, buyer, seller_report, active_sale
+):
+    sale_report = services.create_report(
+        buyer,
+        target_type=ReportTargetType.SALE,
+        target_id=active_sale.id,
+        category="PROHIBITED_ITEM",
+        reason="Producto no permitido.",
     )
-    messages = [str(message) for message in response.context["messages"]]
-    assert any("no son válidos" in message for message in messages)
-    seller_report.refresh_from_db()
-    assert seller_report.status == ReportStatus.OPEN
+    for report in (seller_report, sale_report):
+        response = _post_action(
+            admin_client, "resolve_reports_hiding_review", [report], note="Nota."
+        )
+        messages = [str(message) for message in response.context["messages"]]
+        assert any(
+            "Solo se puede ocultar contenido en reportes de tipo Reseña." in message
+            for message in messages
+        )
+        assert not any("no son válidos" in message for message in messages)
+        report.refresh_from_db()
+        assert report.status == ReportStatus.OPEN
 
 
 def test_closed_reports_are_reported_as_errors(admin_client, seller_report):
@@ -109,3 +127,80 @@ def test_closed_reports_are_reported_as_errors(admin_client, seller_report):
     assert any("ya fue resuelto" in message for message in messages)
     seller_report.refresh_from_db()
     assert seller_report.status == ReportStatus.DISMISSED
+
+
+def test_changelist_and_detail_resolve_targets_with_links_and_fallback(
+    admin_client, buyer, seller_profile, active_sale, seller_report, review_report, make_report
+):
+    rev_report, review = review_report
+    sale_report = services.create_report(
+        buyer,
+        target_type=ReportTargetType.SALE,
+        target_id=active_sale.id,
+        category="PROHIBITED_ITEM",
+        reason="No permitido.",
+    )
+    missing_id = uuid.uuid4()
+    orphan_report = make_report(
+        buyer, target_type=ReportTargetType.SALE, target_id=missing_id, reason="Eliminado."
+    )
+
+    changelist = admin_client.get(CHANGELIST)
+    assert changelist.status_code == 200
+    html = changelist.content.decode()
+
+    seller_url = reverse("admin:sellers_sellerprofile_change", args=[seller_profile.id])
+    sale_url = reverse("admin:sales_scheduledsale_change", args=[active_sale.id])
+    review_url = reverse("admin:reviews_review_change", args=[review.id])
+
+    assert f'href="{seller_url}"' in html
+    assert seller_profile.venture_name in html
+    assert f'href="{sale_url}"' in html
+    assert f"{active_sale.title} — {seller_profile.venture_name}" in html
+    assert f'href="{review_url}"' in html
+    assert f"{seller_profile.venture_name} — autora@example.com (1★)" in html
+    assert f"Objeto eliminado ({missing_id})" in html
+
+    # En la vista de detalle ChangeList.get_results no corre: target_summary resuelve vía fallback.
+    for report, expected in (
+        (seller_report, f'href="{seller_url}"'),
+        (sale_report, f'href="{sale_url}"'),
+        (rev_report, f'href="{review_url}"'),
+        (orphan_report, f"Objeto eliminado ({missing_id})"),
+    ):
+        detail = admin_client.get(reverse("admin:reports_report_change", args=[report.pk]))
+        assert detail.status_code == 200
+        assert expected in detail.content.decode()
+
+
+def test_changelist_preloads_targets_without_n_plus_one(
+    admin_client,
+    buyer,
+    other_buyer,
+    seller_profile,
+    other_seller_profile,
+    active_sale,
+    make_sale,
+    make_delivered,
+    make_report,
+):
+    author1 = _make_buyer("n1@example.com")
+    review1 = review_services.create_review(author1, make_delivered(author1).id, rating=4)
+    make_report(buyer, target_type=ReportTargetType.SELLER, target_id=seller_profile.id)
+    make_report(buyer, target_type=ReportTargetType.SALE, target_id=active_sale.id)
+    make_report(buyer, target_type=ReportTargetType.REVIEW, target_id=review1.id)
+
+    with CaptureQueriesContext(connection) as ctx_three:
+        assert admin_client.get(CHANGELIST).status_code == 200
+
+    author2 = _make_buyer("n2@example.com")
+    review2 = review_services.create_review(author2, make_delivered(author2).id, rating=5)
+    second_sale = make_sale(seller=other_seller_profile, title="Segunda venta")
+    make_report(other_buyer, target_type=ReportTargetType.SELLER, target_id=other_seller_profile.id)
+    make_report(other_buyer, target_type=ReportTargetType.SALE, target_id=second_sale.id)
+    make_report(other_buyer, target_type=ReportTargetType.REVIEW, target_id=review2.id)
+
+    with CaptureQueriesContext(connection) as ctx_six:
+        assert admin_client.get(CHANGELIST).status_code == 200
+
+    assert len(ctx_six) == len(ctx_three)

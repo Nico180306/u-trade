@@ -217,7 +217,7 @@ class EmailOTPRequestView(APIView):
         tags=TAG,
         request=None,
         summary="Envía un OTP de 6 dígitos al correo de registro (BUYER_EMAIL).",
-        responses={200: OTPRequestResponseSerializer, 400: ERR, 403: ERR, 429: ERR},
+        responses={200: OTPRequestResponseSerializer, 400: ERR, 403: ERR, 429: ERR, 503: ERR},
     )
     def post(self, request):
         otp = services.request_email_otp(request.user, OTPPurpose.BUYER_EMAIL)
