@@ -1,7 +1,7 @@
 name: Scheduled maintenance
 
 # Barrido periódico de ausencias (materialize_no_shows) cada 15 min, según el blueprint v1.2.
-# El backup diario pg_dump a R2 se agrega en feature/prod-hardening (Ola 9).
+# El backup diario cifrado (pg_dump + age) a R2 vive en daily-backup.yml, separado de este cron.
 on:
   schedule:
     - cron: "*/15 * * * *"
