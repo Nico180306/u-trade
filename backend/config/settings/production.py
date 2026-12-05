@@ -35,9 +35,31 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
 
 SESSION_COOKIE_SECURE = True
+SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SECURE = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+
+# Todo el tráfico público llega por HTTPS (Pages Function -> *.onrender.com con
+# X-Forwarded-Proto: https). El health check interno de Render (Health Check Path del dashboard:
+# /api/v1/health/) entra por HTTP sin X-Forwarded-Proto y no debe recibir un 301; se exime también
+# el alias /api/health/. Ambos son GET de solo lectura sin datos sensibles.
+SECURE_SSL_REDIRECT = True
+SECURE_REDIRECT_EXEMPT = [r"^api/v1/health/$", r"^api/health/$"]
+
+# HSTS de 1 año: Render ya sirve *.onrender.com exclusivamente por HTTPS, y los navegadores solo
+# visitan el host del backend directamente en /admin/ (la API pasa por la Pages Function).
+# includeSubDomains es inocuo: el host del servicio no tiene subdominios propios.
+SECURE_HSTS_SECONDS = 31_536_000
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = False
+
+# security.W021 (HSTS preload): el backend vive bajo onrender.com, que está en la Public Suffix
+# List; solo el dueño de un dominio registrable puede inscribirlo en la lista de preload, así que
+# la advertencia no aplica. No se silencia ningún otro check.
+SILENCED_SYSTEM_CHECKS = ["security.W021"]
 
 # Neon pooler (PgBouncer en modo transacción).
 _database_url = os.getenv("DATABASE_URL")
@@ -66,14 +88,16 @@ LOGGING = {
 }
 
 SENTRY_DSN = os.getenv("SENTRY_DSN", "")
+# Se construye siempre (aunque no haya DSN) para poder verificarlo en tests.
+SENTRY_OPTIONS = {
+    "environment": os.getenv("SENTRY_ENVIRONMENT", "production"),
+    "traces_sample_rate": 0.0,
+    "send_default_pii": False,
+    # Sin variables locales en los frames: evita que códigos OTP o cuerpos de correo
+    # lleguen a Sentry dentro de un traceback.
+    "include_local_variables": False,
+    # Nunca adjuntar el cuerpo de la petición: puede llevar contraseñas o códigos OTP.
+    "max_request_body_size": "never",
+}
 if SENTRY_DSN:
-    sentry_sdk.init(
-        dsn=SENTRY_DSN,
-        integrations=[DjangoIntegration()],
-        environment=os.getenv("SENTRY_ENVIRONMENT", "production"),
-        traces_sample_rate=0.0,
-        send_default_pii=False,
-        # Sin variables locales en los frames: evita que códigos OTP o cuerpos de correo
-        # lleguen a Sentry dentro de un traceback.
-        include_local_variables=False,
-    )
+    sentry_sdk.init(dsn=SENTRY_DSN, integrations=[DjangoIntegration()], **SENTRY_OPTIONS)
