@@ -9,7 +9,9 @@ export {
   type CloudinaryUploadSignatureResponse,
 } from './CloudinaryImageUploader'
 export { Countdown, type CountdownProps } from './Countdown'
+export { ErrorBoundary } from './ErrorBoundary'
 export { Input, type InputProps } from './Input'
 export { Modal, type ModalProps } from './Modal'
+export { OfflineBanner } from './OfflineBanner'
 export { Skeleton, type SkeletonProps } from './Skeleton'
 export { Textarea, type TextareaProps } from './Textarea'

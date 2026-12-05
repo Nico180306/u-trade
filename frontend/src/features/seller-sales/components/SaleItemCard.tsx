@@ -49,6 +49,7 @@ export function SaleItemCard({
               alt={item.name}
               className="h-full w-full object-cover"
               loading="lazy"
+              decoding="async"
             />
           ) : (
             <div className="grid h-full w-full place-items-center px-1 text-center text-[11px] font-medium text-ink-500">
