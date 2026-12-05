@@ -25,6 +25,8 @@ Entorno probado: `https://u-trade.pages.dev` (Cloudflare Pages + backend en Rend
 
 > **Nota (01/12/2026):** el equipo no contó con un iPhone. Por indicación de A, QA-01 se ejecutó en Chrome Android. Queda pendiente repetirlo en Safari iOS si se consigue un dispositivo.
 
+> **Actualización 04/12/2026:** en la ronda final (`develop` en `18c344a`) se usó el mismo Galaxy A55, con la PWA instalada como WebAPK, en Wi-Fi y 5G, y un iPhone prestado por una tester externa. El detalle está en la **sección 8**.
+
 ## 2. Requisitos generales
 
 - [x] URL de **Preview** del frontend (Cloudflare Pages), proporcionada por el equipo de frontend: `https://u-trade.pages.dev`.
@@ -48,6 +50,8 @@ Entorno probado: `https://u-trade.pages.dev` (Cloudflare Pages + backend en Rend
 | QA-07 | Penalización | Chrome / Android | Bloqueo con 2 strikes vigentes (403 `USER_SUSPENDED`) | PENDIENTE (sin datos de prueba) |
 
 ## 4. Ejecución por caso
+
+> **Actualización 04/12/2026:** las fichas de esta sección conservan el estado del corte del 01/12/2026, cuando las pruebas estaban bloqueadas por Resend en modo prueba, la falta de una venta ACTIVA y la falta de iPhone. Esos bloqueos ya se resolvieron (OTP real con `utrade-uisek.me` y venta "Ramos"). El estado vigente de cada caso está en la **sección 3** y el detalle de la ronda final en la **sección 8**.
 
 ### QA-01 — Cookies / Auth (Safari / iOS)
 
@@ -269,7 +273,7 @@ Rama `ops/qa-final-closure`. Entorno: `https://u-trade.pages.dev` con `develop` 
 ### Observaciones
 
 1. **Issue #35:** el botón "Reportar" aparece en la reseña y en la venta propias. El backend ya lo rechaza (403 `CANNOT_REPORT_OWN_TARGET`), así que es solo de frontend.
-2. **Plural:** la tarjeta del vendedor muestra "1 reseñas". Es cosmético y no tiene issue.
+2. **Issue #36:** la tarjeta del vendedor muestra "1 reseñas" en vez de "1 reseña". Es cosmético.
 3. **Cron programado:** con `*/15 * * * *`, GitHub solo ejecutó 2 corridas automáticas en el día. GitHub no garantiza la puntualidad de los `schedule`. El barrido sigue disponible con *Run workflow* manual.
 
 ### Pendientes de esta ronda
