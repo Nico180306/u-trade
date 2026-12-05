@@ -200,6 +200,8 @@ Corte al 04/12/2026 (detalle en la sección 8).
 
 Casos según la definición de A para la Ola 7 (rama `ops/qa-mobile-and-cron`). Entorno: `https://u-trade.pages.dev` con `develop` en `534c3c8`. Dispositivo Android: Samsung Galaxy A55 5G (SM-A556E/DS), Android 17, Chrome 158.0.8127.92, 5G. Fotos de incógnito tomadas con un segundo celular (Galaxy A33 5G), porque Chrome bloquea capturas en ese modo.
 
+> **Actualización 04/12/2026:** esta tabla conserva el estado del 01/12/2026. Los resultados finales de estos casos (QA-02 y QA-04 PASS, QA-05 PASS en Android, iOS en curso) están en la **sección 8**.
+
 | ID | Escenario (definición de A) | Estado | Fecha / hora (Ecuador) |
 |---|---|---|---|
 | QA-01 | Safari iOS: instalación en pantalla de inicio, sesión standalone, navegación sin login y reserva rápida | PENDIENTE (sin iPhone) | — |
