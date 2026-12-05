@@ -6,6 +6,7 @@ proceso de pytest ni leen `backend/.env`.
 """
 
 import json
+import logging
 import os
 import secrets
 import subprocess
@@ -15,6 +16,14 @@ from pathlib import Path
 import pytest
 from django.test import override_settings
 from rest_framework.test import APIClient
+
+from apps.core.log_formatters import JsonFormatter
+from apps.core.observability import (
+    PHONE_PLACEHOLDER,
+    REDACTED,
+    PiiRedactionFilter,
+    sentry_before_send,
+)
 
 BACKEND_DIR = Path(__file__).resolve().parents[3]
 
@@ -73,7 +82,10 @@ print(json.dumps({
         "send_default_pii": opts["send_default_pii"],
         "max_request_body_size": opts["max_request_body_size"],
         "include_local_variables": opts["include_local_variables"],
+        "before_send": f"{opts['before_send'].__module__}.{opts['before_send'].__qualname__}",
     },
+    "LOG_HANDLER_FILTERS": s.LOGGING["handlers"]["stdout"].get("filters", []),
+    "LOG_FILTERS": {k: v["()"] for k, v in s.LOGGING.get("filters", {}).items()},
 }))
 """
 
@@ -151,6 +163,14 @@ def test_sentry_never_sends_pii_nor_request_bodies(prod_settings):
         "send_default_pii": False,
         "max_request_body_size": "never",
         "include_local_variables": False,
+        "before_send": "apps.core.observability.sentry_before_send",
+    }
+
+
+def test_production_stdout_handler_redacts_pii(prod_settings):
+    assert prod_settings["LOG_HANDLER_FILTERS"] == ["redact_pii"]
+    assert prod_settings["LOG_FILTERS"] == {
+        "redact_pii": "apps.core.observability.PiiRedactionFilter"
     }
 
 
@@ -205,3 +225,211 @@ def test_admin_requires_login():
 
     assert response.status_code == 302
     assert response["Location"] == "/admin/login/?next=/admin/"
+
+
+# --- Redacción de PII y secretos (apps.core.observability) ---
+
+
+def _record(msg, *args, extra=None, exc_info=None):
+    logger = logging.getLogger("test.redaction")
+    return logger.makeRecord(
+        logger.name, logging.ERROR, __file__, 1, msg, args, exc_info, extra=extra
+    )
+
+
+def _filtered(record):
+    assert PiiRedactionFilter().filter(record) is True
+    return record
+
+
+def test_filter_masks_emails_and_ecuadorian_phones_in_message():
+    record = _filtered(
+        _record(
+            "Usuario %s móvil %s fijo %s",
+            "ana.perez@example.com",
+            "099 123 4567",
+            "+593 2 234 5678",
+        )
+    )
+
+    message = record.getMessage()
+    assert "ana.perez" not in message
+    assert "a***@example.com" in message
+    assert "4567" not in message and "5678" not in message
+    assert message.count(PHONE_PLACEHOLDER) == 2
+    assert record.args == ()
+
+
+def test_filter_masks_credentials_in_message():
+    message = _filtered(
+        _record("otp=123456 password: 'S3cr3t!' Authorization: Bearer abc.def-ghi")
+    ).getMessage()
+
+    for leaked in ("123456", "S3cr3t", "abc.def-ghi"):
+        assert leaked not in message
+    assert "]]" not in message
+
+
+def test_filter_masks_key_value_nested_after_non_sensitive_pair():
+    # "Error:" es un par no sensible; el token que viene detrás no debe saltarse.
+    message = _filtered(_record("Error: token=tok-xyz url=/x?otp=654321")).getMessage()
+
+    for leaked in ("tok-xyz", "654321"):
+        assert leaked not in message
+    assert "]]" not in message
+
+
+def test_filter_masks_sensitive_and_nested_extras_but_keeps_useful_fields():
+    record = _filtered(
+        _record(
+            "evento",
+            extra={
+                "password": "S3cr3t!",
+                "qr_payload": "v1:abc:def",
+                "otp_code": "123456",
+                "token": "tok-123",
+                "profile": {
+                    "email": "ana.perez@example.com",
+                    "phone": "0987654321",
+                    "session_id": "sess-abc",
+                },
+                "user_id": "u-1",
+                "status_code": 500,
+                "category": "otp_buyer_email",
+            },
+        )
+    )
+
+    for key in ("password", "qr_payload", "otp_code", "token"):
+        assert getattr(record, key) == REDACTED
+    assert record.profile == {
+        "email": "a***@example.com",
+        "phone": PHONE_PLACEHOLDER,
+        "session_id": REDACTED,
+    }
+    assert record.user_id == "u-1"
+    assert record.status_code == 500
+    assert record.category == "otp_buyer_email"
+
+
+def test_filter_keeps_domain_error_codes():
+    record = _filtered(
+        _record(
+            "fallo code=NOT_FOUND error_code=OTP_LOCKED",
+            extra={"error_code": "NOT_FOUND", "code": "NOT_FOUND"},
+        )
+    )
+
+    assert record.error_code == "NOT_FOUND"
+    assert record.code == "NOT_FOUND"
+    assert record.getMessage() == "fallo code=NOT_FOUND error_code=OTP_LOCKED"
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [{"otp_code": "123456"}, {"code": "123456"}, {"code": 123456}, {"code": "abc-123"}],
+)
+def test_filter_masks_otp_and_non_error_codes(extra):
+    (key,) = extra
+    record = _filtered(_record("fallo", extra=extra))
+
+    assert getattr(record, key) == REDACTED
+
+
+def test_filter_masks_numeric_code_in_message():
+    message = _filtered(_record("code=123456 y code=NOT_FOUND")).getMessage()
+
+    assert message == f"code={REDACTED} y code=NOT_FOUND"
+
+
+def test_filter_masks_exception_text():
+    try:
+        raise ValueError("Key (email)=(ana.perez@example.com) already exists, tel 0991234567")
+    except ValueError:
+        record = _filtered(_record("Excepción no controlada", exc_info=sys.exc_info()))
+
+    assert "ana.perez@example.com" not in record.exc_text
+    assert "0991234567" not in record.exc_text
+    assert "a***@example.com" in record.exc_text
+
+
+def test_json_formatter_output_contains_no_pii_after_filter():
+    try:
+        raise RuntimeError("password=S3cr3t! para ana.perez@example.com")
+    except RuntimeError:
+        record = _record(
+            "Correo a %s",
+            "ana.perez@example.com",
+            extra={"otp_code": "123456", "user_id": "u-1"},
+            exc_info=sys.exc_info(),
+        )
+
+    output = JsonFormatter().format(_filtered(record))
+    payload = json.loads(output)
+
+    for leaked in ("ana.perez@example.com", "S3cr3t", "123456"):
+        assert leaked not in output
+    assert payload["message"] == "Correo a a***@example.com"
+    assert payload["otp_code"] == REDACTED
+    assert payload["user_id"] == "u-1"
+    assert "RuntimeError" in payload["exception"]
+
+
+def test_sentry_before_send_strips_cookies_headers_and_masks_text():
+    event = {
+        "request": {
+            "url": "https://api.example.invalid/api/v1/auth/otp/verify/",
+            "query_string": "email=ana.perez@example.com&otp=123456",
+            "cookies": {"sessionid": "sess-abc", "csrftoken": "csrf-abc"},
+            "data": {"code": "123456"},
+            "headers": {
+                "Cookie": "sessionid=sess-abc",
+                "Authorization": "Bearer abc",
+                "X-CSRFToken": "csrf-abc",
+                "X-Internal-Proxy-Secret": "proxy-secret",
+                "X-Cron-Secret": "cron-secret",
+                "X-Client-IP": "200.1.2.3",
+                "X-Forwarded-For": "200.1.2.3",
+                "User-Agent": "Mozilla/5.0",
+            },
+            "env": {"REMOTE_ADDR": "200.1.2.3", "SERVER_NAME": "api"},
+        },
+        "logentry": {"message": "Correo a %s", "params": ["ana.perez@example.com"]},
+        "exception": {"values": [{"type": "ValueError", "value": "tel 0991234567"}]},
+        "breadcrumbs": {"values": [{"message": "otp=123456", "data": {"password": "S3cr3t!"}}]},
+        "extra": {"token": "tok-123", "user_id": "u-1"},
+        "user": {"id": "u-1", "email": "ana.perez@example.com", "ip_address": "200.1.2.3"},
+    }
+
+    scrubbed = sentry_before_send(event, {})
+    output = json.dumps(scrubbed)
+
+    request = scrubbed["request"]
+    assert "cookies" not in request
+    assert "data" not in request
+    assert request["headers"] == {"User-Agent": "Mozilla/5.0"}
+    assert "REMOTE_ADDR" not in request["env"]
+    assert scrubbed["user"] == {"id": "u-1"}
+    assert scrubbed["extra"] == {"token": REDACTED, "user_id": "u-1"}
+    for leaked in (
+        "ana.perez@example.com",
+        "123456",
+        "sess-abc",
+        "csrf-abc",
+        "proxy-secret",
+        "cron-secret",
+        "200.1.2.3",
+        "0991234567",
+        "S3cr3t",
+        "tok-123",
+    ):
+        assert leaked not in output, leaked
+
+
+def test_sentry_before_send_drops_event_if_scrubbing_fails(monkeypatch):
+    def boom(event):
+        raise RuntimeError("scrub failed")
+
+    monkeypatch.setattr("apps.core.observability._scrub_event", boom)
+
+    assert sentry_before_send({"message": "x"}, {}) is None

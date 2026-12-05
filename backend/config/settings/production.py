@@ -7,6 +7,8 @@ import sentry_sdk
 from django.core.exceptions import ImproperlyConfigured
 from sentry_sdk.integrations.django import DjangoIntegration
 
+from apps.core.observability import sentry_before_send
+
 from .base import *  # noqa: F403
 from .base import env_list
 
@@ -78,12 +80,20 @@ STORAGES = {
 # Correo vía API HTTPS de Resend (apps.core.email, urllib estándar, timeout 5 s).
 EMAIL_PROVIDER = os.getenv("EMAIL_PROVIDER", "resend").strip().lower()
 
-# Logs estructurados JSON a stdout.
+# Logs estructurados JSON a stdout, con redacción de PII/secretos (LOPDP) en mensaje, extra y
+# traceback antes de formatear.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {"redact_pii": {"()": "apps.core.observability.PiiRedactionFilter"}},
     "formatters": {"json": {"()": "apps.core.log_formatters.JsonFormatter"}},
-    "handlers": {"stdout": {"class": "logging.StreamHandler", "formatter": "json"}},
+    "handlers": {
+        "stdout": {
+            "class": "logging.StreamHandler",
+            "formatter": "json",
+            "filters": ["redact_pii"],
+        }
+    },
     "root": {"handlers": ["stdout"], "level": os.getenv("LOG_LEVEL", "INFO")},
 }
 
@@ -98,6 +108,8 @@ SENTRY_OPTIONS = {
     "include_local_variables": False,
     # Nunca adjuntar el cuerpo de la petición: puede llevar contraseñas o códigos OTP.
     "max_request_body_size": "never",
+    # Quita cookies y headers sensibles y enmascara mensajes, excepciones y breadcrumbs.
+    "before_send": sentry_before_send,
 }
 if SENTRY_DSN:
     sentry_sdk.init(dsn=SENTRY_DSN, integrations=[DjangoIntegration()], **SENTRY_OPTIONS)
