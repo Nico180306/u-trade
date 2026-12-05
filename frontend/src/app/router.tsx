@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { BootstrapCheckPage } from '../features/auth/pages/BootstrapCheckPage'
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage'
 import { LoginPage } from '../features/auth/pages/LoginPage'
@@ -18,6 +18,7 @@ import { AppLayout } from './AppLayout'
 import { RequireAuth, RequireSeller } from './RouteGuards'
 import { PublicSaleDetailPage } from '../features/public-discovery/pages/PublicSaleDetailPage'
 import { TodaySalesPage } from '../features/public-discovery/pages/TodaySalesPage'
+import { NotFoundPage } from '../shared/pages/NotFoundPage'
 
 const router = createBrowserRouter([
   {
@@ -50,7 +51,7 @@ const router = createBrowserRouter([
           { path: '/seller/sales/:id', element: <SellerSaleDetailPage /> },
         ],
       },
-      { path: '*', element: <Navigate to="/" replace /> },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ])
