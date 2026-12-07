@@ -25,29 +25,33 @@ Entorno probado: `https://u-trade.pages.dev` (Cloudflare Pages + backend en Rend
 
 > **Nota (01/12/2026):** el equipo no contó con un iPhone. Por indicación de A, QA-01 se ejecutó en Chrome Android. Queda pendiente repetirlo en Safari iOS si se consigue un dispositivo.
 
+> **Actualización 04/12/2026:** en la ronda final (`develop` en `18c344a`) se usó el mismo Galaxy A55, con la PWA instalada como WebAPK, en Wi-Fi y 5G, y un iPhone prestado por una tester externa. El detalle está en la **sección 8**.
+
 ## 2. Requisitos generales
 
 - [x] URL de **Preview** del frontend (Cloudflare Pages), proporcionada por el equipo de frontend: `https://u-trade.pages.dev`.
 - [x] Backend de pruebas accesible desde esa URL (`GET /api/v1/health/` verificado por A).
-- [ ] **Cuenta compradora** con correo verificado. *Creada el 01/12/2026, pero sin verificar: con Resend en modo prueba el código OTP solo queda en los logs del backend.*
-- [ ] **Cuenta vendedora** aprobada, con una venta en fase ACTIVA y stock disponible. *Cuenta de A disponible; falta una venta ACTIVA.*
+- [x] **Cuenta compradora** con correo verificado. *Verificada el 04/12/2026 con OTP real (Resend con dominio propio `utrade-uisek.me`).*
+- [x] **Cuenta vendedora** aprobada, con una venta en fase ACTIVA y stock disponible. *Venta de prueba "Ramos" del 04/12/2026.*
 - [ ] **Cuenta compradora con 2 strikes vigentes en los últimos 30 días** (para QA-07; coordinar con Backend la preparación de estos datos).
-- [ ] Dos celulares disponibles para QA-03 (uno muestra el QR y el otro lo escanea).
+- [x] Dos dispositivos disponibles para QA-03 (uno muestra el QR y el otro lo escanea).
 - [x] Datos móviles activos para QA-02 (5G).
 
 ## 3. Resumen de casos
 
 | ID | Categoría | Navegador / SO | Escenario | Estado |
 |---|---|---|---|---|
-| QA-01 | Cookies / Auth | Safari / iOS | Cierre y reapertura del navegador tras iniciar sesión | PASS en Chrome Android · iOS PENDIENTE |
+| QA-01 | Cookies / Auth | Safari / iOS | Cierre y reapertura del navegador tras iniciar sesión | PASS en Chrome Android · iOS EN CURSO |
 | QA-02 | Cookies / Auth | Chrome / Android | Peticiones `POST`/`PATCH` en red móvil 4G | PASS |
-| QA-03 | QR / Cámara | Safari / iOS | Escaneo del QR del comprador desde la pantalla del vendedor | PENDIENTE (bloqueado) |
-| QA-04 | QR / Contingencia | Chrome / Android | Ingreso por código manual `UT-XXXXXX` | PENDIENTE (bloqueado) |
-| QA-05 | Rendimiento | iOS y Android | Reserva completa en menos de 60 s | PENDIENTE |
-| QA-06 | PWA / Offline | Safari / iOS | Ticket QR en modo avión | PENDIENTE |
-| QA-07 | Penalización | Chrome / Android | Bloqueo con 2 strikes vigentes (403 `USER_SUSPENDED`) | PENDIENTE |
+| QA-03 | QR / Cámara | Safari / iOS | Escaneo del QR del comprador desde la pantalla del vendedor | PASS en Chrome Android · iOS EN CURSO |
+| QA-04 | QR / Contingencia | Chrome / Android | Ingreso por código manual `UT-XXXXXX` | PASS |
+| QA-05 | Rendimiento | iOS y Android | Reserva completa en menos de 60 s | PASS en Android (11,5 s) · iOS EN CURSO |
+| QA-06 | PWA / Offline | Safari / iOS | Ticket QR en modo avión | FAIL en Android → issue #34 |
+| QA-07 | Penalización | Chrome / Android | Bloqueo con 2 strikes vigentes (403 `USER_SUSPENDED`) | PENDIENTE (sin datos de prueba) |
 
 ## 4. Ejecución por caso
+
+> **Actualización 04/12/2026:** las fichas de esta sección conservan el estado del corte del 01/12/2026, cuando las pruebas estaban bloqueadas por Resend en modo prueba, la falta de una venta ACTIVA y la falta de iPhone. Esos bloqueos ya se resolvieron (OTP real con `utrade-uisek.me` y venta "Ramos"). El estado vigente de cada caso está en la **sección 3** y el detalle de la ronda final en la **sección 8**.
 
 ### QA-01 — Cookies / Auth (Safari / iOS)
 
@@ -181,15 +185,16 @@ Si un caso falla, crear un Issue en GitHub con:
 
 ## 6. Resumen final
 
-Corte parcial al 01/12/2026 (Fase 0: QA-01 a QA-04). QA-05, QA-06 y QA-07 corresponden a fases posteriores.
+Corte al 04/12/2026 (detalle en la sección 8).
 
-- Casos PASS: 2 / 7 (QA-01 en Chrome Android, QA-02)
-- Casos FAIL: 0 / 7
-- Casos PENDIENTE: 5 / 7 (QA-03 y QA-04 bloqueados; QA-05, QA-06 y QA-07 de fases posteriores)
+- Casos PASS: 5 / 7 (QA-02 y QA-04; QA-01, QA-03 y QA-05 en Chrome Android, con Safari iOS en curso)
+- Casos FAIL: 1 / 7 (QA-06 → issue #34)
+- Casos PENDIENTE: 1 / 7 (QA-07 sin cuenta con 2 strikes)
 - Riesgos abiertos:
-    - Sin dispositivo iOS: QA-01 no se ha comprobado en Safari, que tiene reglas de cookies propias (ITP).
-    - Con Resend en modo prueba, ninguna cuenta compradora nueva puede verificar su correo sin que alguien lea el código en los logs del backend; esto bloquea las reservas en QA.
-- Fecha de cierre: pendiente (QA-03 y QA-04)
+    - QA-06: sin red, la PWA redirige a "Iniciar sesión" y no muestra el QR guardado (#34). Plan B en la defensa: dictar el código `UT-XXXXXX`.
+    - Safari iOS (ITP y motor `qr-scanner`): resultados en curso con un iPhone prestado.
+    - QA-07: falta preparar una cuenta con 2 strikes vigentes.
+- Fecha de cierre: 04/12/2026 (Android). iOS: en curso.
 - Responsable: Integrante D
 
 
@@ -198,6 +203,8 @@ Corte parcial al 01/12/2026 (Fase 0: QA-01 a QA-04). QA-05, QA-06 y QA-07 corres
 ## 7. Ronda Ola 7 — PWA, QR físico y producción (01/12/2026)
 
 Casos según la definición de A para la Ola 7 (rama `ops/qa-mobile-and-cron`). Entorno: `https://u-trade.pages.dev` con `develop` en `534c3c8`. Dispositivo Android: Samsung Galaxy A55 5G (SM-A556E/DS), Android 17, Chrome 158.0.8127.92, 5G. Fotos de incógnito tomadas con un segundo celular (Galaxy A33 5G), porque Chrome bloquea capturas en ese modo.
+
+> **Actualización 04/12/2026:** esta tabla conserva el estado del 01/12/2026. Los resultados finales de estos casos (QA-02 y QA-04 PASS, QA-05 PASS en Android, iOS en curso) están en la **sección 8**.
 
 | ID | Escenario (definición de A) | Estado | Fecha / hora (Ecuador) |
 |---|---|---|---|
@@ -226,3 +233,50 @@ Casos según la definición de A para la Ola 7 (rama `ops/qa-mobile-and-cron`). 
 2. Una venta ACTIVA con stock en la cuenta vendedora.
 3. Un iPhone para QA-01 y QA-03.
 4. Merge de `feat/update-brand-logo` para QA-05.
+
+
+---
+
+## 8. Ronda final Ola 9 — Cierre de QA físico (04/12/2026)
+
+Rama `ops/qa-final-closure`. Entorno: `https://u-trade.pages.dev` con `develop` en `18c344a`. Venta de prueba "Ramos" (ACTIVA hasta las 23:59). Android: Samsung Galaxy A55 5G (SM-A556E/DS), Android 17, Chrome 158.0.8127.92, PWA instalada como WebAPK, Wi-Fi y 5G. iOS: iPhone prestado por una tester externa, usando la cuenta compradora de prueba.
+
+> Las capturas no se suben al repositorio porque muestran correos y teléfonos reales (LOPDP). Los códigos `UT-XXXXXX` citados son de reservas de prueba.
+
+### Casos de la Ola 7 (definición de A)
+
+| ID | Estado | Fecha / hora (Ecuador) | Evidencia |
+|---|---|---|---|
+| QA-01 (Safari iOS) | EN CURSO | — | Tester con iPhone ejecutando la guía de pasos iOS |
+| QA-02 (Chrome Android) | PASS | 04/12/2026, 18:32–20:47 | OTP real recibido desde `no-reply@utrade-uisek.me` (18:32) y verificado (18:33). Reserva rápida en 11,5 s (`UT-9BZJ3P`, 20:32). Panel vendedor: validación de retiros por QR y por código manual |
+| QA-03 (Safari iOS) | EN CURSO | — | Pendiente de la tester |
+| QA-04 (Chrome Android, `BarcodeDetector`) | PASS | 04/12/2026, 20:39–20:52 | Motor confirmado en `/bootstrap-check`: "BarcodeDetector (nativo)". Escaneos `UT-9BZJ3P` (20:39) y `UT-B4DYSG` (20:43). El indicador de cámara se apaga al salir del escáner y al cerrar la app. Doble escaneo → 409 (20:44). Código manual `UT-9USD4G` (20:47). Permiso de cámara denegado → aviso "Cámara no disponible" y cambio automático a código manual (~20:52) |
+| QA-05 (logo y manifest) | PASS en Android · iOS EN CURSO | 04/12/2026, 18:41 | La app aparece en el cajón de aplicaciones como WebAPK, sin distintivo de Chrome y con el logo nuevo. Resuelve la observación del 01/12/2026 |
+
+### Casos de la matriz original
+
+| ID | Estado | Evidencia |
+|---|---|---|
+| QA-03 | PASS en Android · iOS EN CURSO | Equivalente ejecutado en Chrome Android (ver QA-04 de la Ola 7). Tiempo medido: 3,22 s con cronómetro manual, que incluye el tiempo de reacción; la lectura observada fue de ≈2 s. Se recomienda grabar la pantalla para medir con precisión |
+| QA-04 | PASS | Código manual `UT-9USD4G` validado (20:47) |
+| QA-05 | PASS en Android (11,5 s) · iOS EN CURSO | Desde "Ventas de hoy" hasta el ticket con QR |
+| QA-06 | **FAIL** → issue #34 | 20:34. En modo avión, al reabrir la app aparece "Sin conexión a internet…" pero redirige a "Iniciar sesión" y no muestra el QR. Al volver la red, la sesión sigue activa (la cookie no se pierde). Causa probable: `RequireAuth` trata un fallo de red como "no autenticado" |
+| QA-07 | PENDIENTE | No hay una cuenta con 2 strikes vigentes |
+
+### Otras verificaciones del día
+
+- **Cron (Scheduled maintenance):** Run #4 manual (`workflow_dispatch`) a las 18:38, commit `67427b9`: HTTP 200, `status: ok`, contadores en 0.
+- **Reseñas (Ola 8):** reserva `UT-3AM2SV` entregada y calificada con 5★ (20:57). El perfil del vendedor se actualizó al instante a ★5.0/5 con 1 reseña. La reseña muestra solo el nombre de pila del comprador.
+- **Reportes:** el modal de reporte funciona en escritorio (20:58) y como *bottom sheet* en móvil (21:01).
+- **Reservas:** llegan los correos de confirmación y el stock se descuenta correctamente (17 → 13 tras 4 reservas).
+
+### Observaciones
+
+1. **Issue #35:** el botón "Reportar" aparece en la reseña y en la venta propias. El backend ya lo rechaza (403 `CANNOT_REPORT_OWN_TARGET`), así que es solo de frontend.
+2. **Issue #36:** la tarjeta del vendedor muestra "1 reseñas" en vez de "1 reseña". Es cosmético.
+3. **Cron programado:** con `*/15 * * * *`, GitHub solo ejecutó 2 corridas automáticas en el día. GitHub no garantiza la puntualidad de los `schedule`. El barrido sigue disponible con *Run workflow* manual.
+
+### Pendientes de esta ronda
+
+1. Resultados de iOS (QA-01, QA-03 y QA-05) antes del cierre de la venta "Ramos".
+2. Ejecutar *Daily database backup* (`workflow_dispatch`) cuando B fusione `feature/prod-hardening-be` y A cargue los secretos de R2.
