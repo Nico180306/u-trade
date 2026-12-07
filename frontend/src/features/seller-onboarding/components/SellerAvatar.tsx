@@ -29,6 +29,8 @@ export function SellerAvatar({ ventureName, logoUrl, size = 'lg' }: SellerAvatar
       <img
         src={logoUrl}
         alt={`Logo de ${ventureName}`}
+        loading={size === 'sm' ? 'lazy' : 'eager'}
+        decoding="async"
         onError={() => setFailedUrl(logoUrl)}
         className={`${sizeClasses} shrink-0 border border-line object-cover`}
       />
