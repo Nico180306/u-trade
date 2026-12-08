@@ -4,12 +4,14 @@ import { AuthModal, type AuthModalTab } from '../features/auth/components/AuthMo
 import { useCurrentUser } from '../features/auth/hooks'
 import { SuspensionBanner } from '../features/penalties/components'
 import { Button, OfflineBanner, Skeleton } from '../shared/components'
+import { useOnlineStatus } from '../shared/hooks/useOnlineStatus'
 import { AuthModalContext } from './authModalContext'
 
 export function AppLayout() {
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [authModalTab, setAuthModalTab] = useState<AuthModalTab>('login')
 
+  const isOnline = useOnlineStatus()
   const { data: user, isPending } = useCurrentUser()
 
   const openAuthModal = useCallback((tab: AuthModalTab = 'login') => {
@@ -86,9 +88,9 @@ export function AppLayout() {
           </div>
         </header>
 
-        <SuspensionBanner enabled={Boolean(user)} />
+        <SuspensionBanner enabled={Boolean(user) && isOnline} />
 
-        <OfflineBanner />
+        <OfflineBanner hasAuthenticatedSession={Boolean(user)} />
 
         <main className="mx-auto max-w-2xl px-4 py-6">
           <Outlet />

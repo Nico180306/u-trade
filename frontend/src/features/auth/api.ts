@@ -1,5 +1,13 @@
-import { apiRequest, ApiError, fetchCsrfCookie } from '../../api/client'
+import { apiRequest, fetchCsrfCookie } from '../../api/client'
 import type { components } from '../../api/schema'
+import { clearOfflineTicketsCache } from '../reservations/offlineCache'
+import {
+  clearKnownSession,
+  isAuthInvalidError,
+  isOfflineOrNetworkError,
+  loadKnownSession,
+  saveKnownSession,
+} from './sessionCache'
 
 export type UserMe = components['schemas']['UserMe']
 export type LoginRequest = components['schemas']['LoginRequest']
@@ -13,13 +21,23 @@ export type HealthResponse = components['schemas']['HealthResponse']
 
 export async function getCurrentUser(signal?: AbortSignal): Promise<UserMe | null> {
   try {
-    return await apiRequest<UserMe>('/auth/me/', { method: 'GET', signal })
+    const user = await apiRequest<UserMe>('/auth/me/', { method: 'GET', signal })
+    const { userChanged } = saveKnownSession(user)
+    if (userChanged) {
+      clearOfflineTicketsCache()
+    }
+    return user
   } catch (error) {
-    if (
-      error instanceof ApiError &&
-      (error.code === 'NOT_AUTHENTICATED' || error.status === 401)
-    ) {
+    if (isAuthInvalidError(error)) {
+      clearKnownSession()
+      clearOfflineTicketsCache()
       return null
+    }
+    if (isOfflineOrNetworkError(error)) {
+      const cachedUser = loadKnownSession()
+      if (cachedUser) {
+        return cachedUser
+      }
     }
     throw error
   }

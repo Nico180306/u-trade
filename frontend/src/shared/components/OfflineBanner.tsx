@@ -1,6 +1,11 @@
+import { Link } from 'react-router-dom'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 
-export function OfflineBanner() {
+export interface OfflineBannerProps {
+  hasAuthenticatedSession?: boolean
+}
+
+export function OfflineBanner({ hasAuthenticatedSession = false }: OfflineBannerProps) {
   const isOnline = useOnlineStatus()
 
   if (isOnline) {
@@ -14,7 +19,15 @@ export function OfflineBanner() {
         aria-live="polite"
         className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm leading-relaxed text-amber-900"
       >
-        Sin conexión a internet. Puedes seguir consultando tus códigos QR guardados en Mis pedidos.
+        Sin conexión a internet. Puedes seguir consultando tus códigos QR guardados en{' '}
+        {hasAuthenticatedSession ? (
+          <Link to="/my-reservations" className="font-bold underline underline-offset-4">
+            Mis pedidos
+          </Link>
+        ) : (
+          'Mis pedidos'
+        )}
+        .
       </div>
     </div>
   )

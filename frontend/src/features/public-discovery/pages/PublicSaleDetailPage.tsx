@@ -140,11 +140,12 @@ export function PublicSaleDetailPage() {
           </span>
           <span aria-hidden="true" className="shrink-0 text-lg text-brand-700">›</span>
         </Link>
-        <div className="flex justify-end">
+        <div className="flex justify-end empty:hidden">
           <ReportActionButton
             targetType="SALE"
             targetId={sale.id}
             targetLabel="esta venta"
+            targetSellerProfileId={sale.seller.id}
           />
         </div>
       </header>

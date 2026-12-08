@@ -1,7 +1,17 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../api/client'
+import { AUTH_QUERY_KEYS } from '../../auth/hooks'
+import type { UserMe } from '../../auth/api'
+import { isOfflineOrNetworkError, loadKnownSession } from '../../auth/sessionCache'
 import { PUBLIC_DISCOVERY_QUERY_KEYS } from '../../public-discovery/api'
 import { SELLER_SALES_QUERY_KEYS } from '../../seller-sales/api'
+import {
+  loadOfflineReservationDetail,
+  loadOfflineReservationsList,
+  removeOfflineReservation,
+  saveOfflineReservationsList,
+  upsertOfflineReservation,
+} from '../offlineCache'
 import {
   cancelMyReservation,
   createReservation,
@@ -10,8 +20,15 @@ import {
   listSellerSaleReservations,
   releaseSellerReservation,
   type ReservationCreateRequest,
+  type ReservationDetail,
+  type ReservationListResponse,
   type ReservationReleaseRequest,
 } from './reservationsApi'
+
+export type OfflineAware<T> = T & {
+  offlineCached?: boolean
+  offlineCachedAt?: string
+}
 
 export const RESERVATIONS_QUERY_KEYS = {
   root: ['reservations'] as const,
@@ -21,6 +38,11 @@ export const RESERVATIONS_QUERY_KEYS = {
 }
 
 const PUBLIC_DISCOVERY_ROOT_KEY = ['public-discovery'] as const
+
+function resolveCurrentUserId(queryClient: QueryClient): string | null {
+  const cachedUser = queryClient.getQueryData<UserMe | null>(AUTH_QUERY_KEYS.me)
+  return cachedUser?.id ?? loadKnownSession()?.id ?? null
+}
 
 function invalidateReservationCrossQueries(
   queryClient: QueryClient,
@@ -57,23 +79,75 @@ function shouldRetryReservationQuery(failureCount: number, error: unknown): bool
   ) {
     return false
   }
+  if (isOfflineOrNetworkError(error) && typeof navigator !== 'undefined' && !navigator.onLine) {
+    return false
+  }
   return failureCount < 1
 }
 
 export function useMyReservations(enabled = true) {
-  return useQuery({
+  const queryClient = useQueryClient()
+  return useQuery<OfflineAware<ReservationListResponse>>({
     queryKey: RESERVATIONS_QUERY_KEYS.myList(),
-    queryFn: ({ signal }) => listMyReservations(signal),
+    queryFn: async ({ signal }) => {
+      const userId = resolveCurrentUserId(queryClient)
+      try {
+        const response = await listMyReservations(signal)
+        if (userId) {
+          saveOfflineReservationsList(userId, response.results)
+        }
+        return response
+      } catch (error) {
+        if (userId && isOfflineOrNetworkError(error)) {
+          const cached = loadOfflineReservationsList(userId)
+          if (cached) {
+            return {
+              server_time: cached.server_time,
+              results: cached.results,
+              offlineCached: true,
+              offlineCachedAt: cached.savedAt,
+            }
+          }
+        }
+        throw error
+      }
+    },
     enabled,
+    networkMode: 'always',
+    refetchOnReconnect: true,
     retry: shouldRetryReservationQuery,
   })
 }
 
 export function useMyReservation(reservationId: string | undefined, enabled = true) {
-  return useQuery({
+  const queryClient = useQueryClient()
+  return useQuery<OfflineAware<ReservationDetail>>({
     queryKey: RESERVATIONS_QUERY_KEYS.detail(reservationId ?? ''),
-    queryFn: ({ signal }) => getMyReservation(reservationId!, signal),
+    queryFn: async ({ signal }) => {
+      const userId = resolveCurrentUserId(queryClient)
+      try {
+        const reservation = await getMyReservation(reservationId!, signal)
+        if (userId) {
+          upsertOfflineReservation(userId, reservation)
+        }
+        return reservation
+      } catch (error) {
+        if (userId && reservationId && isOfflineOrNetworkError(error)) {
+          const cached = loadOfflineReservationDetail(userId, reservationId)
+          if (cached) {
+            return {
+              ...cached.reservation,
+              offlineCached: true,
+              offlineCachedAt: cached.savedAt,
+            }
+          }
+        }
+        throw error
+      }
+    },
     enabled: Boolean(reservationId) && enabled,
+    networkMode: 'always',
+    refetchOnReconnect: true,
     retry: shouldRetryReservationQuery,
   })
 }
@@ -98,6 +172,10 @@ export function useCreateReservation() {
     mutationFn: ({ payload, idempotencyKey }: CreateReservationMutationInput) =>
       createReservation(payload, idempotencyKey ?? payload.client_request_id),
     onSuccess: (reservation) => {
+      const userId = resolveCurrentUserId(queryClient)
+      if (userId) {
+        upsertOfflineReservation(userId, reservation)
+      }
       queryClient.setQueryData(RESERVATIONS_QUERY_KEYS.detail(reservation.id), reservation)
       invalidateReservationCrossQueries(queryClient, {
         saleId: reservation.sale.id,
@@ -112,6 +190,10 @@ export function useCancelMyReservation() {
   return useMutation({
     mutationFn: (reservationId: string) => cancelMyReservation(reservationId),
     onSuccess: (reservation) => {
+      const userId = resolveCurrentUserId(queryClient)
+      if (userId) {
+        removeOfflineReservation(userId, reservation.id)
+      }
       queryClient.setQueryData(RESERVATIONS_QUERY_KEYS.detail(reservation.id), reservation)
       invalidateReservationCrossQueries(queryClient, {
         saleId: reservation.sale.id,

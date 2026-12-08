@@ -127,8 +127,9 @@ export function ReservationQrCard({
         Muestra este código al vendedor al retirar y realizar el pago.
       </p>
       <p className="mt-2 text-[11px] text-ink-500">
-        Este QR queda guardado temporalmente en tu dispositivo para mostrarlo incluso con poca señal
-        en el campus.
+        {qrQuery.data?.offlineCached
+          ? 'Mostrando ticket QR guardado en tu dispositivo (modo sin conexión).'
+          : 'Este QR queda guardado en tu dispositivo para mostrarlo incluso sin señal en el campus.'}
       </p>
     </div>
   )

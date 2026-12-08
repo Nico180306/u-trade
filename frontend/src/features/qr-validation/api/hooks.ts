@@ -1,12 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../api/client'
+import type { UserMe } from '../../auth/api'
+import { AUTH_QUERY_KEYS } from '../../auth/hooks'
+import { isOfflineOrNetworkError, loadKnownSession } from '../../auth/sessionCache'
 import { PUBLIC_DISCOVERY_QUERY_KEYS } from '../../public-discovery/api'
-import { RESERVATIONS_QUERY_KEYS } from '../../reservations/api'
+import { RESERVATIONS_QUERY_KEYS, type OfflineAware } from '../../reservations/api'
+import { loadOfflineQrTicket, saveOfflineQrTicket } from '../../reservations/offlineCache'
 import { SELLER_SALES_QUERY_KEYS } from '../../seller-sales/api'
 import {
   getReservationQr,
   validatePickup,
   type PickupValidationRequest,
+  type ReservationQRResponse,
 } from './qrValidationApi'
 
 export const QR_VALIDATION_QUERY_KEYS = {
@@ -27,14 +32,43 @@ function shouldRetryQrQuery(failureCount: number, error: unknown): boolean {
   ) {
     return false
   }
+  if (isOfflineOrNetworkError(error) && typeof navigator !== 'undefined' && !navigator.onLine) {
+    return false
+  }
   return failureCount < 1
 }
 
 export function useReservationQr(reservationId: string | undefined, enabled = true) {
-  return useQuery({
+  const queryClient = useQueryClient()
+  return useQuery<OfflineAware<ReservationQRResponse>>({
     queryKey: QR_VALIDATION_QUERY_KEYS.reservationQr(reservationId ?? ''),
-    queryFn: ({ signal }) => getReservationQr(reservationId!, signal),
+    queryFn: async ({ signal }) => {
+      const userId =
+        queryClient.getQueryData<UserMe | null>(AUTH_QUERY_KEYS.me)?.id ??
+        loadKnownSession()?.id ??
+        null
+      try {
+        const qr = await getReservationQr(reservationId!, signal)
+        if (userId) {
+          saveOfflineQrTicket(userId, qr)
+        }
+        return qr
+      } catch (error) {
+        if (userId && reservationId && isOfflineOrNetworkError(error)) {
+          const cached = loadOfflineQrTicket(userId, reservationId)
+          if (cached) {
+            return {
+              ...cached.qr,
+              offlineCached: true,
+              offlineCachedAt: cached.savedAt,
+            }
+          }
+        }
+        throw error
+      }
+    },
     enabled: Boolean(reservationId) && enabled,
+    networkMode: 'always',
     staleTime: Infinity,
     gcTime: RESERVATION_QR_GC_TIME_MS,
     refetchOnWindowFocus: false,

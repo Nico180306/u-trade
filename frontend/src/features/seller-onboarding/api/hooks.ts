@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../api/client'
 import { AUTH_QUERY_KEYS } from '../../auth/hooks'
+import { saveKnownSession } from '../../auth/sessionCache'
 import { PUBLIC_DISCOVERY_QUERY_KEYS } from '../../public-discovery/api/hooks'
 import {
   createSellerApplication,
@@ -95,6 +96,7 @@ export function useVerifyBuyerEmailOtp() {
   return useMutation({
     mutationFn: (payload: OTPCodeRequest) => verifyBuyerEmailOtp(payload),
     onSuccess: (user) => {
+      saveKnownSession(user)
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, user)
       invalidateVerificationAndSellerQueries(queryClient, user.seller_profile_id ?? undefined)
     },
@@ -116,6 +118,7 @@ export function useVerifyUisekOtp() {
   return useMutation({
     mutationFn: (payload: OTPCodeRequest) => verifyUisekOtp(payload),
     onSuccess: (user) => {
+      saveKnownSession(user)
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, user)
       invalidateVerificationAndSellerQueries(queryClient, user.seller_profile_id ?? undefined)
     },
