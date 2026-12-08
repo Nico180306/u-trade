@@ -56,7 +56,7 @@ pg_dump 16 (conexión directa) ──► validación en claro ──► age (cla
 
 ### 3.1 Equivalencia con `docs/ops/backups-r2-setup.md`
 
-La guía de preparación (Semana 1) usa otros nombres. **Mandan los del workflow**; actualizar esa guía queda pendiente para su responsable.
+La guía de preparación [`docs/ops/backups-r2-setup.md`](backups-r2-setup.md) ya está alineada con `daily-backup.yml` y ambos documentos usan los mismos 6 secretos, formato y retención. La tabla siguiente se conserva como referencia histórica frente a la versión inicial de Semana 1 (en todos los casos **mandan los del workflow**):
 
 | En `backups-r2-setup.md` | En `daily-backup.yml` | Diferencia |
 |---|---|---|

@@ -279,4 +279,4 @@ Rama `ops/qa-final-closure`. Entorno: `https://u-trade.pages.dev` con `develop` 
 ### Pendientes de esta ronda
 
 1. Resultados de iOS (QA-01, QA-03 y QA-05) antes del cierre de la venta "Ramos".
-2. Ejecutar *Daily database backup* (`workflow_dispatch`) cuando B fusione `feature/prod-hardening-be` y A cargue los secretos de R2.
+2. Ejecutar **Daily backup** (`.github/workflows/daily-backup.yml`, `workflow_dispatch`) cuando B fusione `feature/prod-hardening-be` y A cargue los secretos de R2.
