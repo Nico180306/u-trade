@@ -77,11 +77,12 @@ export function PublicSellerProfilePage() {
             </p>
           </div>
         </div>
-        <div className="mt-4 flex justify-end">
+        <div className="mt-4 flex justify-end empty:hidden">
           <ReportActionButton
             targetType="SELLER"
             targetId={seller.id}
             targetLabel="este emprendimiento"
+            targetSellerProfileId={seller.id}
           />
         </div>
 

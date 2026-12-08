@@ -37,6 +37,7 @@ class ReviewCreatedSerializer(serializers.ModelSerializer):
 class PublicReviewSerializer(serializers.ModelSerializer):
     buyer_display_name = serializers.SerializerMethodField()
     is_uisek_verified_buyer = serializers.SerializerMethodField()
+    is_own = serializers.SerializerMethodField()
 
     class Meta:
         model = Review
@@ -47,6 +48,7 @@ class PublicReviewSerializer(serializers.ModelSerializer):
             "created_at",
             "buyer_display_name",
             "is_uisek_verified_buyer",
+            "is_own",
         ]
         read_only_fields = fields
 
@@ -55,3 +57,9 @@ class PublicReviewSerializer(serializers.ModelSerializer):
 
     def get_is_uisek_verified_buyer(self, review: Review) -> bool:
         return review.buyer.uisek_email_verified_at is not None
+
+    def get_is_own(self, review: Review) -> bool:
+        """True solo si la reseña pertenece al usuario autenticado actual (sin exponer IDs)."""
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        return bool(user and user.is_authenticated and review.buyer_id == user.pk)

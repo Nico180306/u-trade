@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Countdown, Modal, Skeleton } from '../../../shared/components'
+import { useOnlineStatus } from '../../../shared/hooks/useOnlineStatus'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useMyPenalties } from '../../penalties/api'
@@ -34,8 +35,12 @@ export function ReservationDetailPage() {
   const locationState = (location.state as ReservationDetailLocationState | null) ?? null
   const justCreated = Boolean(locationState?.justCreated)
 
+  const isOnline = useOnlineStatus()
   const reservationQuery = useMyReservation(reservationId)
-  const penaltiesQuery = useMyPenalties(reservationQuery.data?.status === 'NO_SHOW')
+  const isOfflineView = !isOnline || Boolean(reservationQuery.data?.offlineCached)
+  const penaltiesQuery = useMyPenalties(
+    reservationQuery.data?.status === 'NO_SHOW' && isOnline,
+  )
   const cancelMutation = useCancelMyReservation()
   const { nowMs } = useServerClock(reservationQuery.data?.server_time ?? null)
 
@@ -151,6 +156,13 @@ export function ReservationDetailPage() {
           ← Volver a mis pedidos
         </Link>
       </div>
+
+      {reservation.offlineCached && (
+        <Alert variant="warning" title="Modo sin conexión · Copia local">
+          Estás viendo una copia guardada en tu dispositivo. Puedes mostrar tu código QR y el
+          código manual al vendedor; los cambios de estado se sincronizarán al recuperar internet.
+        </Alert>
+      )}
 
       {justCreated && reservation.status === 'CONFIRMED' && (
         <Alert variant="success" title="¡Reserva confirmada!">
@@ -445,13 +457,13 @@ export function ReservationDetailPage() {
               variant="danger"
               size="lg"
               fullWidth
-              disabled={!isCancelWindowOpen || cancelMutation.isPending}
+              disabled={!isCancelWindowOpen || isOfflineView || cancelMutation.isPending}
               onClick={() => {
                 cancelMutation.reset()
                 setCancelModalOpen(true)
               }}
             >
-              Cancelar reserva
+              {isOfflineView ? 'Conéctate a internet para cancelar' : 'Cancelar reserva'}
             </Button>
           </div>
         </section>

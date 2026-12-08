@@ -72,6 +72,7 @@ export function PublicReviewsSection({ sellerId }: PublicReviewsSectionProps) {
                     targetType="REVIEW"
                     targetId={review.id}
                     targetLabel="esta reseña"
+                    isOwnContent={review.is_own}
                   />
                 </div>
               </li>

@@ -245,12 +245,15 @@ def test_public_json_exposes_only_first_name_and_badge(seller_profile, make_deli
         "created_at",
         "buyer_display_name",
         "is_uisek_verified_buyer",
+        "is_own",
     }
     item = by_id[str(review.id)]
     assert item["buyer_display_name"] == "Lucía"
     assert item["is_uisek_verified_buyer"] is True
+    assert item["is_own"] is False
     others = [value for key, value in by_id.items() if key != str(review.id)]
     assert others[0]["is_uisek_verified_buyer"] is False
+    assert others[0]["is_own"] is False
     for secret in (
         "Fernández",
         "Mora",
@@ -324,6 +327,25 @@ def test_logged_in_list_does_not_write(buyer_client, seller_profile, make_delive
     _review(_make_buyer("q0@example.com"), make_delivered)
     _, ctx = _get_with_queries(buyer_client, list_url(seller_profile.id))
     assert write_statements(ctx) == []
+
+
+def test_list_marks_is_own_only_for_review_author(
+    buyer, other_buyer, buyer_client, seller_profile, make_delivered
+):
+    own_review = _review(buyer, make_delivered, rating=5, comment="Propia.")
+    other_review = _review(other_buyer, make_delivered, rating=4, comment="Ajena.")
+
+    guest_results = {
+        item["id"]: item["is_own"]
+        for item in make_client().get(list_url(seller_profile.id)).json()["results"]
+    }
+    assert guest_results == {str(own_review.id): False, str(other_review.id): False}
+
+    buyer_results = {
+        item["id"]: item["is_own"]
+        for item in buyer_client.get(list_url(seller_profile.id)).json()["results"]
+    }
+    assert buyer_results == {str(own_review.id): True, str(other_review.id): False}
 
 
 def test_post_error_bodies_are_uniform_json(buyer, buyer_client, make_delivered):
