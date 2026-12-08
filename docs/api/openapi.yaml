@@ -1,0 +1,4214 @@
+openapi: 3.0.3
+info:
+  title: U-Trade API
+  version: 1.2.0
+  description: 'API REST de U-Trade v1.2. Autenticación por sesión Django + CSRF.
+    Errores uniformes: {"code", "message", "details"}. Fechas en UTC ISO-8601.'
+paths:
+  /api/v1/auth/csrf/:
+    get:
+      operationId: auth_csrf
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '204':
+          description: Emite la cookie csrftoken.
+  /api/v1/auth/email-otp/request/:
+    post:
+      operationId: auth_email_otp_request
+      summary: Envía un OTP de 6 dígitos al correo de registro (BUYER_EMAIL).
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OTPRequestResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/auth/email-otp/verify/:
+    post:
+      operationId: auth_email_otp_verify
+      summary: 'Verifica el OTP BUYER_EMAIL (atajo: @uisek.edu.ec verifica también
+        UISEK).'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OTPCodeRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserMe'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/auth/login/:
+    post:
+      operationId: auth_login
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserMe'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: auth_logout
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: Sin contenido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserMe'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: 'NOT_AUTHENTICATED: no hay sesión activa.'
+    patch:
+      operationId: auth_me_update
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserMe'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/auth/me/delete/:
+    post:
+      operationId: auth_me_delete
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountDeleteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: Sin contenido.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/auth/password-change/:
+    post:
+      operationId: auth_password_change
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: Sin contenido.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/auth/password-reset/confirm/:
+    post:
+      operationId: auth_password_reset_confirm
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '204':
+          description: Sin contenido.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/auth/password-reset/request/:
+    post:
+      operationId: auth_password_reset_request
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '204':
+          description: Sin contenido.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/auth/register/:
+    post:
+      operationId: auth_register
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserMe'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/cron/sweep/:
+    post:
+      operationId: cron_sweep
+      description: |-
+        Barrido periódico invocado por GitHub Actions. El middleware exige X-Cron-Secret.
+
+        Materializa las ausencias de todos los compradores (una transacción corta por comprador).
+        `status` es "partial" si algún comprador falló (se registró en el log y el resto siguió).
+      tags:
+      - core
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CronSweepResponse'
+          description: ''
+  /api/v1/health/:
+    get:
+      operationId: health_check
+      description: Health check público (exento del secreto de proxy). Solo lectura.
+      tags:
+      - core
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthUnavailableResponse'
+          description: ''
+  /api/v1/media/upload-signature/:
+    post:
+      operationId: media_upload_signature
+      description: |-
+        Firma una subida directa a Cloudinary.
+
+        El frontend debe enviar a upload_url un FormData con file más cada clave de upload_params,
+        tal cual y sin agregar ningún otro campo.
+      summary: Firma una subida directa de imagen a Cloudinary (jpg, png, webp; hasta
+        3 MB).
+      tags:
+      - media
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadSignatureRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadSignature'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/penalties/{id}/dispute/:
+    post:
+      operationId: penalties_dispute_create
+      description: 'Antes de validar, materializa las ausencias pendientes del comprador
+        (se confirman aunque la disputa falle). 409: STRIKE_VOIDED, DISPUTE_ALREADY_EXISTS
+        o DISPUTE_WINDOW_CLOSED (details.dispute_deadline_at).'
+      summary: Disputa un strike propio dentro de las 72 h siguientes a su emisión.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - penalties
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisputeCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisputeCreated'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/penalties/me/:
+    get:
+      operationId: penalties_me
+      description: 'Incluye la proyección de ausencias pendientes: reservas CONFIRMED
+        en ventas CLOSED que el sistema aún no materializó como NO_SHOW. Este GET
+        nunca las materializa.'
+      summary: Mis strikes, suspensiones y disputas (solo lectura).
+      tags:
+      - penalties
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PenaltiesOverview'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reports/:
+    post:
+      operationId: reports_create
+      description: 404 NOT_FOUND si el elemento no existe o no es visible públicamente;
+        403 CANNOT_REPORT_OWN_TARGET si es propio; 409 REPORT_ALREADY_EXISTS si ya
+        tienes un reporte abierto sobre el mismo elemento.
+      summary: Reporta un emprendimiento, una venta o una reseña.
+      tags:
+      - reports
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportCreated'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reservations/:
+    post:
+      operationId: reservations_create
+      description: '201 si se creó. 200 si el mismo comprador repite el mismo `client_request_id`
+        con el mismo payload (devuelve la reserva original sin volver a descontar
+        stock). Mismo `client_request_id` con otro payload: 409 IDEMPOTENCY_KEY_REUSED.'
+      summary: Crea una reserva (idempotente por client_request_id).
+      tags:
+      - reservations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationDetail'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationDetail'
+          description: Reintento idempotente.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reservations/{id}/:
+    get:
+      operationId: reservations_retrieve
+      summary: Detalle de una reserva propia.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reservations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationDetail'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reservations/{id}/cancel/:
+    post:
+      operationId: reservations_cancel
+      summary: Cancela una reserva propia hasta 30 min antes del fin de la venta (sin
+        strike).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reservations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationDetail'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reservations/{id}/qr/:
+    get:
+      operationId: reservations_qr_retrieve
+      description: Endpoint 100% de solo lectura. Devuelve el payload QR firmado con
+        HMAC-SHA256 para reservas propias en estado `CONFIRMED`.
+      summary: Obtiene el código QR firmado de una reserva confirmada propia.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reservations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationQRResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reservations/{id}/review/:
+    post:
+      operationId: reservations_review_create
+      description: 'Solo el comprador dueño de una reserva DELIVERED. 403 CANNOT_REVIEW_OWN_SALE;
+        404 NOT_FOUND si la reserva no es tuya; 409 RESERVATION_NOT_DELIVERED, REVIEW_ALREADY_EXISTS
+        o SELLER_COOLDOWN_30D (details.cooldown_until): máximo 1 reseña por emprendimiento
+        cada 30 días.'
+      summary: Califica un pedido entregado (reseña verificada 1:1).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewCreated'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reservations/me/:
+    get:
+      operationId: reservations_me_list
+      summary: Mis pedidos, del más reciente al más antiguo.
+      tags:
+      - reservations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationListResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/sales/:
+    get:
+      operationId: public_sales_list
+      summary: Ventas públicas reservables (por defecto, las de hoy en Ecuador).
+      parameters:
+      - in: query
+        name: phase
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - UPCOMING
+        description: 'Filtra por fase derivada: UPCOMING o ACTIVE.'
+      - in: query
+        name: scope
+        schema:
+          type: string
+          enum:
+          - all
+          - today
+          - upcoming
+        description: 'today (por defecto): ventas que se cruzan con el día de hoy
+          en America/Guayaquil. upcoming / all: todas las ventas aún reservables.'
+      - in: query
+        name: seller_id
+        schema:
+          type: string
+          format: uuid
+        description: Solo las ventas de este vendedor (perfil público).
+      tags:
+      - sales-public
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSaleListResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/sales/{id}/:
+    get:
+      operationId: public_sales_retrieve
+      summary: Detalle público de una venta reservable, con sus productos activos.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales-public
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSaleDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/reservations/{id}/release/:
+    post:
+      operationId: seller_reservations_release
+      summary: Libera una reserva (solo venta ACTIVE y tras el candado de 30 min;
+        0 strikes).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - seller-reservations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationReleaseRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerReservationDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/reservations/validate-pickup/:
+    post:
+      operationId: seller_reservations_validate_pickup
+      description: Acepta exclusivamente `{ qr_payload }` o `{ sale_id, public_code
+        }`. Solo opera en fases `ACTIVE` o `RECONCILING` sobre reservas `CONFIRMED`
+        de ventas del vendedor autenticado.
+      summary: Valida un código QR o código manual y marca la reserva como entregada.
+      tags:
+      - seller-reservations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickupValidationRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerReservationDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/:
+    get:
+      operationId: seller_sales_list
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Ventas del vendedor, de la más reciente a la más antigua.
+      parameters:
+      - in: query
+        name: status
+        schema:
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - CANCELLED
+          type: string
+          minLength: 1
+        description: |-
+          * `DRAFT` - Borrador
+          * `PUBLISHED` - Publicada
+          * `CANCELLED` - Cancelada
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sale'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    post:
+      operationId: seller_sales_create
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Crea una venta en borrador.
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaleCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/:
+    get:
+      operationId: seller_sales_retrieve
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    patch:
+      operationId: seller_sales_update
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Edita una venta (no si está cancelada o ya terminó).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSaleUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/cancel/:
+    post:
+      operationId: seller_sales_cancel
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Cancela un borrador o una venta publicada que no ha terminado.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/duplicate/:
+    post:
+      operationId: seller_sales_duplicate
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Duplica la venta y sus productos activos en un nuevo borrador.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/items/:
+    get:
+      operationId: seller_sale_items_list
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SaleItem'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    post:
+      operationId: seller_sale_items_create
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaleItemCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleItem'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/items/{item_id}/:
+    patch:
+      operationId: seller_sale_items_update
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Edita un producto. En venta publicada el stock solo cambia con adjust-stock.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSaleItemUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleItem'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    delete:
+      operationId: seller_sale_items_delete
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: Sin contenido.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/items/{item_id}/adjust-stock/:
+    post:
+      operationId: seller_sale_items_adjust_stock
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Suma o resta stock (delta) en una venta publicada que no ha terminado.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockAdjustRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleItem'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/publish/:
+    post:
+      operationId: seller_sales_publish
+      description: 'Base: permisos de vendedor activo y utilidades de lectura con
+        propiedad estricta.'
+      summary: Publica un borrador con al menos un producto activo.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/seller/sales/{id}/reservations/:
+    get:
+      operationId: seller_sale_reservations_list
+      summary: Reservas de una venta propia, en orden de llegada.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - seller-reservations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerReservationListResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/sellers/{id}/:
+    get:
+      operationId: sellers_profile_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sellers
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerPublicProfile'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: 'NOT_FOUND: no existe o no está activo.'
+  /api/v1/sellers/{id}/reviews/:
+    get:
+      operationId: sellers_reviews_list
+      description: 'Ordenadas de la más reciente a la más antigua. Paginación limit/offset:
+        limit por defecto 20, máximo 50. Del comprador solo se muestra el primer nombre
+        y la insignia de comprador UISEK verificado.'
+      summary: Reseñas visibles de un emprendimiento (público).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: limit
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - name: offset
+        required: false
+        in: query
+        description: El índice inicial a partir del cual devolver los resultados.
+        schema:
+          type: integer
+      tags:
+      - reviews
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPublicReviewList'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: 'NOT_FOUND: no existe o no está activo.'
+  /api/v1/sellers/applications/:
+    post:
+      operationId: sellers_applications_create
+      tags:
+      - sellers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SellerApplicationCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerApplication'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/sellers/applications/me/:
+    get:
+      operationId: sellers_applications_me
+      description: Devuelve todas las solicitudes ordenadas por -created_at. El primer
+        elemento es la solicitud vigente; lista vacía si el usuario nunca postuló.
+      summary: Solicitudes del usuario, de la más reciente a la más antigua.
+      tags:
+      - sellers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SellerApplication'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/sellers/me/:
+    get:
+      operationId: sellers_me_retrieve
+      summary: Perfil completo del vendedor autenticado (incluye contact_phone).
+      tags:
+      - sellers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOwnProfile'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    patch:
+      operationId: sellers_me_update
+      tags:
+      - sellers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSellerProfileUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOwnProfile'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/sellers/uisek-otp/request/:
+    post:
+      operationId: sellers_uisek_otp_request
+      summary: Envía un OTP al correo institucional @uisek.edu.ec (UISEK_SELLER).
+      tags:
+      - sellers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UisekOTPRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OTPRequestResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/sellers/uisek-otp/verify/:
+    post:
+      operationId: sellers_uisek_otp_verify
+      summary: Verifica el OTP UISEK_SELLER y vincula el correo institucional.
+      tags:
+      - sellers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OTPCodeRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserMe'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+components:
+  schemas:
+    AccountDeleteRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - current_password
+    CronSweepResponse:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/CronSweepResponseStatusEnum'
+        materialized:
+          type: integer
+        strikes_created:
+          type: integer
+        suspensions_created:
+          type: integer
+        failed:
+          type: integer
+      required:
+      - failed
+      - materialized
+      - status
+      - strikes_created
+      - suspensions_created
+    CronSweepResponseStatusEnum:
+      enum:
+      - ok
+      - partial
+      type: string
+      description: |-
+        * `ok` - ok
+        * `partial` - partial
+    Dispute:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        strike_id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DisputeStatusEnum'
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        resolution_note:
+          type: string
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - reason
+      - resolution_note
+      - resolved_at
+      - status
+      - strike_id
+    DisputeCreateRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - reason
+    DisputeCreated:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        strike_id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DisputeStatusEnum'
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        resolution_note:
+          type: string
+          readOnly: true
+        server_time:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - reason
+      - resolution_note
+      - resolved_at
+      - server_time
+      - status
+      - strike_id
+    DisputeStatusEnum:
+      enum:
+      - OPEN
+      - APPROVED
+      - REJECTED
+      type: string
+      description: |-
+        * `OPEN` - Abierta
+        * `APPROVED` - Aprobada
+        * `REJECTED` - Rechazada
+    ErrorCodeEnum:
+      enum:
+      - VALIDATION_ERROR
+      - PARSE_ERROR
+      - NOT_AUTHENTICATED
+      - PERMISSION_DENIED
+      - CSRF_FAILED
+      - NOT_FOUND
+      - METHOD_NOT_ALLOWED
+      - NOT_ACCEPTABLE
+      - UNSUPPORTED_MEDIA_TYPE
+      - THROTTLED
+      - INTERNAL_ERROR
+      - FORBIDDEN_PROXY
+      - UNAUTHORIZED
+      - CONSENT_REQUIRED
+      - DISPOSABLE_EMAIL
+      - EMAIL_ALREADY_REGISTERED
+      - INVALID_CREDENTIALS
+      - INVALID_PASSWORD
+      - INVALID_RESET_TOKEN
+      - EMAIL_ALREADY_VERIFIED
+      - UISEK_ALREADY_VERIFIED
+      - UISEK_EMAIL_ALREADY_IN_USE
+      - INVALID_UISEK_EMAIL
+      - OTP_INVALID
+      - OTP_EXPIRED_OR_INVALID
+      - OTP_LOCKED
+      - OTP_RATE_LIMITED
+      - EMAIL_DELIVERY_FAILED
+      - UISEK_NOT_VERIFIED
+      - ALREADY_A_SELLER
+      - SELLER_APPLICATION_ALREADY_PENDING
+      - SELLER_APPLICATION_NOT_PENDING
+      - REJECTION_REASON_REQUIRED
+      - NOT_A_SELLER
+      - INVALID_MEDIA_ASSET
+      - MEDIA_NOT_CONFIGURED
+      - SALE_PHASE_INVALID
+      - SALE_REQUIRES_ITEMS
+      - SALE_INVALID_SCHEDULE
+      - STOCK_EDIT_REQUIRES_DELTA
+      - ITEM_HAS_RESERVATIONS
+      - INSUFFICIENT_STOCK
+      - INVALID_STOCK_ADJUSTMENT
+      - SELLER_HAS_ACTIVE_SALES
+      - EMAIL_NOT_VERIFIED
+      - USER_SUSPENDED
+      - TOO_MANY_ACTIVE_RESERVATIONS
+      - CANNOT_RESERVE_OWN_SALE
+      - MAX_PER_BUYER_EXCEEDED
+      - IDEMPOTENCY_KEY_REUSED
+      - PUBLIC_CODE_GENERATION_FAILED
+      - RESERVATION_NOT_CONFIRMED
+      - CANCELLATION_WINDOW_CLOSED
+      - RELEASE_REASON_REQUIRED
+      - RELEASE_LOCK_ACTIVE
+      - QR_INVALID_FORMAT
+      - QR_INVALID_SIGNATURE
+      - QR_INVALID_OWNER
+      - PICKUP_CODE_NOT_FOUND
+      - ALREADY_DELIVERED
+      - STRIKE_VOIDED
+      - STRIKE_ALREADY_VOIDED
+      - VOID_REASON_REQUIRED
+      - DISPUTE_ALREADY_EXISTS
+      - DISPUTE_WINDOW_CLOSED
+      - DISPUTE_NOT_OPEN
+      - RESOLUTION_NOTE_REQUIRED
+      - RESERVATION_NOT_DELIVERED
+      - REVIEW_ALREADY_EXISTS
+      - SELLER_COOLDOWN_30D
+      - CANNOT_REVIEW_OWN_SALE
+      - MODERATION_REASON_REQUIRED
+      - REVIEW_ALREADY_HIDDEN
+      - REVIEW_NOT_HIDDEN
+      - REPORT_ALREADY_EXISTS
+      - CANNOT_REPORT_OWN_TARGET
+      - REPORT_NOT_OPEN
+      type: string
+      description: |-
+        * `VALIDATION_ERROR` - Validation Error
+        * `PARSE_ERROR` - Parse Error
+        * `NOT_AUTHENTICATED` - Not Authenticated
+        * `PERMISSION_DENIED` - Permission Denied
+        * `CSRF_FAILED` - Csrf Failed
+        * `NOT_FOUND` - Not Found
+        * `METHOD_NOT_ALLOWED` - Method Not Allowed
+        * `NOT_ACCEPTABLE` - Not Acceptable
+        * `UNSUPPORTED_MEDIA_TYPE` - Unsupported Media Type
+        * `THROTTLED` - Throttled
+        * `INTERNAL_ERROR` - Internal Error
+        * `FORBIDDEN_PROXY` - Forbidden Proxy
+        * `UNAUTHORIZED` - Unauthorized
+        * `CONSENT_REQUIRED` - Consent Required
+        * `DISPOSABLE_EMAIL` - Disposable Email
+        * `EMAIL_ALREADY_REGISTERED` - Email Already Registered
+        * `INVALID_CREDENTIALS` - Invalid Credentials
+        * `INVALID_PASSWORD` - Invalid Password
+        * `INVALID_RESET_TOKEN` - Invalid Reset Token
+        * `EMAIL_ALREADY_VERIFIED` - Email Already Verified
+        * `UISEK_ALREADY_VERIFIED` - Uisek Already Verified
+        * `UISEK_EMAIL_ALREADY_IN_USE` - Uisek Email Already In Use
+        * `INVALID_UISEK_EMAIL` - Invalid Uisek Email
+        * `OTP_INVALID` - Otp Invalid
+        * `OTP_EXPIRED_OR_INVALID` - Otp Expired Or Invalid
+        * `OTP_LOCKED` - Otp Locked
+        * `OTP_RATE_LIMITED` - Otp Rate Limited
+        * `EMAIL_DELIVERY_FAILED` - Email Delivery Failed
+        * `UISEK_NOT_VERIFIED` - Uisek Not Verified
+        * `ALREADY_A_SELLER` - Already A Seller
+        * `SELLER_APPLICATION_ALREADY_PENDING` - Seller Application Already Pending
+        * `SELLER_APPLICATION_NOT_PENDING` - Seller Application Not Pending
+        * `REJECTION_REASON_REQUIRED` - Rejection Reason Required
+        * `NOT_A_SELLER` - Not A Seller
+        * `INVALID_MEDIA_ASSET` - Invalid Media Asset
+        * `MEDIA_NOT_CONFIGURED` - Media Not Configured
+        * `SALE_PHASE_INVALID` - Sale Phase Invalid
+        * `SALE_REQUIRES_ITEMS` - Sale Requires Items
+        * `SALE_INVALID_SCHEDULE` - Sale Invalid Schedule
+        * `STOCK_EDIT_REQUIRES_DELTA` - Stock Edit Requires Delta
+        * `ITEM_HAS_RESERVATIONS` - Item Has Reservations
+        * `INSUFFICIENT_STOCK` - Insufficient Stock
+        * `INVALID_STOCK_ADJUSTMENT` - Invalid Stock Adjustment
+        * `SELLER_HAS_ACTIVE_SALES` - Seller Has Active Sales
+        * `EMAIL_NOT_VERIFIED` - Email Not Verified
+        * `USER_SUSPENDED` - User Suspended
+        * `TOO_MANY_ACTIVE_RESERVATIONS` - Too Many Active Reservations
+        * `CANNOT_RESERVE_OWN_SALE` - Cannot Reserve Own Sale
+        * `MAX_PER_BUYER_EXCEEDED` - Max Per Buyer Exceeded
+        * `IDEMPOTENCY_KEY_REUSED` - Idempotency Key Reused
+        * `PUBLIC_CODE_GENERATION_FAILED` - Public Code Generation Failed
+        * `RESERVATION_NOT_CONFIRMED` - Reservation Not Confirmed
+        * `CANCELLATION_WINDOW_CLOSED` - Cancellation Window Closed
+        * `RELEASE_REASON_REQUIRED` - Release Reason Required
+        * `RELEASE_LOCK_ACTIVE` - Release Lock Active
+        * `QR_INVALID_FORMAT` - Qr Invalid Format
+        * `QR_INVALID_SIGNATURE` - Qr Invalid Signature
+        * `QR_INVALID_OWNER` - Qr Invalid Owner
+        * `PICKUP_CODE_NOT_FOUND` - Pickup Code Not Found
+        * `ALREADY_DELIVERED` - Already Delivered
+        * `STRIKE_VOIDED` - Strike Voided
+        * `STRIKE_ALREADY_VOIDED` - Strike Already Voided
+        * `VOID_REASON_REQUIRED` - Void Reason Required
+        * `DISPUTE_ALREADY_EXISTS` - Dispute Already Exists
+        * `DISPUTE_WINDOW_CLOSED` - Dispute Window Closed
+        * `DISPUTE_NOT_OPEN` - Dispute Not Open
+        * `RESOLUTION_NOTE_REQUIRED` - Resolution Note Required
+        * `RESERVATION_NOT_DELIVERED` - Reservation Not Delivered
+        * `REVIEW_ALREADY_EXISTS` - Review Already Exists
+        * `SELLER_COOLDOWN_30D` - Seller Cooldown 30D
+        * `CANNOT_REVIEW_OWN_SALE` - Cannot Review Own Sale
+        * `MODERATION_REASON_REQUIRED` - Moderation Reason Required
+        * `REVIEW_ALREADY_HIDDEN` - Review Already Hidden
+        * `REVIEW_NOT_HIDDEN` - Review Not Hidden
+        * `REPORT_ALREADY_EXISTS` - Report Already Exists
+        * `CANNOT_REPORT_OWN_TARGET` - Cannot Report Own Target
+        * `REPORT_NOT_OPEN` - Report Not Open
+    ErrorResponse:
+      type: object
+      description: Formato uniforme de errores de la API (solo documentación OpenAPI).
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCodeEnum'
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: {}
+      required:
+      - code
+      - details
+      - message
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        database:
+          type: string
+        server_time:
+          type: string
+          format: date-time
+      required:
+      - database
+      - server_time
+      - status
+    HealthUnavailableResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        database:
+          type: string
+        server_time:
+          type: string
+          format: date-time
+      required:
+      - database
+      - server_time
+      - status
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - email
+      - password
+    NullEnum:
+      enum:
+      - null
+    OTPCodeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 6
+          pattern: ^\d{6}$
+      required:
+      - code
+    OTPRequestResponse:
+      type: object
+      properties:
+        purpose:
+          allOf:
+          - $ref: '#/components/schemas/PurposeEnum'
+          readOnly: true
+        target_email:
+          type: string
+          format: email
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - expires_at
+      - purpose
+      - target_email
+    PaginatedPublicReviewList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=400&limit=100
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?offset=200&limit=100
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicReview'
+    PasswordChangeRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - current_password
+      - new_password
+    PasswordResetConfirmRequest:
+      type: object
+      properties:
+        uid:
+          type: string
+          minLength: 1
+          maxLength: 64
+        token:
+          type: string
+          minLength: 1
+          maxLength: 128
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - new_password
+      - token
+      - uid
+    PasswordResetRequestRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+      required:
+      - email
+    PatchedProfileUpdateRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          maxLength: 150
+        phone_number:
+          type: string
+          maxLength: 20
+    PatchedSaleItemUpdateRequest:
+      type: object
+      description: |-
+        Incluye initial_stock y available_stock para que, en una venta publicada, el servicio
+        responda STOCK_EDIT_REQUIRES_DELTA en lugar de ignorarlos en silencio.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        initial_stock:
+          type: integer
+          minimum: 1
+        available_stock:
+          type: integer
+          minimum: 0
+        image_url:
+          type: string
+          maxLength: 500
+        image_public_id:
+          type: string
+          maxLength: 255
+        max_per_buyer:
+          type: integer
+          minimum: 1
+        display_order:
+          type: integer
+          minimum: 0
+        is_active:
+          type: boolean
+    PatchedSaleUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 140
+        description:
+          type: string
+          maxLength: 2000
+        location_text:
+          type: string
+          minLength: 1
+          maxLength: 255
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        accepted_payment_methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodEnum'
+    PatchedSellerProfileUpdateRequest:
+      type: object
+      description: El logo se valida contra Cloudinary en services (INVALID_MEDIA_ASSET).
+      properties:
+        venture_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        contact_phone:
+          type: string
+          minLength: 1
+          maxLength: 20
+          pattern: ^\+?[0-9][0-9 \-]{6,18}$
+        logo_url:
+          type: string
+          nullable: true
+          maxLength: 500
+        logo_public_id:
+          type: string
+          nullable: true
+          maxLength: 255
+    PaymentMethodEnum:
+      enum:
+      - CASH
+      - TRANSFER
+      - DEUNA
+      - PEIGO
+      type: string
+      description: |-
+        * `CASH` - Efectivo
+        * `TRANSFER` - Transferencia
+        * `DEUNA` - DeUna
+        * `PEIGO` - Peigo
+    PenaltiesOverview:
+      type: object
+      properties:
+        server_time:
+          type: string
+          format: date-time
+        strike_threshold:
+          type: integer
+        strike_window_days:
+          type: integer
+        suspension_days:
+          type: integer
+        dispute_window_hours:
+          type: integer
+        valid_strikes_count:
+          type: integer
+        strikes_toward_suspension:
+          type: integer
+        active_suspension:
+          allOf:
+          - $ref: '#/components/schemas/Suspension'
+          nullable: true
+        strikes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Strike'
+        suspensions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Suspension'
+        pending_no_shows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingNoShow'
+        projected_strikes_toward_suspension:
+          type: integer
+        projected_new_suspension:
+          type: boolean
+      required:
+      - active_suspension
+      - dispute_window_hours
+      - pending_no_shows
+      - projected_new_suspension
+      - projected_strikes_toward_suspension
+      - server_time
+      - strike_threshold
+      - strike_window_days
+      - strikes
+      - strikes_toward_suspension
+      - suspension_days
+      - suspensions
+      - valid_strikes_count
+    PenaltyReservation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        public_code:
+          type: string
+          readOnly: true
+        sale:
+          $ref: '#/components/schemas/PenaltySale'
+      required:
+      - id
+      - public_code
+      - sale
+    PenaltySale:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        venture_name:
+          type: string
+      required:
+      - ends_at
+      - id
+      - starts_at
+      - title
+      - venture_name
+    PendingNoShow:
+      type: object
+      description: 'Ausencia proyectada: reserva CONFIRMED en venta CLOSED que aún
+        no se materializó.'
+      properties:
+        reservation_id:
+          type: string
+          format: uuid
+        public_code:
+          type: string
+          readOnly: true
+        sale:
+          $ref: '#/components/schemas/PenaltySale'
+      required:
+      - public_code
+      - reservation_id
+      - sale
+    PhaseEnum:
+      enum:
+      - UPCOMING
+      - ACTIVE
+      type: string
+      description: |-
+        * `UPCOMING` - UPCOMING
+        * `ACTIVE` - ACTIVE
+    PickupValidationRequest:
+      type: object
+      description: Entrada para validar entrega por QR (`qr_payload`) o código manual.
+      properties:
+        qr_payload:
+          type: string
+          nullable: true
+          description: Cadena firmada `UTRADE:v1:<reservation_uuid>:<hmac_sha256_b64url>`.
+          maxLength: 256
+        sale_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: UUID de la venta propia (obligatorio junto a `public_code`
+            en modo manual).
+        public_code:
+          type: string
+          nullable: true
+          description: Código público de respaldo de la reserva (ej. `UT-7K9P2M`).
+          maxLength: 32
+    PublicReview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        rating:
+          type: integer
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        buyer_display_name:
+          type: string
+          readOnly: true
+        is_uisek_verified_buyer:
+          type: boolean
+          readOnly: true
+        is_own:
+          type: boolean
+          description: True solo si la reseña pertenece al usuario autenticado actual
+            (sin exponer IDs).
+          readOnly: true
+      required:
+      - buyer_display_name
+      - comment
+      - created_at
+      - id
+      - is_own
+      - is_uisek_verified_buyer
+      - rating
+    PublicSaleDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        location_text:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        phase:
+          allOf:
+          - $ref: '#/components/schemas/PhaseEnum'
+          readOnly: true
+        accepted_payment_methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        total_available_stock:
+          type: integer
+          readOnly: true
+        items_count:
+          type: integer
+          readOnly: true
+        min_unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          readOnly: true
+        cover_image_url:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        seller:
+          allOf:
+          - $ref: '#/components/schemas/PublicSaleSeller'
+          readOnly: true
+        server_time:
+          type: string
+          format: date-time
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSaleItem'
+          readOnly: true
+      required:
+      - accepted_payment_methods
+      - cover_image_url
+      - description
+      - ends_at
+      - id
+      - items
+      - items_count
+      - location_text
+      - min_unit_price
+      - phase
+      - seller
+      - server_time
+      - starts_at
+      - title
+      - total_available_stock
+    PublicSaleItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        image_url:
+          type: string
+          format: uri
+          readOnly: true
+        available_stock:
+          type: integer
+          readOnly: true
+        max_per_buyer:
+          type: integer
+          readOnly: true
+        display_order:
+          type: integer
+          readOnly: true
+      required:
+      - available_stock
+      - description
+      - display_order
+      - id
+      - image_url
+      - max_per_buyer
+      - name
+      - unit_price
+    PublicSaleListResponse:
+      type: object
+      properties:
+        server_time:
+          type: string
+          format: date-time
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSaleSummary'
+      required:
+      - results
+      - server_time
+    PublicSaleSeller:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        venture_name:
+          type: string
+          readOnly: true
+        logo_url:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+        avg_rating:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+          readOnly: true
+        reviews_count:
+          type: integer
+          readOnly: true
+        releases_count:
+          type: integer
+          readOnly: true
+      required:
+      - avg_rating
+      - id
+      - logo_url
+      - releases_count
+      - reviews_count
+      - venture_name
+    PublicSaleSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        location_text:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        phase:
+          allOf:
+          - $ref: '#/components/schemas/PhaseEnum'
+          readOnly: true
+        accepted_payment_methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        total_available_stock:
+          type: integer
+          readOnly: true
+        items_count:
+          type: integer
+          readOnly: true
+        min_unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          readOnly: true
+        cover_image_url:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        seller:
+          allOf:
+          - $ref: '#/components/schemas/PublicSaleSeller'
+          readOnly: true
+      required:
+      - accepted_payment_methods
+      - cover_image_url
+      - description
+      - ends_at
+      - id
+      - items_count
+      - location_text
+      - min_unit_price
+      - phase
+      - seller
+      - starts_at
+      - title
+      - total_available_stock
+    PurposeEnum:
+      enum:
+      - BUYER_EMAIL
+      - UISEK_SELLER
+      type: string
+      description: |-
+        * `BUYER_EMAIL` - Correo personal del comprador
+        * `UISEK_SELLER` - Correo institucional del vendedor
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone_number:
+          type: string
+          maxLength: 20
+        accept_terms:
+          type: boolean
+        accept_privacy:
+          type: boolean
+      required:
+      - accept_privacy
+      - accept_terms
+      - email
+      - full_name
+      - password
+    ReportCategoryEnum:
+      enum:
+      - FRAUD
+      - INAPPROPRIATE_CONTENT
+      - PROHIBITED_ITEM
+      - HARASSMENT
+      - SPAM
+      - OTHER
+      type: string
+      description: |-
+        * `FRAUD` - Fraude o estafa
+        * `INAPPROPRIATE_CONTENT` - Contenido inapropiado
+        * `PROHIBITED_ITEM` - Producto prohibido
+        * `HARASSMENT` - Acoso o trato indebido
+        * `SPAM` - Spam
+        * `OTHER` - Otro
+    ReportCreateRequest:
+      type: object
+      properties:
+        target_type:
+          $ref: '#/components/schemas/ReportTargetTypeEnum'
+        target_id:
+          type: string
+          format: uuid
+        category:
+          $ref: '#/components/schemas/ReportCategoryEnum'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - category
+      - reason
+      - target_id
+      - target_type
+    ReportCreated:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        target_type:
+          allOf:
+          - $ref: '#/components/schemas/ReportTargetTypeEnum'
+          readOnly: true
+        target_id:
+          type: string
+          format: uuid
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/ReportCategoryEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReportStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - created_at
+      - id
+      - status
+      - target_id
+      - target_type
+    ReportStatusEnum:
+      enum:
+      - OPEN
+      - RESOLVED
+      - DISMISSED
+      type: string
+      description: |-
+        * `OPEN` - Abierto
+        * `RESOLVED` - Resuelto
+        * `DISMISSED` - Descartado
+    ReportTargetTypeEnum:
+      enum:
+      - SELLER
+      - REVIEW
+      - SALE
+      type: string
+      description: |-
+        * `SELLER` - Emprendimiento
+        * `REVIEW` - Reseña
+        * `SALE` - Venta
+    Reservation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        public_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReservationStatusEnum'
+          readOnly: true
+        total_amount_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        sale:
+          allOf:
+          - $ref: '#/components/schemas/ReservationSale'
+          readOnly: true
+        seller:
+          allOf:
+          - $ref: '#/components/schemas/ReservationSeller'
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationLine'
+          readOnly: true
+        can_cancel:
+          type: boolean
+          readOnly: true
+        cancel_deadline_at:
+          type: string
+          format: date-time
+          readOnly: true
+        can_review:
+          type: boolean
+          readOnly: true
+        review_ineligibility_reason:
+          nullable: true
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/ReviewIneligibilityReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancellation_reason:
+          type: string
+          readOnly: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - can_cancel
+      - can_review
+      - cancel_deadline_at
+      - cancellation_reason
+      - cancelled_at
+      - created_at
+      - delivered_at
+      - id
+      - items
+      - public_code
+      - review_ineligibility_reason
+      - sale
+      - seller
+      - status
+      - total_amount_snapshot
+      - updated_at
+    ReservationBuyer:
+      type: object
+      description: 'Datos mínimos del comprador para entregar el pedido: solo el nombre
+        (LOPDP).'
+      properties:
+        full_name:
+          type: string
+          readOnly: true
+      required:
+      - full_name
+    ReservationCreateRequest:
+      type: object
+      properties:
+        sale_id:
+          type: string
+          format: uuid
+        client_request_id:
+          type: string
+          format: uuid
+          description: UUID generado por el cliente para cada intento de reserva (idempotencia).
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationItemInputRequest'
+      required:
+      - client_request_id
+      - items
+      - sale_id
+    ReservationDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        public_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReservationStatusEnum'
+          readOnly: true
+        total_amount_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        sale:
+          allOf:
+          - $ref: '#/components/schemas/ReservationSale'
+          readOnly: true
+        seller:
+          allOf:
+          - $ref: '#/components/schemas/ReservationSeller'
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationLine'
+          readOnly: true
+        can_cancel:
+          type: boolean
+          readOnly: true
+        cancel_deadline_at:
+          type: string
+          format: date-time
+          readOnly: true
+        can_review:
+          type: boolean
+          readOnly: true
+        review_ineligibility_reason:
+          nullable: true
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/ReviewIneligibilityReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancellation_reason:
+          type: string
+          readOnly: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        server_time:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - can_cancel
+      - can_review
+      - cancel_deadline_at
+      - cancellation_reason
+      - cancelled_at
+      - created_at
+      - delivered_at
+      - id
+      - items
+      - public_code
+      - review_ineligibility_reason
+      - sale
+      - seller
+      - server_time
+      - status
+      - total_amount_snapshot
+      - updated_at
+    ReservationItemInputRequest:
+      type: object
+      properties:
+        sale_item_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+      required:
+      - quantity
+      - sale_item_id
+    ReservationLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sale_item_id:
+          type: string
+          format: uuid
+          readOnly: true
+        item_name_snapshot:
+          type: string
+          readOnly: true
+        unit_price_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+      required:
+      - id
+      - item_name_snapshot
+      - quantity
+      - sale_item_id
+      - unit_price_snapshot
+    ReservationListResponse:
+      type: object
+      properties:
+        server_time:
+          type: string
+          format: date-time
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reservation'
+      required:
+      - results
+      - server_time
+    ReservationQRResponse:
+      type: object
+      description: Payload QR firmado para el comprador dueño de una reserva CONFIRMED.
+      properties:
+        reservation_id:
+          type: string
+          format: uuid
+          readOnly: true
+        public_code:
+          type: string
+          readOnly: true
+        qr_payload:
+          type: string
+          readOnly: true
+        server_time:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - public_code
+      - qr_payload
+      - reservation_id
+      - server_time
+    ReservationReleaseRequest:
+      type: object
+      description: '`reason` vacío o ausente llega al servicio, que responde RELEASE_REASON_REQUIRED.'
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
+    ReservationSale:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        location_text:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SaleStatusEnum'
+          readOnly: true
+        phase:
+          type: string
+          nullable: true
+          readOnly: true
+        accepted_payment_methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+      required:
+      - accepted_payment_methods
+      - ends_at
+      - id
+      - location_text
+      - phase
+      - starts_at
+      - status
+      - title
+    ReservationSeller:
+      type: object
+      description: '`contact_phone` solo mientras la reserva está CONFIRMED (LOPDP);
+        en otro caso null.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        venture_name:
+          type: string
+          readOnly: true
+        contact_phone:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - contact_phone
+      - id
+      - venture_name
+    ReservationStatusEnum:
+      enum:
+      - CONFIRMED
+      - DELIVERED
+      - CANCELLED_BY_BUYER
+      - CANCELLED_BY_SELLER
+      - NO_SHOW
+      type: string
+      description: |-
+        * `CONFIRMED` - Confirmada
+        * `DELIVERED` - Entregada
+        * `CANCELLED_BY_BUYER` - Cancelada por el comprador
+        * `CANCELLED_BY_SELLER` - Cancelada por el vendedor
+        * `NO_SHOW` - No se presentó
+    ReviewCreateRequest:
+      type: object
+      properties:
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        comment:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - rating
+    ReviewCreated:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reservation_id:
+          type: string
+          format: uuid
+          readOnly: true
+        seller_id:
+          type: string
+          format: uuid
+          readOnly: true
+        rating:
+          type: integer
+          readOnly: true
+        comment:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - comment
+      - created_at
+      - id
+      - rating
+      - reservation_id
+      - seller_id
+    ReviewIneligibilityReasonEnum:
+      enum:
+      - NOT_DELIVERED
+      - ALREADY_REVIEWED
+      - SELLER_COOLDOWN_30D
+      type: string
+      description: |-
+        * `NOT_DELIVERED` - NOT_DELIVERED
+        * `ALREADY_REVIEWED` - ALREADY_REVIEWED
+        * `SELLER_COOLDOWN_30D` - SELLER_COOLDOWN_30D
+    Sale:
+      type: object
+      description: '`phase` se calcula en cada respuesta con sale_phase(); nunca se
+        guarda.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        location_text:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        accepted_payment_methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SaleStatusEnum'
+          readOnly: true
+        phase:
+          type: string
+          nullable: true
+          readOnly: true
+        cloned_from:
+          type: string
+          format: uuid
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleItem'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - accepted_payment_methods
+      - cloned_from
+      - created_at
+      - description
+      - ends_at
+      - id
+      - items
+      - location_text
+      - phase
+      - starts_at
+      - status
+      - title
+      - updated_at
+    SaleCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 140
+        description:
+          type: string
+          maxLength: 2000
+        location_text:
+          type: string
+          minLength: 1
+          maxLength: 255
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        accepted_payment_methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodEnum'
+      required:
+      - accepted_payment_methods
+      - ends_at
+      - location_text
+      - starts_at
+      - title
+    SaleItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        image_url:
+          type: string
+          format: uri
+          readOnly: true
+        image_public_id:
+          type: string
+          readOnly: true
+        initial_stock:
+          type: integer
+          readOnly: true
+        available_stock:
+          type: integer
+          readOnly: true
+        max_per_buyer:
+          type: integer
+          readOnly: true
+        display_order:
+          type: integer
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - available_stock
+      - created_at
+      - description
+      - display_order
+      - id
+      - image_public_id
+      - image_url
+      - initial_stock
+      - is_active
+      - max_per_buyer
+      - name
+      - unit_price
+      - updated_at
+    SaleItemCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        initial_stock:
+          type: integer
+          minimum: 1
+        image_url:
+          type: string
+          maxLength: 500
+        image_public_id:
+          type: string
+          maxLength: 255
+        max_per_buyer:
+          type: integer
+          minimum: 1
+        display_order:
+          type: integer
+          minimum: 0
+        is_active:
+          type: boolean
+      required:
+      - initial_stock
+      - name
+      - unit_price
+    SaleStatusEnum:
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - CANCELLED
+      type: string
+      description: |-
+        * `DRAFT` - Borrador
+        * `PUBLISHED` - Publicada
+        * `CANCELLED` - Cancelada
+    SellerApplication:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        venture_name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        contact_phone:
+          type: string
+          readOnly: true
+        instagram_handle:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        rejection_reason:
+          type: string
+          readOnly: true
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - contact_phone
+      - created_at
+      - description
+      - id
+      - instagram_handle
+      - rejection_reason
+      - reviewed_at
+      - status
+      - venture_name
+    SellerApplicationCreateRequest:
+      type: object
+      properties:
+        venture_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        contact_phone:
+          type: string
+          minLength: 1
+          maxLength: 20
+          pattern: ^\+?[0-9][0-9 \-]{6,18}$
+        instagram_handle:
+          oneOf:
+          - type: string
+            default: ''
+            maxLength: 31
+            pattern: ^@?[A-Za-z0-9._]{1,30}$
+          - type: string
+            maxLength: 0
+      required:
+      - contact_phone
+      - description
+      - venture_name
+    SellerOwnProfile:
+      type: object
+      description: Perfil completo visible solo para el propio vendedor.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        venture_name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        logo_url:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+        contact_phone:
+          type: string
+          readOnly: true
+        avg_rating:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+          readOnly: true
+        reviews_count:
+          type: integer
+          readOnly: true
+        releases_count:
+          type: integer
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - avg_rating
+      - contact_phone
+      - created_at
+      - description
+      - id
+      - is_active
+      - logo_url
+      - releases_count
+      - reviews_count
+      - updated_at
+      - venture_name
+    SellerPublicProfile:
+      type: object
+      description: |-
+        Perfil público (AllowAny). Sin teléfono ni datos del usuario (LOPDP). releases_count se
+        expone por simetría de responsabilidad junto a avg_rating y reviews_count.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        venture_name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        logo_url:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+        avg_rating:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+          readOnly: true
+        reviews_count:
+          type: integer
+          readOnly: true
+        releases_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - avg_rating
+      - created_at
+      - description
+      - id
+      - logo_url
+      - releases_count
+      - reviews_count
+      - venture_name
+    SellerReservation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        public_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReservationStatusEnum'
+          readOnly: true
+        total_amount_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        buyer:
+          allOf:
+          - $ref: '#/components/schemas/ReservationBuyer'
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationLine'
+          readOnly: true
+        can_release:
+          type: boolean
+          readOnly: true
+        release_available_at:
+          type: string
+          format: date-time
+          readOnly: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancellation_reason:
+          type: string
+          readOnly: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - buyer
+      - can_release
+      - cancellation_reason
+      - cancelled_at
+      - created_at
+      - delivered_at
+      - id
+      - items
+      - public_code
+      - release_available_at
+      - status
+      - total_amount_snapshot
+    SellerReservationDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        public_code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReservationStatusEnum'
+          readOnly: true
+        total_amount_snapshot:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        buyer:
+          allOf:
+          - $ref: '#/components/schemas/ReservationBuyer'
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationLine'
+          readOnly: true
+        can_release:
+          type: boolean
+          readOnly: true
+        release_available_at:
+          type: string
+          format: date-time
+          readOnly: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancellation_reason:
+          type: string
+          readOnly: true
+        delivered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        server_time:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - buyer
+      - can_release
+      - cancellation_reason
+      - cancelled_at
+      - created_at
+      - delivered_at
+      - id
+      - items
+      - public_code
+      - release_available_at
+      - server_time
+      - status
+      - total_amount_snapshot
+    SellerReservationListResponse:
+      type: object
+      properties:
+        server_time:
+          type: string
+          format: date-time
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerReservation'
+      required:
+      - results
+      - server_time
+    StatusEnum:
+      enum:
+      - PENDING
+      - APPROVED
+      - REJECTED
+      type: string
+      description: |-
+        * `PENDING` - Pendiente
+        * `APPROVED` - Aprobada
+        * `REJECTED` - Rechazada
+    StockAdjustRequest:
+      type: object
+      properties:
+        delta:
+          type: integer
+      required:
+      - delta
+    Strike:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/StrikeReasonEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_valid:
+          type: boolean
+          readOnly: true
+        consumed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        suspension_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        voided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        void_reason:
+          type: string
+          readOnly: true
+        dispute_deadline_at:
+          type: string
+          format: date-time
+          readOnly: true
+        can_dispute:
+          type: boolean
+          readOnly: true
+        dispute:
+          allOf:
+          - $ref: '#/components/schemas/Dispute'
+          nullable: true
+          readOnly: true
+        reservation:
+          $ref: '#/components/schemas/PenaltyReservation'
+      required:
+      - can_dispute
+      - consumed_at
+      - created_at
+      - dispute
+      - dispute_deadline_at
+      - id
+      - is_valid
+      - reason
+      - reservation
+      - suspension_id
+      - void_reason
+      - voided_at
+    StrikeReasonEnum:
+      enum:
+      - NO_SHOW_AUTO
+      type: string
+      description: '* `NO_SHOW_AUTO` - Ausencia automática (NO_SHOW)'
+    Suspension:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/SuspensionCreatedByEnum'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        lifted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        lift_reason:
+          type: string
+          readOnly: true
+      required:
+      - created_by
+      - ends_at
+      - id
+      - is_active
+      - lift_reason
+      - lifted_at
+      - starts_at
+    SuspensionCreatedByEnum:
+      enum:
+      - SYSTEM
+      - ADMIN
+      type: string
+      description: |-
+        * `SYSTEM` - Sistema
+        * `ADMIN` - Administrador
+    UisekOTPRequestRequest:
+      type: object
+      properties:
+        uisek_email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+      required:
+      - uisek_email
+    UploadParams:
+      type: object
+      description: Campos que el frontend copia tal cual al FormData de la subida
+        a Cloudinary.
+      properties:
+        api_key:
+          type: string
+        timestamp:
+          type: integer
+        signature:
+          type: string
+        folder:
+          type: string
+        allowed_formats:
+          type: string
+      required:
+      - allowed_formats
+      - api_key
+      - folder
+      - signature
+      - timestamp
+    UploadPurposeEnum:
+      enum:
+      - sales
+      - logos
+      type: string
+      description: |-
+        * `sales` - Imagen de producto de una venta
+        * `logos` - Logo del emprendimiento
+    UploadSignature:
+      type: object
+      properties:
+        upload_url:
+          type: string
+          format: uri
+        cloud_name:
+          type: string
+        max_file_size_bytes:
+          type: integer
+        upload_params:
+          $ref: '#/components/schemas/UploadParams'
+      required:
+      - cloud_name
+      - max_file_size_bytes
+      - upload_params
+      - upload_url
+    UploadSignatureRequestRequest:
+      type: object
+      properties:
+        purpose:
+          $ref: '#/components/schemas/UploadPurposeEnum'
+      required:
+      - purpose
+    UserMe:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        phone_number:
+          type: string
+          readOnly: true
+        email_verified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        uisek_email:
+          type: string
+          format: email
+          readOnly: true
+          nullable: true
+        uisek_email_verified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_email_verified:
+          type: boolean
+          readOnly: true
+        is_uisek_verified:
+          type: boolean
+          readOnly: true
+        is_seller:
+          type: boolean
+          readOnly: true
+          description: True si el usuario tiene un SellerProfile activo.
+        seller_profile_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          description: ID del SellerProfile activo o null.
+        is_staff:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - email_verified_at
+      - full_name
+      - id
+      - is_email_verified
+      - is_seller
+      - is_staff
+      - is_uisek_verified
+      - phone_number
+      - seller_profile_id
+      - uisek_email
+      - uisek_email_verified_at
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
