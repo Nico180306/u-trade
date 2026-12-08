@@ -27,7 +27,8 @@ export default defineConfig(({ mode }) => {
         manifest: {
           name: 'U-Trade',
           short_name: 'U-Trade',
-          description: 'Reservas y ventas estudiantiles en campus con entrega presencial via QR.',
+          description: 'Reservas y ventas estudiantiles en campus con entrega presencial vía QR.',
+          lang: 'es',
           theme_color: '#0f172a',
           background_color: '#ffffff',
           display: 'standalone',
