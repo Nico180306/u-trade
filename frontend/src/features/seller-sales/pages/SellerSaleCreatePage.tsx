@@ -1,14 +1,37 @@
-import { Link, useNavigate } from 'react-router-dom'
-import { useCreateSellerSale, type SaleCreateRequest } from '../api'
+import { useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { ProgressSteps } from '../../../shared/components'
+import { BackButton } from '../../../shared/components/BackButton'
+import { useCreateSellerSale, useSellerSales, type SaleCreateRequest } from '../api'
 import { SaleForm } from '../components/SaleForm'
+import { SALE_CREATION_STEPS } from '../saleSteps'
+
+/** Datos del formulario en sessionStorage (sin sesiones ni tokens): se borran al crear la venta. */
+const NEW_SALE_DRAFT_KEY = 'utrade:new-sale-form'
 
 export function SellerSaleCreatePage() {
   const navigate = useNavigate()
   const createMutation = useCreateSellerSale()
+  // Misma consulta que "Mis ventas" (ya en caché): solo se usa para sugerir lugares usados antes.
+  const salesQuery = useSellerSales()
+
+  const locationSuggestions = useMemo(() => {
+    const seen = new Set<string>()
+    return [...(salesQuery.data ?? [])]
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+      .map((sale) => sale.location_text.trim())
+      .filter((place) => place && !seen.has(place) && seen.add(place))
+      .slice(0, 3)
+  }, [salesQuery.data])
 
   function handleCreate(payload: SaleCreateRequest) {
     createMutation.mutate(payload, {
       onSuccess: (createdSale) => {
+        try {
+          window.sessionStorage.removeItem(NEW_SALE_DRAFT_KEY)
+        } catch {
+          // Sin almacenamiento: nada que limpiar.
+        }
         navigate(`/seller/sales/${createdSale.id}?created=1`, { replace: true })
       },
     })
@@ -16,34 +39,24 @@ export function SellerSaleCreatePage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <Link
-          to="/seller/sales"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:text-brand-900"
-        >
-          ← Volver a mis ventas
-        </Link>
-      </div>
+      <BackButton to="/seller/sales" label="Mis ventas" ariaLabel="Volver a mis ventas" />
 
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-        <p className="text-xs font-bold uppercase tracking-wide text-ink-500">Paso 1 de 2</p>
-        <h1 className="mt-1 text-xl font-extrabold tracking-tight text-ink-900">
-          Nueva venta programada
-        </h1>
-        <p className="mt-1 text-sm text-ink-700">
-          La venta se guardará primero como borrador. En el siguiente paso agregarás tus productos
-          con foto y podrás publicarla.
-        </p>
+      <header className="space-y-3">
+        <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">Nueva venta</h1>
+        <ProgressSteps steps={SALE_CREATION_STEPS} currentIndex={0} label="Pasos para crear tu venta" variant="compact" />
+        <p className="text-[15px] text-ink-500">Primero los datos; luego agregas productos y publicas.</p>
+      </header>
 
-        <div className="mt-5">
-          <SaleForm
-            submitLabel="Crear borrador y agregar productos"
-            isSubmitting={createMutation.isPending}
-            submitError={createMutation.error}
-            onSubmit={handleCreate}
-          />
-        </div>
-      </section>
+      <SaleForm
+        variant="cards"
+        submitLabel="Continuar"
+        footerNote="Se guarda como borrador. No se publica hasta el final."
+        isSubmitting={createMutation.isPending}
+        submitError={createMutation.error}
+        locationSuggestions={locationSuggestions}
+        draftStorageKey={NEW_SALE_DRAFT_KEY}
+        onSubmit={handleCreate}
+      />
     </div>
   )
 }
