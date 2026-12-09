@@ -1,39 +1,23 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Badge, Button, Countdown, EmptyState, Skeleton } from '../../../shared/components'
+import { Alert, Button, EmptyState } from '../../../shared/components'
+import { SegmentedTabs } from '../../../shared/components/SegmentedTabs'
 import { useOnlineStatus } from '../../../shared/hooks/useOnlineStatus'
+import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
-import {
-  formatEcuadorDateTime,
-  formatEcuadorSaleSchedule,
-  formatUSD,
-} from '../../../shared/utils/format'
+import { formatEcuadorDateTime } from '../../../shared/utils/format'
 import { useCurrentUser } from '../../auth/hooks'
 import { useMyReservations, type Reservation } from '../api'
-import { ReservationStatusBadge } from '../components/ReservationStatusBadge'
+import { OrderCard } from '../components/OrderCard'
+import { OrderCardSkeleton } from '../components/OrderCardSkeleton'
+import { OrderHistoryCard } from '../components/OrderHistoryCard'
+import { OrdersHeader } from '../components/OrdersHeader'
 import { hasOfflineQrTicket } from '../offlineCache'
-import { getReviewIneligibilityMessage } from '../../reviews/utils'
-import {
-  getReservationSaleCountdownMeta,
-  getReservationStatusDisplay,
-  MAX_ACTIVE_RESERVATIONS_PER_BUYER,
-} from '../constants'
+import { isPickupSoon } from '../orderSummary'
 
 type ReservationsTab = 'active' | 'history'
 
-function summarizeItems(reservation: Reservation): string {
-  if (reservation.items.length === 0) {
-    return 'Sin productos'
-  }
-  const preview = reservation.items
-    .slice(0, 2)
-    .map((line) => `${line.quantity}× ${line.item_name_snapshot}`)
-    .join(', ')
-  if (reservation.items.length > 2) {
-    return `${preview} y ${reservation.items.length - 2} más`
-  }
-  return preview
-}
+const PANEL_ID = 'panel-reservations'
 
 export function MyReservationsPage() {
   const [activeTab, setActiveTab] = useState<ReservationsTab>('active')
@@ -42,6 +26,9 @@ export function MyReservationsPage() {
   const reservationsQuery = useMyReservations()
   const isShowingOfflineCache = Boolean(reservationsQuery.data?.offlineCached)
   const offlineCachedAt = reservationsQuery.data?.offlineCachedAt ?? null
+  const serverTimeIso = reservationsQuery.data?.server_time ?? null
+  // Un minuto basta: las frases ("Retira antes de las 23:00", "Retiro próximo") no necesitan segundos.
+  const { nowMs } = useServerClock(serverTimeIso, 60_000)
 
   const { activeList, historyList } = useMemo(() => {
     const all = reservationsQuery.data?.results ?? []
@@ -57,67 +44,32 @@ export function MyReservationsPage() {
     return { activeList: active, historyList: history }
   }, [reservationsQuery.data?.results])
 
-  const visibleList = activeTab === 'active' ? activeList : historyList
-  const serverTimeIso = reservationsQuery.data?.server_time ?? null
+  // Los retiros de las próximas 2 horas van primero; el resto conserva el orden del servidor.
+  const sortedActiveList = useMemo(() => {
+    const soon = activeList.filter((reservation) => isPickupSoon(reservation, nowMs))
+    const later = activeList.filter((reservation) => !isPickupSoon(reservation, nowMs))
+    return [...soon, ...later]
+  }, [activeList, nowMs])
+
+  const isActiveTab = activeTab === 'active'
+  const visibleList = isActiveTab ? sortedActiveList : historyList
 
   return (
-    <div className="space-y-5">
-      <header className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-ink-900">Mis pedidos</h1>
-            <p className="mt-1 text-sm text-ink-700">
-              Consulta tus códigos de retiro, horarios en Ecuador (UTC-5) y el estado de cada
-              reserva.
-            </p>
-          </div>
-          {reservationsQuery.data && (
-            <Badge variant={activeList.length >= MAX_ACTIVE_RESERVATIONS_PER_BUYER ? 'warning' : 'neutral'}>
-              {activeList.length}/{MAX_ACTIVE_RESERVATIONS_PER_BUYER} activas
-            </Badge>
-          )}
-        </div>
+    <div className="space-y-4">
+      <OrdersHeader title="Mis pedidos" subtitle="Horarios en hora de Ecuador (UTC-5)" />
 
-        {/* Tabs Activas / Historial */}
-        <div
-          role="tablist"
-          aria-label="Filtrar mis pedidos"
-          className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl bg-canvas p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            id="tab-active-reservations"
-            aria-selected={activeTab === 'active'}
-            aria-controls="panel-reservations"
-            onClick={() => setActiveTab('active')}
-            className={[
-              'min-h-11 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors',
-              activeTab === 'active'
-                ? 'bg-surface text-ink-900 shadow-xs'
-                : 'text-ink-700 hover:text-ink-900',
-            ].join(' ')}
-          >
-            Activas ({activeList.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="tab-history-reservations"
-            aria-selected={activeTab === 'history'}
-            aria-controls="panel-reservations"
-            onClick={() => setActiveTab('history')}
-            className={[
-              'min-h-11 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors',
-              activeTab === 'history'
-                ? 'bg-surface text-ink-900 shadow-xs'
-                : 'text-ink-700 hover:text-ink-900',
-            ].join(' ')}
-          >
-            Historial ({historyList.length})
-          </button>
-        </div>
-      </header>
+      <div className="sticky top-[var(--header-h)] z-20 -mx-4 bg-canvas/85 px-4 py-2 backdrop-blur-md">
+        <SegmentedTabs
+          ariaLabel="Filtrar mis pedidos"
+          panelId={PANEL_ID}
+          value={activeTab}
+          onChange={setActiveTab}
+          tabs={[
+            { value: 'active', label: 'Activas', count: activeList.length, id: 'tab-active-reservations' },
+            { value: 'history', label: 'Historial', count: historyList.length, id: 'tab-history-reservations' },
+          ]}
+        />
+      </div>
 
       {isShowingOfflineCache && (
         <Alert variant="warning" title="Modo sin conexión · Copia local">
@@ -132,9 +84,9 @@ export function MyReservationsPage() {
       )}
 
       {reservationsQuery.isPending ? (
-        <div className="space-y-3">
-          <Skeleton className="h-44 w-full rounded-2xl" />
-          <Skeleton className="h-44 w-full rounded-2xl" />
+        <div className="space-y-4" aria-busy="true" aria-label="Cargando pedidos">
+          <OrderCardSkeleton />
+          <OrderCardSkeleton />
         </div>
       ) : reservationsQuery.isError ? (
         <Alert
@@ -159,150 +111,49 @@ export function MyReservationsPage() {
         </Alert>
       ) : (
         <section
-          id="panel-reservations"
+          id={PANEL_ID}
           role="tabpanel"
-          aria-labelledby={
-            activeTab === 'active' ? 'tab-active-reservations' : 'tab-history-reservations'
-          }
-          className="space-y-3"
+          aria-labelledby={isActiveTab ? 'tab-active-reservations' : 'tab-history-reservations'}
         >
           {visibleList.length === 0 ? (
             <EmptyState
-              title={
-                activeTab === 'active'
-                  ? 'No tienes reservas activas'
-                  : 'Aún no tienes pedidos en tu historial'
-              }
+              title={isActiveTab ? 'Aún no tienes pedidos activos' : 'Todavía no tienes historial'}
               description={
-                activeTab === 'active'
+                isActiveTab
                   ? 'Cuando reserves en una venta del campus, tu código de retiro aparecerá aquí.'
-                  : 'Aquí verás tus pedidos entregados, cancelados o liberados.'
+                  : 'Aquí verás tus pedidos entregados, cancelados o no retirados.'
               }
               actions={
                 <Link
                   to="/"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-900"
+                  className="inline-flex h-12 items-center justify-center rounded-2xl bg-brand-700 px-5 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
                 >
                   Explorar ventas
                 </Link>
               }
             />
           ) : (
-            visibleList.map((reservation) => {
-              const statusDisplay = getReservationStatusDisplay(
-                reservation.status,
-                reservation.cancellation_reason,
-                'buyer',
-              )
-              const countdownMeta =
-                reservation.status === 'CONFIRMED'
-                  ? getReservationSaleCountdownMeta(reservation.sale)
-                  : null
-              const hasCachedQr =
-                reservation.status === 'CONFIRMED' &&
-                Boolean(user?.id && hasOfflineQrTicket(user.id, reservation.id))
-
-              return (
-                <article
+            // key por pestaña: al cambiar de pestaña las tarjetas vuelven a aparecer escalonadas.
+            <ul key={activeTab} className="space-y-4">
+              {visibleList.map((reservation, index) => (
+                <li
                   key={reservation.id}
-                  className="rounded-2xl border border-line bg-surface p-4 shadow-xs sm:p-5"
+                  className="card-enter"
+                  style={{ animationDelay: `${Math.min(index, 5) * 60}ms` }}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center rounded-lg bg-ink-900 px-2.5 py-1 font-mono text-sm font-extrabold tracking-wider text-white tabular-nums">
-                      {reservation.public_code}
-                    </span>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {hasCachedQr && (
-                        <Badge variant="info">QR disponible sin conexión</Badge>
-                      )}
-                      <ReservationStatusBadge
-                        status={reservation.status}
-                        cancellationReason={reservation.cancellation_reason}
-                        audience="buyer"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mt-3">
-                    <h2 className="text-base font-bold text-ink-900">{reservation.sale.title}</h2>
-                    <p className="mt-0.5 text-xs font-semibold text-brand-700">
-                      {reservation.seller.venture_name}
-                    </p>
-                  </div>
-
-                  <p className="mt-2 text-sm text-ink-700">{summarizeItems(reservation)}</p>
-
-                  <dl className="mt-3 space-y-1.5 rounded-xl bg-canvas p-3 text-xs">
-                    <div className="grid grid-cols-[76px_1fr] gap-2">
-                      <dt className="font-bold uppercase tracking-wide text-ink-500">Horario</dt>
-                      <dd className="font-semibold text-ink-900">
-                        {formatEcuadorSaleSchedule(
-                          reservation.sale.starts_at,
-                          reservation.sale.ends_at,
-                        )}
-                      </dd>
-                    </div>
-                    <div className="grid grid-cols-[76px_1fr] gap-2">
-                      <dt className="font-bold uppercase tracking-wide text-ink-500">Lugar</dt>
-                      <dd className="font-semibold text-ink-900">
-                        {reservation.sale.location_text}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  {statusDisplay.reasonText && (
-                    <p className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                      <strong>Motivo:</strong> {statusDisplay.reasonText}{' '}
-                      <span className="text-amber-800">(Sin strike)</span>
-                    </p>
+                  {isActiveTab ? (
+                    <OrderCard
+                      reservation={reservation}
+                      nowMs={nowMs}
+                      highlightSoon={isPickupSoon(reservation, nowMs)}
+                      availableOffline={Boolean(user?.id && hasOfflineQrTicket(user.id, reservation.id))}
+                    />
+                  ) : (
+                    <OrderHistoryCard reservation={reservation} nowMs={nowMs} />
                   )}
-
-                  {reservation.status === 'DELIVERED' && (
-                    <div className="mt-3">
-                      {reservation.can_review ? (
-                        <Link
-                          to={`/my-reservations/${reservation.id}`}
-                          className="inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline underline-offset-4 hover:text-brand-900"
-                        >
-                          Calificar experiencia
-                        </Link>
-                      ) : (
-                        <p className="text-xs text-ink-700">
-                          {getReviewIneligibilityMessage(reservation.review_ineligibility_reason)}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {countdownMeta && (
-                    <p className="mt-2.5 text-xs font-bold text-brand-700">
-                      <Countdown
-                        targetIso={countdownMeta.targetIso}
-                        serverTimeIso={serverTimeIso}
-                        prefix={countdownMeta.prefix}
-                        expiredLabel={countdownMeta.expiredLabel}
-                      />
-                    </p>
-                  )}
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-                    <div>
-                      <p className="text-xs text-ink-500">Total (pago presencial)</p>
-                      <p className="text-base font-extrabold text-ink-900 tabular-nums">
-                        {formatUSD(reservation.total_amount_snapshot)}
-                      </p>
-                    </div>
-
-                    <Link
-                      to={`/my-reservations/${reservation.id}`}
-                      className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
-                    >
-                      Ver detalle
-                    </Link>
-                  </div>
-                </article>
-              )
-            })
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       )}

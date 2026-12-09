@@ -1,10 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../../../api/client'
-import { Alert, Badge, Button, ProgressSteps, QuantityStepper } from '../../../shared/components'
+import { Alert, ProgressSteps } from '../../../shared/components'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
-import { formatUSD } from '../../../shared/utils/format'
 import type { UserMe } from '../../auth/api'
 import { AuthModal } from '../../auth/components/AuthModal'
 import { AUTH_QUERY_KEYS, useCurrentUser } from '../../auth/hooks'
@@ -15,15 +14,11 @@ import {
   type PublicSaleItem,
   type ReservationDetail,
 } from '../api'
-import {
-  calculateLineSubtotal,
-  formatReservationPaymentMethods,
-  generateClientRequestId,
-  getPublicItemStockMeta,
-  MAX_ACTIVE_RESERVATIONS_PER_BUYER,
-} from '../constants'
+import { calculateLineSubtotal, generateClientRequestId } from '../constants'
 import { RESERVATION_STEPS } from '../summary'
+import { ProductCard } from './ProductCard'
 import { ReservationConfirmModal, type SelectedSaleItem } from './ReservationConfirmModal'
+import { StickyCheckoutBar } from './StickyCheckoutBar'
 
 export interface QuickReservePanelProps {
   sale: PublicSaleDetail
@@ -53,7 +48,6 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
     [sale.items],
   )
   const isSingleProductMode = sortedItems.length === 1
-  const singleItem = isSingleProductMode ? sortedItems[0] : null
 
   const [quantities, setQuantities] = useState<Record<string, number>>(() => {
     if (sortedItems.length === 1) {
@@ -72,6 +66,7 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [otpModalOpen, setOtpModalOpen] = useState(false)
   const [confirmModalOpen, setConfirmModalOpen] = useState(false)
+  const [confirmedReservation, setConfirmedReservation] = useState<ReservationDetail | null>(null)
   const [autoSubmitAfterOtp, setAutoSubmitAfterOtp] = useState(false)
   const [justVerifiedEmail, setJustVerifiedEmail] = useState(false)
 
@@ -162,16 +157,10 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
       },
       {
         onSuccess: (reservation) => {
-          setConfirmModalOpen(false)
           setJustVerifiedEmail(false)
           setIdempotency({ signature: '', key: generateClientRequestId() })
-          if (onReserved) {
-            onReserved(reservation)
-          } else {
-            navigate(`/my-reservations/${reservation.id}`, {
-              state: { justCreated: true },
-            })
-          }
+          // Primero se muestra "¡Reserva confirmada!" en el modal; el efecto de abajo navega.
+          setConfirmedReservation(reservation)
         },
         onError: (error) => {
           if (error instanceof ApiError && error.code === 'EMAIL_NOT_VERIFIED') {
@@ -238,22 +227,34 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
     setConfirmModalOpen(true)
   }
 
+  // Pantalla breve de éxito en el modal antes de pasar al paso 3 (detalle de la reserva).
+  useEffect(() => {
+    if (!confirmedReservation) return
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = window.setTimeout(
+      () => {
+        setConfirmModalOpen(false)
+        setConfirmedReservation(null)
+        if (onReserved) {
+          onReserved(confirmedReservation)
+        } else {
+          navigate(`/my-reservations/${confirmedReservation.id}`, {
+            state: { justCreated: true },
+          })
+        }
+      },
+      prefersReducedMotion ? 400 : 1200,
+    )
+    return () => window.clearTimeout(timer)
+  }, [confirmedReservation, navigate, onReserved])
+
   const activeUserEmail =
     user?.email ?? queryClient.getQueryData<UserMe | null>(AUTH_QUERY_KEYS.me)?.email ?? ''
-
-  const singleItemMaxAllowed = singleItem ? getMaxSelectableForItem(singleItem) : 0
-  const singleItemQty = singleItem ? (effectiveQuantities[singleItem.id] ?? 0) : 0
-  const singleItemStockMeta = singleItem
-    ? getPublicItemStockMeta(singleItem.available_stock)
-    : null
-  const singleItemSubtotal = singleItem
-    ? calculateLineSubtotal(singleItem.unit_price, singleItemQty)
-    : 0
 
   if (sortedItems.length === 0) {
     return (
       <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-        <h2 className="text-base font-bold text-ink-900">Reserva rápida</h2>
+        <h2 className="font-display text-xl font-semibold text-ink-900">Productos</h2>
         <p className="mt-2 text-sm text-ink-700">
           Esta venta aún no tiene productos disponibles para reservar.
         </p>
@@ -261,38 +262,30 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
     )
   }
 
-  const showMultiProductBottomBar =
-    !isSingleProductMode && hasAnyAvailableStock && !isOwnSale
+  const showCheckoutBar = hasAnyAvailableStock && !isOwnSale
 
   return (
-    <div className={showMultiProductBottomBar ? 'space-y-4 pb-24' : 'space-y-4'}>
-      <section className="space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-xs sm:p-5">
-        {hasAnyAvailableStock && !isOwnSale && (
-          <ProgressSteps steps={RESERVATION_STEPS} currentIndex={0} label="Progreso de tu reserva" />
-        )}
-
-        <div className="flex flex-wrap items-start justify-between gap-2">
+    <div>
+      <section aria-labelledby="choose-products-heading" className="space-y-4">
+        <div className="space-y-3">
           <div>
-            <h2 className="font-display text-lg font-semibold text-ink-900">
-              {isSingleProductMode ? 'Reserva directa' : 'Elige tus productos'}
+            <h2 id="choose-products-heading" className="font-display text-lg font-semibold text-ink-900">
+              {isSingleProductMode ? 'Elige la cantidad' : 'Elige tus productos'}
             </h2>
-            <p className="mt-0.5 text-xs text-ink-500">
+            <p className="mt-0.5 text-sm text-ink-500">
               {isSingleProductMode
-                ? 'Selecciona la cantidad y aparta tu pedido en segundos.'
-                : 'Ajusta las cantidades y confirma todo en una sola reserva.'}
+                ? 'Aparta tu pedido en segundos y paga al retirar.'
+                : 'Ajusta las cantidades y reserva todo junto.'}
             </p>
           </div>
-          <Badge variant="neutral">Máx. {MAX_ACTIVE_RESERVATIONS_PER_BUYER} activas</Badge>
-        </div>
-
-        {/* Aviso de pago 100% fuera de U-Trade */}
-        <div className="rounded-xl border border-brand-100 bg-brand-50 px-3.5 py-2.5 text-xs leading-relaxed text-brand-900">
-          <p className="font-bold">Pago presencial fuera de U-Trade</p>
-          <p className="mt-0.5">
-            Métodos aceptados:{' '}
-            <strong>{formatReservationPaymentMethods(sale.accepted_payment_methods)}</strong>. Pagarás
-            directamente al vendedor al retirar tu pedido.
-          </p>
+          {showCheckoutBar && (
+            <ProgressSteps
+              variant="compact"
+              steps={RESERVATION_STEPS}
+              currentIndex={0}
+              label="Progreso de tu reserva"
+            />
+          )}
         </div>
 
         {isOwnSale && (
@@ -311,177 +304,34 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
           <Alert variant="error">{getErrorMessage(createMutation.error)}</Alert>
         )}
 
-        {/* MODO 1 SOLO PRODUCTO ACTIVO (SIN CARRITO) */}
-        {isSingleProductMode && singleItem && singleItemStockMeta ? (
-          <div className="space-y-4">
-            <article className="rounded-xl border border-line bg-canvas p-3.5">
-              <div className="flex gap-3">
-                {singleItem.image_url && (
-                  <img
-                    src={singleItem.image_url}
-                    alt={singleItem.name}
-                    loading="lazy"
-                    className="h-20 w-20 shrink-0 rounded-xl border border-line object-cover"
-                  />
-                )}
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="text-base font-bold text-ink-900">{singleItem.name}</h3>
-                    <p className="text-base font-extrabold text-brand-700 tabular-nums">
-                      {formatUSD(singleItem.unit_price)}
-                    </p>
-                  </div>
-                  {singleItem.description && (
-                    <p className="text-sm leading-relaxed text-ink-700">{singleItem.description}</p>
-                  )}
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <Badge variant={singleItemStockMeta.variant}>{singleItemStockMeta.label}</Badge>
-                    <span className="text-xs font-medium text-ink-500">
-                      Hasta {singleItem.max_per_buyer} por comprador
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {singleItemMaxAllowed > 0 && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-ink-500">
-                      Cantidad
-                    </p>
-                    <p className="text-sm font-bold text-ink-900 tabular-nums">
-                      Total: {formatUSD(singleItemSubtotal)}
-                    </p>
-                  </div>
-
-                  <QuantityStepper
-                    value={singleItemQty}
-                    min={1}
-                    max={singleItemMaxAllowed}
-                    itemName={singleItem.name}
-                    disabled={isOwnSale}
-                    onChange={(nextQuantity) => updateItemQuantity(singleItem, nextQuantity)}
-                  />
-                </div>
-              )}
-            </article>
-
-            <Button
-              type="button"
-              size="lg"
-              fullWidth
-              disabled={singleItemMaxAllowed === 0 || isOwnSale || createMutation.isPending}
-              loading={createMutation.isPending}
-              onClick={handleStartReserve}
-              className="bg-brand-700 hover:bg-brand-900 active:bg-brand-900"
-            >
-              {singleItemMaxAllowed === 0
-                ? 'Agotado'
-                : `Reservar ahora · ${formatUSD(singleItemSubtotal)}`}
-            </Button>
-          </div>
-        ) : (
-          /* MODO VARIOS PRODUCTOS ACTIVOS */
-          <div className="space-y-3">
-            {sortedItems.map((item) => {
-              const maxAllowed = getMaxSelectableForItem(item)
-              const currentQty = effectiveQuantities[item.id] ?? 0
-              const stockMeta = getPublicItemStockMeta(item.available_stock)
-              const isSelected = currentQty > 0
-
-              return (
-                <article
-                  key={item.id}
-                  className={[
-                    'rounded-xl border p-3.5 transition-colors',
-                    isSelected
-                      ? 'border-brand-500 bg-brand-50/40'
-                      : 'border-line bg-canvas',
-                  ].join(' ')}
-                >
-                  <div className="flex gap-3">
-                    {item.image_url && (
-                      <img
-                        src={item.image_url}
-                        alt={item.name}
-                        loading="lazy"
-                        className="h-16 w-16 shrink-0 rounded-xl border border-line object-cover"
-                      />
-                    )}
-
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <h3 className="text-sm font-bold text-ink-900 sm:text-base">{item.name}</h3>
-                        <p className="text-sm font-extrabold text-brand-700 tabular-nums sm:text-base">
-                          {formatUSD(item.unit_price)}
-                        </p>
-                      </div>
-
-                      {item.description && (
-                        <p className="text-xs leading-relaxed text-ink-700">{item.description}</p>
-                      )}
-
-                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                        <Badge variant={stockMeta.variant}>{stockMeta.label}</Badge>
-                        <span className="text-xs text-ink-500">
-                          Máx. {item.max_per_buyer}/persona
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-line/70 pt-3">
-                    <p className="text-xs font-semibold text-ink-700 tabular-nums">
-                      {currentQty > 0
-                        ? `Subtotal: ${formatUSD(calculateLineSubtotal(item.unit_price, currentQty))}`
-                        : maxAllowed === 0
-                          ? 'Sin stock disponible'
-                          : 'Toca + para incluir'}
-                    </p>
-
-                    <QuantityStepper
-                      value={currentQty}
-                      min={0}
-                      max={maxAllowed}
-                      itemName={item.name}
-                      disabled={isOwnSale}
-                      onChange={(nextQuantity) => updateItemQuantity(item, nextQuantity)}
-                    />
-                  </div>
-                </article>
-              )
-            })}
-          </div>
-        )}
+        <ul className="space-y-3">
+          {sortedItems.map((item) => {
+            const maxAllowed = getMaxSelectableForItem(item)
+            return (
+              <li key={item.id}>
+                <ProductCard
+                  item={item}
+                  quantity={effectiveQuantities[item.id] ?? 0}
+                  min={isSingleProductMode && maxAllowed >= 1 ? 1 : 0}
+                  max={maxAllowed}
+                  disabled={isOwnSale}
+                  onQuantityChange={(nextQuantity) => updateItemQuantity(item, nextQuantity)}
+                />
+              </li>
+            )
+          })}
+        </ul>
       </section>
 
-      {/* Barra resumen fija abajo para ventas con varios productos */}
-      {showMultiProductBottomBar && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 shadow-lg backdrop-blur">
-          <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-ink-500">
-                {totalUnits === 0
-                  ? 'Sin productos seleccionados'
-                  : `${totalUnits} ${totalUnits === 1 ? 'unidad' : 'unidades'} · Pago presencial`}
-              </p>
-              <p className="text-lg font-extrabold text-ink-900 tabular-nums">
-                {formatUSD(totalAmount)}
-              </p>
-            </div>
-
-            <Button
-              type="button"
-              size="lg"
-              disabled={totalUnits === 0 || isOwnSale || createMutation.isPending}
-              loading={createMutation.isPending}
-              onClick={handleStartReserve}
-              className="shrink-0 bg-brand-700 hover:bg-brand-900 active:bg-brand-900"
-            >
-              Confirmar reserva
-            </Button>
-          </div>
-        </div>
+      {showCheckoutBar && (
+        <StickyCheckoutBar
+          totalAmount={totalAmount}
+          totalUnits={totalUnits}
+          actionLabel={isSingleProductMode ? 'Reservar ahora' : 'Confirmar reserva'}
+          disabled={totalUnits === 0 || createMutation.isPending}
+          loading={createMutation.isPending}
+          onAction={handleStartReserve}
+        />
       )}
 
       {/* Modal Auth justo a tiempo (sin perder cantidades) */}
@@ -512,6 +362,7 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
         isSubmitting={createMutation.isPending}
         submitError={createMutation.error}
         justVerifiedEmail={justVerifiedEmail}
+        succeeded={confirmedReservation !== null}
         onClose={() => setConfirmModalOpen(false)}
         onConfirm={() => submitReservation(selectedItems)}
       />

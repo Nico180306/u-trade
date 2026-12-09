@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Alert, Button, Countdown, EmptyState, Modal, Skeleton, Textarea } from '../../../shared/components'
+import { ChevronDownIcon, LockIcon } from '../../../shared/components/icons'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime, formatUSD } from '../../../shared/utils/format'
 import { PickupQrScannerModal } from '../../qr-validation'
@@ -150,13 +151,9 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
 
   if (isDraft) {
     return (
-      <section className="rounded-2xl border border-dashed border-line bg-canvas p-5">
-        <h2 className="text-base font-bold text-ink-900">Reservas de esta venta</h2>
-        <p className="mt-1 text-xs leading-relaxed text-ink-700">
-          Cuando publiques esta venta, aquí verás las reservas de tus compradores, sus códigos
-          públicos y la opción <strong>Liberar reserva</strong> (disponible en venta en curso tras
-          30 minutos, sin strike).
-        </p>
+      <section aria-label="Reservas de esta venta" className="flex items-center gap-3 rounded-2xl bg-line/40 px-4 py-3">
+        <LockIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-500" />
+        <p className="text-[13px] text-ink-700">Las reservas aparecerán aquí al publicar.</p>
       </section>
     )
   }
@@ -172,14 +169,17 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
+    <section className="space-y-4 rounded-3xl bg-surface p-5 shadow-soft">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-bold text-ink-900">
-            Reservas de la venta ({counts.all})
+          <h2 className="flex items-center gap-2 text-[17px] font-semibold text-ink-900">
+            Reservas
+            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700 tabular-nums">
+              {counts.all}
+            </span>
           </h2>
-          <p className="mt-0.5 text-xs text-ink-500">
-            Ordenadas por llegada. El pago se coordina y recibe en persona al entregar.
+          <p className="mt-0.5 text-[13px] text-ink-500">
+            Por orden de llegada. Te pagan en persona al entregar.
           </p>
         </div>
 
@@ -203,6 +203,16 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
 
       {releasedNotice && <Alert variant="success">{releasedNotice}</Alert>}
 
+      <details className="group rounded-2xl bg-canvas">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 text-sm font-semibold text-ink-900 [&::-webkit-details-marker]:hidden">
+          ¿Cómo funciona liberar una reserva?
+          <ChevronDownIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-500 transition-transform duration-200 group-open:rotate-180" />
+        </summary>
+        <p className="px-4 pb-3 text-[13px] text-ink-700">
+          Con la venta en curso y tras 30 minutos de la reserva, puedes liberarla: las unidades vuelven al stock y el comprador no recibe strike.
+        </p>
+      </details>
+
       {/* Filtros rápidos por estado */}
       <div
         role="group"
@@ -218,10 +228,10 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
               aria-pressed={isActive}
               onClick={() => setFilter(option.key)}
               className={[
-                'inline-flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-xs font-semibold transition-colors',
+                'inline-flex min-h-11 cursor-pointer items-center rounded-full px-3.5 text-[13px] font-semibold transition-colors',
                 isActive
                   ? 'bg-brand-700 text-white'
-                  : 'border border-line bg-canvas text-ink-700 hover:bg-surface hover:text-ink-900',
+                  : 'bg-canvas text-ink-700 hover:bg-brand-50 hover:text-ink-900',
               ].join(' ')}
             >
               {option.label} ({option.count})
@@ -268,7 +278,7 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
             return (
               <article
                 key={reservation.id}
-                className="space-y-3 rounded-xl border border-line bg-canvas p-4"
+                className="space-y-3 rounded-2xl bg-canvas p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -286,7 +296,7 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
                 </div>
 
                 {/* Líneas reservadas */}
-                <ul className="space-y-1 rounded-lg bg-surface p-3 text-xs">
+                <ul className="space-y-1 rounded-xl bg-surface p-3 text-xs">
                   {reservation.items.map((line) => (
                     <li
                       key={line.id}
@@ -300,7 +310,7 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
                       </span>
                     </li>
                   ))}
-                  <li className="flex items-center justify-between border-t border-line pt-1.5 text-xs font-bold text-ink-900">
+                  <li className="flex items-center justify-between pt-1.5 text-xs font-bold text-ink-900">
                     <span>Total a cobrar en persona</span>
                     <span className="text-sm text-brand-700 tabular-nums">
                       {formatUSD(reservation.total_amount_snapshot)}
@@ -324,7 +334,7 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
                 )}
 
                 {isConfirmed && (
-                  <div className="space-y-2 border-t border-line pt-3">
+                  <div className="space-y-2">
                     <div className="space-y-1.5">
                       <Button
                         type="button"
@@ -344,26 +354,20 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
                     {isActiveSale ? (
                       <div className="space-y-2">
                         {!reservation.can_release && (
-                          <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-700">
-                            <p className="font-semibold text-ink-900">
-                              <Countdown
-                                targetIso={reservation.release_available_at}
-                                serverTimeIso={serverTimeIso}
-                                prefix="Liberación disponible en "
-                                expiredLabel="Actualizando disponibilidad…"
-                                onExpire={() => void reservationsQuery.refetch()}
-                              />
-                            </p>
-                            <p className="mt-0.5 text-ink-500">
-                              Candado de 30 min activo. Al habilitarse podrás liberar el stock sin
-                              generar strike al comprador.
-                            </p>
-                          </div>
+                          <p className="text-center text-[13px] font-medium text-ink-700">
+                            <Countdown
+                              targetIso={reservation.release_available_at}
+                              serverTimeIso={serverTimeIso}
+                              prefix="Liberación disponible en "
+                              expiredLabel="Actualizando disponibilidad…"
+                              onExpire={() => void reservationsQuery.refetch()}
+                            />
+                          </p>
                         )}
 
                         <Button
                           type="button"
-                          variant="secondary"
+                          variant="ghost"
                           size="md"
                           fullWidth
                           disabled={!reservation.can_release}
@@ -372,11 +376,6 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
                           Liberar reserva
                         </Button>
                       </div>
-                    ) : sale.phase === 'UPCOMING' ? (
-                      <p className="text-xs text-ink-500">
-                        La acción <strong>Liberar reserva</strong> se habilita únicamente cuando la
-                        venta esté en curso y hayan pasado 30 minutos.
-                      </p>
                     ) : null}
                   </div>
                 )}
