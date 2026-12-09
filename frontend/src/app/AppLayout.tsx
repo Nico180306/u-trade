@@ -6,6 +6,7 @@ import { SuspensionBanner } from '../features/penalties/components'
 import { Alert, Button, Skeleton } from '../shared/components'
 import { useOnlineStatus } from '../shared/hooks/useOnlineStatus'
 import { AuthModalContext } from './authModalContext'
+import { MobileTabBar } from './MobileTabBar'
 
 export function AppLayout() {
   const [authModalOpen, setAuthModalOpen] = useState(false)
@@ -25,12 +26,12 @@ export function AppLayout() {
 
   return (
     <AuthModalContext.Provider value={contextValue}>
-      <div className="min-h-screen bg-slate-50 text-slate-900">
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="min-h-screen bg-canvas text-ink-900">
+        <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
             <Link
               to="/"
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-base font-extrabold tracking-tight text-slate-950 sm:gap-2 sm:text-lg"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 font-display text-lg font-semibold tracking-tight text-ink-900 sm:gap-2 sm:text-xl"
             >
               <img
                 src="/logo.png"
@@ -49,7 +50,7 @@ export function AppLayout() {
             >
               <Link
                 to="/bootstrap-check"
-                className="inline-flex min-h-11 shrink-0 items-center rounded-xl px-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 sm:px-2.5"
+                className="hidden min-h-11 shrink-0 items-center rounded-xl px-2.5 text-xs font-semibold text-ink-700 transition-colors hover:bg-canvas hover:text-ink-900 sm:inline-flex"
               >
                 Estado
               </Link>
@@ -57,7 +58,20 @@ export function AppLayout() {
               {isPending ? (
                 <Skeleton className="h-11 w-24 rounded-xl" />
               ) : user ? (
-                <>
+                <div className="hidden items-center gap-1.5 sm:flex">
+                  {user.is_seller && (
+                    <NavLink
+                      to="/seller/sales"
+                      className={({ isActive }) =>
+                        [
+                          'inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl px-2.5 text-sm font-semibold transition-colors',
+                          isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-canvas hover:text-ink-900',
+                        ].join(' ')
+                      }
+                    >
+                      Mis ventas
+                    </NavLink>
+                  )}
                   <NavLink
                     to="/my-reservations"
                     className={({ isActive }) =>
@@ -65,7 +79,7 @@ export function AppLayout() {
                         'inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl px-2.5 text-xs font-semibold transition-colors sm:text-sm',
                         isActive
                           ? 'bg-brand-50 text-brand-700'
-                          : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950',
+                          : 'text-ink-700 hover:bg-canvas hover:text-ink-900',
                       ].join(' ')
                     }
                   >
@@ -73,12 +87,12 @@ export function AppLayout() {
                   </NavLink>
                   <Link
                     to="/profile"
-                    className="inline-flex min-h-11 max-w-[92px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-100 sm:max-w-[140px] sm:gap-2 sm:px-3 sm:text-sm"
+                    className="inline-flex min-h-11 max-w-[140px] items-center gap-2 rounded-xl border border-line bg-canvas px-3 text-sm font-semibold text-ink-900 transition-colors hover:bg-brand-50"
                   >
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-feedback-success" />
                     <span className="truncate">{displayName}</span>
                   </Link>
-                </>
+                </div>
               ) : (
                 <Button size="md" onClick={() => openAuthModal('login')}>
                   Iniciar sesión
@@ -98,9 +112,15 @@ export function AppLayout() {
           </div>
         )}
 
-        <main className="mx-auto max-w-2xl px-4 py-6">
+        <main className="mx-auto max-w-2xl px-4 pb-28 pt-6 sm:pb-6">
           <Outlet />
         </main>
+
+        <MobileTabBar
+          isAuthenticated={Boolean(user)}
+          isSeller={Boolean(user?.is_seller)}
+          onRequireAuth={openAuthModal}
+        />
 
         <AuthModal
           open={authModalOpen}
