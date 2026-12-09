@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Alert, Button, Input } from '../../../shared/components'
+import { Alert, Button, PasswordInput } from '../../../shared/components'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { PasswordRequirements } from '../components/PasswordRequirements'
 import { usePasswordResetConfirm } from '../hooks'
@@ -90,9 +90,8 @@ export function ResetPasswordPage() {
             </Alert>
           )}
 
-          <Input
+          <PasswordInput
             label="Nueva contraseña"
-            type="password"
             name="new_password"
             autoComplete="new-password"
             placeholder="Mínimo 8 caracteres"
@@ -109,9 +108,8 @@ export function ResetPasswordPage() {
             required
           />
 
-          <Input
+          <PasswordInput
             label="Confirmar nueva contraseña"
-            type="password"
             name="confirm_password"
             autoComplete="new-password"
             placeholder="Repite tu nueva contraseña"

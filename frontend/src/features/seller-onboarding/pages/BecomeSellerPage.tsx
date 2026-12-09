@@ -13,9 +13,13 @@ import {
   type SellerApplication,
 } from '../api'
 import { OtpVerificationCard } from '../components/OtpVerificationCard'
+import {
+  ECUADOR_MOBILE_HINT,
+  normalizeEcuadorMobile,
+  validateEcuadorMobile,
+} from '../../../shared/utils/phone'
 
 const UISEK_EMAIL_PATTERN = /^[^\s@]+@uisek\.edu\.ec$/i
-const PHONE_PATTERN = /^\+?[0-9][0-9 -]{6,18}$/
 const INSTAGRAM_PATTERN = /^@?[A-Za-z0-9._]{1,30}$/
 
 interface StepUisekVerificationProps {
@@ -148,7 +152,7 @@ function SellerApplicationForm({
   const [ventureName, setVentureName] = useState(rejectedApplication?.venture_name ?? '')
   const [description, setDescription] = useState(rejectedApplication?.description ?? '')
   const [contactPhone, setContactPhone] = useState(
-    rejectedApplication?.contact_phone ?? defaultPhone,
+    normalizeEcuadorMobile(rejectedApplication?.contact_phone ?? defaultPhone),
   )
   const [instagramHandle, setInstagramHandle] = useState(
     rejectedApplication?.instagram_handle ?? '',
@@ -173,9 +177,9 @@ function SellerApplicationForm({
     if (!trimmedDescription) {
       nextErrors.description = 'Describe brevemente qué vendes en el campus.'
     }
-    if (!PHONE_PATTERN.test(trimmedPhone)) {
-      nextErrors.contact_phone =
-        'Ingresa un teléfono válido (7 a 19 dígitos, por ejemplo 0991234567 o +593 99 123 4567).'
+    const phoneError = validateEcuadorMobile(trimmedPhone, { required: true })
+    if (phoneError) {
+      nextErrors.contact_phone = phoneError
     }
     if (trimmedInstagram && !INSTAGRAM_PATTERN.test(trimmedInstagram)) {
       nextErrors.instagram_handle =
@@ -269,16 +273,27 @@ function SellerApplicationForm({
           label="Teléfono de contacto"
           type="tel"
           name="contact_phone"
-          autoComplete="tel"
-          inputMode="tel"
-          maxLength={20}
+          autoComplete="tel-national"
+          inputMode="numeric"
           placeholder="0991234567"
-          hint="Solo para coordinación administrativa. Nunca se muestra en tu perfil público (LOPDP)."
+          hint={`${ECUADOR_MOBILE_HINT} Solo para coordinación administrativa. Nunca se muestra en tu perfil público (LOPDP).`}
           value={contactPhone}
           onChange={(event) => {
-            setContactPhone(event.target.value)
+            const nextValue = normalizeEcuadorMobile(event.target.value)
+            setContactPhone(nextValue)
             if (clientErrors.contact_phone) {
-              setClientErrors((prev) => ({ ...prev, contact_phone: '' }))
+              setClientErrors((prev) => ({
+                ...prev,
+                contact_phone: validateEcuadorMobile(nextValue, { required: true }) ?? '',
+              }))
+            }
+          }}
+          onBlur={() => {
+            if (contactPhone) {
+              setClientErrors((prev) => ({
+                ...prev,
+                contact_phone: validateEcuadorMobile(contactPhone, { required: true }) ?? '',
+              }))
             }
           }}
           error={clientErrors.contact_phone || serverFieldErrors.contact_phone}

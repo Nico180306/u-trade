@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Button, Input } from '../../../shared/components'
+import { Alert, Button, Input, PasswordInput } from '../../../shared/components'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { useLogin } from '../hooks'
+import { validateEmail, validateRequiredPassword } from '../utils/fieldValidation'
 
 export interface LoginFormProps {
   onSuccess?: () => void
@@ -17,12 +18,22 @@ export function LoginForm({
 }: LoginFormProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [clientFieldErrors, setClientFieldErrors] = useState<{ email?: string; password?: string }>({})
+  const emailRef = useRef<HTMLInputElement>(null)
+  const passwordRef = useRef<HTMLInputElement>(null)
 
   const loginMutation = useLogin()
   const fieldErrors = getFieldErrors(loginMutation.error)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const nextErrors = { email: validateEmail(email), password: validateRequiredPassword(password) }
+    setClientFieldErrors(nextErrors)
+    if (nextErrors.email || nextErrors.password) {
+      const firstInvalidField = nextErrors.email ? emailRef.current : passwordRef.current
+      firstInvalidField?.focus()
+      return
+    }
     loginMutation.mutate(
       { email: email.trim(), password },
       {
@@ -46,21 +57,38 @@ export function LoginForm({
         autoComplete="email"
         inputMode="email"
         placeholder="tu.correo@uisek.edu.ec"
+        ref={emailRef}
         value={email}
-        onChange={(event) => setEmail(event.target.value)}
-        error={fieldErrors.email}
+        onChange={(event) => {
+          setEmail(event.target.value)
+          if (clientFieldErrors.email) {
+            setClientFieldErrors((prev) => ({ ...prev, email: validateEmail(event.target.value) }))
+          }
+        }}
+        onBlur={() => {
+          if (email) setClientFieldErrors((prev) => ({ ...prev, email: validateEmail(email) }))
+        }}
+        error={clientFieldErrors.email ?? fieldErrors.email}
         required
       />
 
-      <Input
+      <PasswordInput
         label="Contraseña"
-        type="password"
         name="password"
         autoComplete="current-password"
         placeholder="Ingresa tu contraseña"
+        ref={passwordRef}
         value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        error={fieldErrors.password}
+        onChange={(event) => {
+          setPassword(event.target.value)
+          if (clientFieldErrors.password) {
+            setClientFieldErrors((prev) => ({
+              ...prev,
+              password: validateRequiredPassword(event.target.value),
+            }))
+          }
+        }}
+        error={clientFieldErrors.password ?? fieldErrors.password}
         required
       />
 
@@ -68,7 +96,7 @@ export function LoginForm({
         <Link
           to="/forgot-password"
           onClick={onNavigateAway}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-slate-700 underline underline-offset-4 hover:text-slate-950"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-ink-700 underline underline-offset-4 hover:text-ink-900"
         >
           ¿Olvidaste tu contraseña?
         </Link>

@@ -1,8 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuthModal } from '../../../app/authModalContext'
-import { Alert, Badge, Button, Input, Modal, Skeleton } from '../../../shared/components'
+import { Alert, Badge, Button, Input, Modal, PasswordInput, Skeleton } from '../../../shared/components'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
+import {
+  ECUADOR_MOBILE_HINT,
+  normalizeEcuadorMobile,
+  validateEcuadorMobile,
+} from '../../../shared/utils/phone'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
 import { BuyerPenaltiesSection } from '../../penalties/components'
 import { BuyerEmailVerificationModal } from '../../seller-onboarding/components/BuyerEmailVerificationModal'
@@ -30,7 +35,8 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
   const deleteAccountMutation = useDeleteAccount()
 
   const [fullName, setFullName] = useState(user.full_name)
-  const [phoneNumber, setPhoneNumber] = useState(user.phone_number)
+  const [phoneNumber, setPhoneNumber] = useState(normalizeEcuadorMobile(user.phone_number))
+  const [phoneError, setPhoneError] = useState<string | undefined>()
   const [profileSaved, setProfileSaved] = useState(false)
 
   const [currentPassword, setCurrentPassword] = useState('')
@@ -55,15 +61,18 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
   function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setProfileSaved(false)
+    const nextPhoneError = validateEcuadorMobile(phoneNumber)
+    setPhoneError(nextPhoneError)
+    if (nextPhoneError) return
     updateProfileMutation.mutate(
       {
         full_name: fullName.trim(),
-        phone_number: phoneNumber.trim(),
+        phone_number: phoneNumber,
       },
       {
         onSuccess: (updatedUser) => {
           setFullName(updatedUser.full_name)
-          setPhoneNumber(updatedUser.phone_number)
+          setPhoneNumber(normalizeEcuadorMobile(updatedUser.phone_number))
           setProfileSaved(true)
         },
       },
@@ -300,16 +309,19 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
             label="Teléfono"
             type="tel"
             name="phone_number"
-            autoComplete="tel"
-            inputMode="tel"
-            maxLength={20}
+            autoComplete="tel-national"
+            inputMode="numeric"
             placeholder="0991234567"
+            hint={ECUADOR_MOBILE_HINT}
             value={phoneNumber}
             onChange={(event) => {
-              setPhoneNumber(event.target.value)
+              const nextValue = normalizeEcuadorMobile(event.target.value)
+              setPhoneNumber(nextValue)
+              if (phoneError) setPhoneError(validateEcuadorMobile(nextValue))
               if (profileSaved) setProfileSaved(false)
             }}
-            error={profileFieldErrors.phone_number}
+            onBlur={() => setPhoneError(validateEcuadorMobile(phoneNumber))}
+            error={phoneError ?? profileFieldErrors.phone_number}
           />
 
           <Button type="submit" fullWidth loading={updateProfileMutation.isPending}>
@@ -335,9 +347,8 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
             </Alert>
           )}
 
-          <Input
+          <PasswordInput
             label="Contraseña actual"
-            type="password"
             name="current_password"
             autoComplete="current-password"
             value={currentPassword}
@@ -346,9 +357,8 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
             required
           />
 
-          <Input
+          <PasswordInput
             label="Nueva contraseña"
-            type="password"
             name="new_password"
             autoComplete="new-password"
             value={newPassword}
@@ -364,9 +374,8 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
             required
           />
 
-          <Input
+          <PasswordInput
             label="Confirmar nueva contraseña"
-            type="password"
             name="confirm_new_password"
             autoComplete="new-password"
             value={confirmNewPassword}
@@ -446,9 +455,8 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
             <Alert variant="error">{getErrorMessage(deleteAccountMutation.error)}</Alert>
           )}
 
-          <Input
+          <PasswordInput
             label="Contraseña actual"
-            type="password"
             name="delete_current_password"
             autoComplete="current-password"
             placeholder="Ingresa tu contraseña actual"
