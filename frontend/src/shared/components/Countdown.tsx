@@ -13,6 +13,8 @@ export interface CountdownProps {
   /** Prefijo opcional (ej. "Termina en "). */
   prefix?: string
   className?: string
+  /** Clase extra cuando falta menos de una hora (ej. color ámbar). */
+  urgentClassName?: string
   /** Se ejecuta una sola vez al expirar (se reinicia si cambia `targetIso`). */
   onExpire?: () => void
 }
@@ -28,11 +30,12 @@ function formatCountdownDuration(remainingMs: number): string {
   const minutes = Math.floor((totalSeconds % 3_600) / 60)
   const seconds = totalSeconds % 60
 
+  // Los segundos solo aportan cuando falta menos de una hora; antes distraen y hacen ruido visual.
   if (days > 0) {
-    return `${days}d ${pad2(hours)}h ${pad2(minutes)}m ${pad2(seconds)}s`
+    return `${days}d ${hours}h`
   }
   if (hours > 0) {
-    return `${pad2(hours)}h ${pad2(minutes)}m ${pad2(seconds)}s`
+    return `${hours}h ${minutes}m`
   }
   return `${pad2(minutes)}m ${pad2(seconds)}s`
 }
@@ -44,6 +47,7 @@ export function Countdown({
   expiredLabel = 'Finalizada',
   prefix,
   className = '',
+  urgentClassName = '',
   onExpire,
 }: CountdownProps) {
   const { nowMs } = useServerClock(serverTimeIso, intervalMs)
@@ -81,6 +85,8 @@ export function Countdown({
     }
   }, [isExpired, isTargetValid, targetIso])
 
+  const isUrgent = isTargetValid && !isExpired && remainingMs < 60 * 60 * 1000
+
   const displayText = !isTargetValid
     ? expiredLabel
     : isExpired
@@ -91,7 +97,7 @@ export function Countdown({
     <time
       dateTime={isTargetValid ? targetIso : undefined}
       aria-live="off"
-      className={['tabular-nums', className].filter(Boolean).join(' ')}
+      className={['tabular-nums', className, isUrgent ? urgentClassName : ''].filter(Boolean).join(' ')}
     >
       {displayText}
     </time>

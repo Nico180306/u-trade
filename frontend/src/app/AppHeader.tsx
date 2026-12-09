@@ -1,0 +1,123 @@
+import { useEffect, useState } from 'react'
+import { Link, NavLink } from 'react-router-dom'
+import type { AuthModalTab } from '../features/auth/components/AuthModal'
+import { useProfilePhoto } from '../features/auth/components/avatar/profilePhotoStore'
+import { Button, Skeleton } from '../shared/components'
+import { Avatar } from '../shared/components/Avatar'
+import { HeaderAction } from './HeaderAction'
+
+export interface AppHeaderProps {
+  user: { id?: string; full_name?: string | null; email: string; is_seller: boolean } | null | undefined
+  isPending: boolean
+  onRequireAuth: (tab?: AuthModalTab) => void
+}
+
+/** La sombra aparece solo cuando hay scroll; arriba del todo la barra se funde con el fondo. */
+function useScrolledPastTop(threshold = 4): boolean {
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    function handleScroll() {
+      setScrolled(window.scrollY > threshold)
+    }
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [threshold])
+  return scrolled
+}
+
+const DESKTOP_LINK =
+  'inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl px-2.5 text-sm font-semibold transition-colors'
+
+export function AppHeader({ user, isPending, onRequireAuth }: AppHeaderProps) {
+  const scrolled = useScrolledPastTop()
+  const displayName = user?.full_name?.trim() || user?.email?.split('@')[0] || 'Mi perfil'
+  // Misma foto que el perfil: si cambia allá, cambia aquí sin recargar.
+  const profilePhoto = useProfilePhoto(user?.id)
+
+  return (
+    <header
+      className={[
+        'sticky top-0 z-40 pt-[env(safe-area-inset-top)] backdrop-blur-md transition-[background-color,box-shadow] duration-200',
+        scrolled ? 'bg-surface/80 shadow-[0_1px_12px_rgba(15,92,69,0.06)]' : 'bg-canvas/80 shadow-none',
+      ].join(' ')}
+    >
+      <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-2 px-3 sm:px-4">
+        <Link
+          to="/"
+          aria-label="U-Trade, ir al inicio"
+          className="-ml-1 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-1 transition duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+        >
+          {/* Logo sin cambios: mismo archivo y proporción; solo cambia su contenedor. */}
+          <img
+            src="/logo.png"
+            alt=""
+            aria-hidden="true"
+            width={32}
+            height={32}
+            className="h-8 w-8 shrink-0 object-contain"
+          />
+          <span className="font-display text-[17px] font-bold tracking-tight text-ink-900">U-Trade</span>
+        </Link>
+
+        <nav aria-label="Navegación principal" className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+          <Link
+            to="/bootstrap-check"
+            className={`${DESKTOP_LINK} hidden text-xs text-ink-700 hover:bg-canvas hover:text-ink-900 sm:inline-flex`}
+          >
+            Estado
+          </Link>
+
+          {isPending ? (
+            <Skeleton className="h-10 w-10 rounded-full sm:h-11 sm:w-24 sm:rounded-xl" />
+          ) : user ? (
+            <>
+              {/* Celular: solo el avatar (el resto vive en la barra inferior). */}
+              <HeaderAction to="/profile" ariaLabel={`Ir a tu perfil, ${displayName}`} className="sm:hidden">
+                <Avatar src={profilePhoto} name={displayName} size="xs" loading="eager" />
+              </HeaderAction>
+
+              {/* Computadora: enlaces de texto, como antes. */}
+              <div className="hidden items-center gap-1.5 sm:flex">
+                {user.is_seller && (
+                  <NavLink
+                    to="/seller/sales"
+                    className={({ isActive }) =>
+                      [DESKTOP_LINK, isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-canvas hover:text-ink-900'].join(' ')
+                    }
+                  >
+                    Mis ventas
+                  </NavLink>
+                )}
+                <NavLink
+                  to="/my-reservations"
+                  className={({ isActive }) =>
+                    [DESKTOP_LINK, isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-canvas hover:text-ink-900'].join(' ')
+                  }
+                >
+                  Mis pedidos
+                </NavLink>
+                <NavLink
+                  to="/profile"
+                  className={({ isActive }) =>
+                    [
+                      'inline-flex min-h-11 max-w-[160px] items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-semibold transition-colors',
+                      isActive ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-100' : 'bg-canvas text-ink-900 hover:bg-brand-50',
+                    ].join(' ')
+                  }
+                >
+                  <Avatar src={profilePhoto} name={displayName} size="xs" loading="eager" />
+                  <span className="truncate">{displayName}</span>
+                </NavLink>
+              </div>
+            </>
+          ) : (
+            <Button size="md" className="rounded-2xl" onClick={() => onRequireAuth('login')}>
+              Iniciar sesión
+            </Button>
+          )}
+        </nav>
+      </div>
+    </header>
+  )
+}

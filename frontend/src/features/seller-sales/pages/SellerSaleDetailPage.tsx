@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Alert, Button, Countdown, Modal, Skeleton } from '../../../shared/components'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Alert, BottomSheet, Countdown, ProgressSteps, Skeleton } from '../../../shared/components'
+import { BackButton } from '../../../shared/components/BackButton'
+import { Toast } from '../../../shared/components/Toast'
+import { AlertTriangleIcon } from '../../../shared/components/icons'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
+import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
-import { formatEcuadorSaleSchedule } from '../../../shared/utils/format'
 import { useHealth } from '../../auth/hooks'
 import { RESERVATIONS_QUERY_KEYS } from '../../reservations/api'
 import { SellerSaleReservationsPanel } from '../../reservations/components/SellerSaleReservationsPanel'
@@ -19,22 +22,70 @@ import {
   useUpdateSaleItem,
   useUpdateSellerSale,
   type PatchedSaleItemUpdateRequest,
+  type Sale,
   type SaleCreateRequest,
   type SaleItem,
   type SaleItemCreateRequest,
 } from '../api'
-import { SaleForm } from '../components/SaleForm'
-import { SaleItemCard } from '../components/SaleItemCard'
+import { SaleActionsMenu } from '../components/dashboard/SaleActionsMenu'
+import { ProductRow } from '../components/manage/ProductRow'
+import { ProductsSection } from '../components/manage/ProductsSection'
+import { PublishChecklist, type ChecklistStep } from '../components/manage/PublishChecklist'
+import { SaleEditSheet } from '../components/manage/SaleEditSheet'
+import { SaleSummaryCard } from '../components/manage/SaleSummaryCard'
 import { SaleItemFormModal } from '../components/SaleItemFormModal'
-import { SaleStatusBadge } from '../components/SaleStatusBadge'
 import {
-  formatPaymentMethods,
   getCountdownTargetForSale,
   getSalePhaseBadgeMeta,
   isSaleCancellable,
   isSaleEditable,
   isSaleStockAdjustable,
 } from '../constants'
+import { SALE_CREATION_STEPS } from '../saleSteps'
+
+const TOAST_MS = 2600
+
+/** Aparición escalonada de las tarjetas (60 ms entre una y otra). */
+const stagger = (index: number) => ({ animationDelay: `${index * 60}ms` })
+
+function SaleStatusPill({ sale }: { sale: Pick<Sale, 'status' | 'phase'> }) {
+  const meta = getSalePhaseBadgeMeta(sale)
+  return (
+    <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-surface px-2.5 text-xs font-semibold text-ink-900 shadow-xs">
+      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${meta.dotClass}`} />
+      {meta.label}
+    </span>
+  )
+}
+
+function DetailSkeleton() {
+  return (
+    <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">Cargando gestión de venta…</span>
+      <Skeleton className="h-11 w-36 rounded-full" />
+      <div className="space-y-2">
+        <Skeleton className="h-1 w-full rounded-full" />
+        <Skeleton className="h-8 w-3/4 rounded-xl" />
+        <Skeleton className="h-4 w-32 rounded-lg" />
+      </div>
+      <div className="space-y-3 rounded-3xl bg-surface p-5 shadow-soft">
+        <Skeleton className="h-5 w-40 rounded-lg" />
+        <Skeleton className="h-1.5 w-full rounded-full" />
+        {[0, 1, 2].map((row) => (
+          <div key={row} className="flex items-center gap-3">
+            <Skeleton className="h-7 w-7 rounded-full" />
+            <Skeleton className="h-4 w-48 rounded-lg" />
+          </div>
+        ))}
+        <Skeleton className="h-[52px] w-full rounded-2xl" />
+      </div>
+      <div className="space-y-3 rounded-3xl bg-surface p-5 shadow-soft">
+        <Skeleton className="h-5 w-28 rounded-lg" />
+        <Skeleton className="h-20 w-full rounded-2xl" />
+      </div>
+    </div>
+  )
+}
 
 export function SellerSaleDetailPage() {
   const { id: saleId } = useParams<{ id: string }>()
@@ -47,6 +98,9 @@ export function SellerSaleDetailPage() {
 
   const saleQuery = useSellerSale(saleId)
   const healthQuery = useHealth()
+  // Hora del servidor (no la del teléfono) para saber si el cierre ya pasó.
+  const { nowMs } = useServerClock(healthQuery.data?.server_time ?? null, 30_000)
+  usePageTitle(saleQuery.data ? `${saleQuery.data.title} · Gestionar venta` : 'Gestionar venta')
 
   const updateSaleMutation = useUpdateSellerSale(saleId ?? '')
   const publishMutation = usePublishSellerSale()
@@ -59,23 +113,27 @@ export function SellerSaleDetailPage() {
 
   const [itemModalOpen, setItemModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<SaleItem | null>(null)
+  const [productResetKey, setProductResetKey] = useState(0)
+  const [editSheetOpen, setEditSheetOpen] = useState(false)
   const [cancelModalOpen, setCancelModalOpen] = useState(false)
-  const [saleSavedMessage, setSaleSavedMessage] = useState<string | null>(null)
-  const [adjustingTarget, setAdjustingTarget] = useState<{ itemId: string; delta: number } | null>(
-    null,
-  )
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [adjustingTarget, setAdjustingTarget] = useState<{ itemId: string; delta: number } | null>(null)
   const [adjustErrorItemId, setAdjustErrorItemId] = useState<string | null>(null)
   const [deletingItemId, setDeletingItemId] = useState<string | null>(null)
   const [deleteErrorItemId, setDeleteErrorItemId] = useState<string | null>(null)
+  const [togglingItemId, setTogglingItemId] = useState<string | null>(null)
+  const [toggleErrorItemId, setToggleErrorItemId] = useState<string | null>(null)
 
   const sortedItems = useMemo(() => {
     const items = saleQuery.data?.items ?? []
     return [...items].sort((a, b) => a.display_order - b.display_order)
   }, [saleQuery.data?.items])
 
-  usePageTitle(
-    saleQuery.data ? `${saleQuery.data.title} · Gestionar venta` : 'Gestionar venta',
-  )
+  useEffect(() => {
+    if (!toastMessage) return
+    const timer = window.setTimeout(() => setToastMessage(null), TOAST_MS)
+    return () => window.clearTimeout(timer)
+  }, [toastMessage])
 
   if (!saleId) {
     return (
@@ -86,25 +144,13 @@ export function SellerSaleDetailPage() {
   }
 
   if (saleQuery.isPending) {
-    return (
-      <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
-        <span className="sr-only">Cargando gestión de venta…</span>
-        <Skeleton className="h-10 w-40 rounded-xl" />
-        <Skeleton className="h-48 w-full rounded-2xl" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
-      </div>
-    )
+    return <DetailSkeleton />
   }
 
   if (saleQuery.isError) {
     return (
       <div className="space-y-4">
-        <Link
-          to="/seller/sales"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:text-brand-900"
-        >
-          ← Volver a mis ventas
-        </Link>
+        <BackButton to="/seller/sales" label="Mis ventas" ariaLabel="Volver a mis ventas" />
         <Alert variant="error" title="No pudimos cargar esta venta">
           <p>{getErrorMessage(saleQuery.error)}</p>
         </Alert>
@@ -114,12 +160,41 @@ export function SellerSaleDetailPage() {
 
   const sale = saleQuery.data
   const phaseMeta = getSalePhaseBadgeMeta(sale)
+  const isDraft = sale.status === 'DRAFT'
   const editable = isSaleEditable(sale)
   const stockAdjustable = isSaleStockAdjustable(sale)
   const cancellable = isSaleCancellable(sale)
   const activeItemsCount = sortedItems.filter((item) => item.is_active).length
   const countdownMeta = getCountdownTargetForSale(sale)
   const serverTimeIso = healthQuery.data?.server_time ?? null
+
+  // Mismas condiciones que exige el backend para publicar.
+  const startsMs = Date.parse(sale.starts_at)
+  const endsMs = Date.parse(sale.ends_at)
+  const checklist: ChecklistStep[] = [
+    {
+      key: 'details',
+      label: 'Datos de la venta',
+      done: Boolean(sale.title.trim() && sale.location_text.trim() && sale.accepted_payment_methods.length > 0),
+      missingText: 'completar los datos de la venta',
+    },
+    {
+      key: 'products',
+      label: 'Agregar al menos 1 producto',
+      done: activeItemsCount > 0,
+      missingText: 'agregar un producto',
+    },
+    {
+      key: 'schedule',
+      label: 'Horario válido',
+      done: endsMs > startsMs && endsMs > nowMs,
+      missingText: 'ajustar el horario (el cierre debe ser futuro)',
+    },
+  ]
+
+  function showToast(message: string) {
+    setToastMessage(message)
+  }
 
   function clearUrlHints() {
     if (justCreated || justDuplicated) {
@@ -128,21 +203,21 @@ export function SellerSaleDetailPage() {
   }
 
   function handleUpdateSale(payload: SaleCreateRequest) {
-    setSaleSavedMessage(null)
     clearUrlHints()
     updateSaleMutation.mutate(payload, {
       onSuccess: () => {
-        setSaleSavedMessage('Los datos de la venta se actualizaron correctamente.')
+        setEditSheetOpen(false)
+        showToast('Cambios guardados')
       },
     })
   }
 
   function handlePublish() {
-    setSaleSavedMessage(null)
     clearUrlHints()
     publishMutation.mutate(sale.id, {
       onSuccess: () => {
-        setSaleSavedMessage('Tu venta ya está publicada y visible según su horario.')
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        showToast('¡Venta publicada!')
       },
     })
   }
@@ -159,7 +234,7 @@ export function SellerSaleDetailPage() {
     cancelMutation.mutate(sale.id, {
       onSuccess: () => {
         setCancelModalOpen(false)
-        setSaleSavedMessage('La venta fue cancelada.')
+        showToast('La venta fue cancelada')
         void queryClient.invalidateQueries({
           queryKey: RESERVATIONS_QUERY_KEYS.sellerSaleList(sale.id),
         })
@@ -181,12 +256,24 @@ export function SellerSaleDetailPage() {
     setItemModalOpen(true)
   }
 
-  function handleCreateItem(payload: SaleItemCreateRequest) {
+  function openEditSheet() {
+    updateSaleMutation.reset()
+    setEditSheetOpen(true)
+  }
+
+  function handleCreateItem(payload: SaleItemCreateRequest, options?: { addAnother?: boolean }) {
     clearUrlHints()
     createItemMutation.mutate(payload, {
       onSuccess: () => {
+        if (options?.addAnother) {
+          // La hoja sigue abierta y se limpia para el siguiente producto.
+          setProductResetKey((key) => key + 1)
+          showToast('Producto guardado. Agrega el siguiente.')
+          return
+        }
         setItemModalOpen(false)
         setEditingItem(null)
+        showToast('Producto agregado')
       },
     })
   }
@@ -199,7 +286,21 @@ export function SellerSaleDetailPage() {
         onSuccess: () => {
           setItemModalOpen(false)
           setEditingItem(null)
+          showToast('Producto actualizado')
         },
+      },
+    )
+  }
+
+  function handleToggleItemActive(item: SaleItem) {
+    setToggleErrorItemId(null)
+    setTogglingItemId(item.id)
+    updateItemMutation.mutate(
+      { itemId: item.id, payload: { is_active: !item.is_active } },
+      {
+        onSuccess: () => showToast(item.is_active ? 'Producto oculto' : 'Producto visible'),
+        onError: () => setToggleErrorItemId(item.id),
+        onSettled: () => setTogglingItemId(null),
       },
     )
   }
@@ -224,6 +325,7 @@ export function SellerSaleDetailPage() {
     setDeleteErrorItemId(null)
     setDeletingItemId(itemId)
     deleteItemMutation.mutate(itemId, {
+      onSuccess: () => showToast('Producto eliminado'),
       onError: () => {
         setDeleteErrorItemId(itemId)
       },
@@ -235,219 +337,150 @@ export function SellerSaleDetailPage() {
 
   const itemModalSubmitting = createItemMutation.isPending || updateItemMutation.isPending
   const itemModalError = editingItem ? updateItemMutation.error : createItemMutation.error
+  // Con borrador, la lista de publicación va primero y empuja el resto un lugar.
+  const firstCard = isDraft ? 1 : 0
 
   return (
-    <div className="space-y-5">
-      <div>
-        <Link
-          to="/seller/sales"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:text-brand-900"
-        >
-          ← Volver a mis ventas
-        </Link>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <BackButton to="/seller/sales" label="Mis ventas" ariaLabel="Volver a mis ventas" />
+        <SaleActionsMenu
+          saleId={sale.id}
+          saleTitle={sale.title}
+          isPublished={sale.status === 'PUBLISHED'}
+          onDuplicate={handleDuplicate}
+          duplicating={duplicateMutation.isPending}
+          onCancel={
+            cancellable
+              ? () => {
+                  cancelMutation.reset()
+                  setCancelModalOpen(true)
+                }
+              : undefined
+          }
+        />
       </div>
 
-      {justCreated && (
-        <Alert variant="info" title="Borrador creado">
-          Agrega al menos un producto activo y luego pulsa <strong>Publicar venta</strong> para que
-          aparezca en el catálogo.
-        </Alert>
-      )}
-
-      {justDuplicated && (
-        <Alert variant="warning" title="Venta duplicada como borrador">
-          Revisa y actualiza las fechas, ubicación y stock inicial antes de publicar esta nueva
-          edición.
-        </Alert>
-      )}
-
-      {saleSavedMessage && <Alert variant="success">{saleSavedMessage}</Alert>}
-      {publishMutation.isError && (
-        <Alert variant="error">{getErrorMessage(publishMutation.error)}</Alert>
-      )}
-      {duplicateMutation.isError && (
-        <Alert variant="error">{getErrorMessage(duplicateMutation.error)}</Alert>
-      )}
-
-      {/* Resumen de la venta y acciones principales */}
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <SaleStatusBadge sale={sale} />
-          {countdownMeta && (
-            <span className="text-xs font-bold text-brand-700">
-              <Countdown
-                targetIso={countdownMeta.targetIso}
-                serverTimeIso={serverTimeIso}
-                prefix={countdownMeta.prefix}
-                expiredLabel={countdownMeta.expiredLabel}
-              />
-            </span>
-          )}
-        </div>
-
-        <h1 className="mt-2 text-xl font-extrabold tracking-tight text-ink-900">{sale.title}</h1>
-        <p className="mt-1 text-xs text-ink-500">{phaseMeta.description}</p>
-
-        <dl className="mt-4 space-y-2 rounded-xl bg-canvas p-3.5 text-xs">
-          <div className="grid grid-cols-[84px_1fr] gap-2">
-            <dt className="font-bold uppercase tracking-wide text-ink-500">Horario</dt>
-            <dd className="font-semibold text-ink-900">
-              {formatEcuadorSaleSchedule(sale.starts_at, sale.ends_at)}
-            </dd>
-          </div>
-          <div className="grid grid-cols-[84px_1fr] gap-2">
-            <dt className="font-bold uppercase tracking-wide text-ink-500">Ubicación</dt>
-            <dd className="font-semibold text-ink-900">{sale.location_text}</dd>
-          </div>
-          <div className="grid grid-cols-[84px_1fr] gap-2">
-            <dt className="font-bold uppercase tracking-wide text-ink-500">Pago</dt>
-            <dd className="font-semibold text-ink-900">
-              {formatPaymentMethods(sale.accepted_payment_methods)}
-            </dd>
-          </div>
-        </dl>
-
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          {sale.status === 'DRAFT' && (
-            <Button
-              type="button"
-              size="lg"
-              fullWidth
-              loading={publishMutation.isPending}
-              disabled={activeItemsCount === 0}
-              onClick={handlePublish}
-              className="sm:flex-1"
-            >
-              Publicar venta
-            </Button>
-          )}
-
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            loading={duplicateMutation.isPending}
-            onClick={handleDuplicate}
-            className="sm:flex-1"
-          >
-            Duplicar venta
-          </Button>
-
-          {cancellable && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="md"
-              onClick={() => {
-                cancelMutation.reset()
-                setCancelModalOpen(true)
-              }}
-              className="text-feedback-error hover:bg-feedback-error-bg"
-            >
-              Cancelar venta
-            </Button>
-          )}
-        </div>
-
-        {sale.status === 'DRAFT' && activeItemsCount === 0 && (
-          <p className="mt-2 text-xs font-medium text-stock-low">
-            Necesitas al menos 1 producto activo para habilitar la publicación.
-          </p>
-        )}
-      </section>
-
-      {/* Productos */}
-      <section className="space-y-3 rounded-2xl border border-line bg-surface p-5 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-ink-900">
-              Productos ({sortedItems.length})
-            </h2>
-            <p className="text-xs text-ink-500">
-              {stockAdjustable
-                ? 'Ajusta el stock disponible con −1, +1 o +5 sin reemplazar el total inicial.'
-                : 'Agrega 1 producto para reserva directa o varios productos en la misma venta.'}
-            </p>
-          </div>
-
-          {editable && (
-            <Button type="button" size="md" onClick={openNewItemModal}>
-              + Agregar producto
-            </Button>
-          )}
-        </div>
-
-        {sortedItems.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-line bg-canvas p-5 text-center">
-            <p className="text-sm font-semibold text-ink-900">Aún no hay productos en esta venta</p>
-            <p className="mt-1 text-xs text-ink-500">
-              Agrega tu primer producto con precio, stock inicial y foto opcional (máx. 3 MB).
-            </p>
-            {editable && (
-              <Button type="button" size="md" className="mt-3" onClick={openNewItemModal}>
-                + Agregar primer producto
-              </Button>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {sortedItems.map((item) => (
-              <SaleItemCard
-                key={item.id}
-                item={item}
-                editable={editable}
-                stockAdjustable={stockAdjustable}
-                isPublished={sale.status === 'PUBLISHED'}
-                isAdjustingStock={
-                  adjustStockMutation.isPending && adjustingTarget?.itemId === item.id
-                }
-                adjustingDelta={
-                  adjustingTarget?.itemId === item.id ? adjustingTarget.delta : null
-                }
-                adjustError={adjustErrorItemId === item.id ? adjustStockMutation.error : null}
-                isDeleting={deleteItemMutation.isPending && deletingItemId === item.id}
-                deleteError={deleteErrorItemId === item.id ? deleteItemMutation.error : null}
-                onAdjustStock={handleAdjustStock}
-                onEdit={openEditItemModal}
-                onDelete={handleDeleteItem}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Edición de datos generales de la venta */}
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-        <h2 className="text-base font-bold text-ink-900">Datos de la venta</h2>
-        <p className="mt-1 text-xs text-ink-500">
-          {editable
-            ? 'Puedes actualizar título, descripción, punto de entrega, horario y métodos de pago.'
-            : 'Esta venta ya no admite cambios en sus datos generales.'}
-        </p>
-
-        <div className="mt-4">
-          <SaleForm
-            key={`${sale.id}-${sale.updated_at}`}
-            initialSale={sale}
-            submitLabel="Guardar cambios de la venta"
-            isSubmitting={updateSaleMutation.isPending}
-            submitError={updateSaleMutation.error}
-            disabled={!editable}
-            onSubmit={handleUpdateSale}
+      <header className="space-y-3">
+        {isDraft && (
+          <ProgressSteps
+            steps={SALE_CREATION_STEPS}
+            currentIndex={1}
+            label="Pasos para crear tu venta"
+            variant="compact"
           />
+        )}
+        <div>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <h1 className="font-display text-2xl leading-tight font-bold tracking-tight break-words text-ink-900">
+              {sale.title}
+            </h1>
+            <SaleStatusPill sale={sale} />
+          </div>
+          <p className="mt-1 text-[13px] text-ink-500">
+            {isDraft ? (
+              'Solo visible para ti'
+            ) : countdownMeta ? (
+              <span className="font-semibold text-brand-700">
+                <Countdown
+                  targetIso={countdownMeta.targetIso}
+                  serverTimeIso={serverTimeIso}
+                  prefix={countdownMeta.prefix}
+                  expiredLabel={countdownMeta.expiredLabel}
+                />
+              </span>
+            ) : (
+              phaseMeta.description
+            )}
+          </p>
         </div>
-      </section>
+      </header>
 
-      {/* Panel de reservas del vendedor (Orden 4) */}
-      <SellerSaleReservationsPanel sale={sale} />
+      {duplicateMutation.isError && <Alert variant="error">{getErrorMessage(duplicateMutation.error)}</Alert>}
 
-      {/* Modal crear / editar producto */}
+      {isDraft && (
+        <PublishChecklist
+          className="card-enter"
+          style={stagger(0)}
+          steps={checklist}
+          publishing={publishMutation.isPending}
+          onPublish={handlePublish}
+          error={publishMutation.isError ? getErrorMessage(publishMutation.error) : null}
+          notice={
+            justDuplicated ? (
+              <p className="flex items-start gap-2 rounded-2xl bg-accent-100 px-3 py-2.5 text-[13px] text-accent-800">
+                <AlertTriangleIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                Es una copia: revisa fechas, lugar y stock antes de publicar.
+              </p>
+            ) : undefined
+          }
+        />
+      )}
+
+      <ProductsSection
+        className="card-enter"
+        style={stagger(firstCard)}
+        count={sortedItems.length}
+        editable={editable}
+        hint={
+          stockAdjustable
+            ? 'Ajusta el stock con −1, +1 o +5 sin cambiar el total inicial.'
+            : 'Una venta puede tener uno o varios productos.'
+        }
+        onAdd={openNewItemModal}
+      >
+        {sortedItems.map((item) => (
+          <ProductRow
+            key={item.id}
+            item={item}
+            editable={editable}
+            stockAdjustable={stockAdjustable}
+            isPublished={sale.status === 'PUBLISHED'}
+            isAdjustingStock={adjustStockMutation.isPending && adjustingTarget?.itemId === item.id}
+            adjustingDelta={adjustingTarget?.itemId === item.id ? adjustingTarget.delta : null}
+            adjustError={adjustErrorItemId === item.id ? adjustStockMutation.error : null}
+            isDeleting={deleteItemMutation.isPending && deletingItemId === item.id}
+            deleteError={deleteErrorItemId === item.id ? deleteItemMutation.error : null}
+            isToggling={togglingItemId === item.id}
+            toggleError={toggleErrorItemId === item.id ? updateItemMutation.error : null}
+            onAdjustStock={handleAdjustStock}
+            onEdit={openEditItemModal}
+            onToggleActive={handleToggleItemActive}
+            onDelete={handleDeleteItem}
+          />
+        ))}
+      </ProductsSection>
+
+      <SaleSummaryCard
+        className="card-enter"
+        style={stagger(firstCard + 1)}
+        sale={sale}
+        nowMs={nowMs}
+        onEdit={editable ? openEditSheet : undefined}
+      />
+
+      <div className="card-enter" style={stagger(firstCard + 2)}>
+        <SellerSaleReservationsPanel sale={sale} />
+      </div>
+
+      <SaleEditSheet
+        open={editSheetOpen}
+        sale={sale}
+        isSubmitting={updateSaleMutation.isPending}
+        submitError={updateSaleMutation.error}
+        onClose={() => {
+          if (!updateSaleMutation.isPending) setEditSheetOpen(false)
+        }}
+        onSubmit={handleUpdateSale}
+      />
+
       <SaleItemFormModal
         open={itemModalOpen}
         saleStatus={sale.status}
         editingItem={editingItem}
         isSubmitting={itemModalSubmitting}
         submitError={itemModalError}
+        resetKey={productResetKey}
         onClose={() => {
           if (!itemModalSubmitting) {
             setItemModalOpen(false)
@@ -458,47 +491,54 @@ export function SellerSaleDetailPage() {
         onUpdate={handleUpdateItem}
       />
 
-      {/* Modal confirmar cancelación de venta */}
-      <Modal
+      <BottomSheet
         open={cancelModalOpen}
         onClose={() => {
-          if (!cancelMutation.isPending) {
-            setCancelModalOpen(false)
-          }
+          if (!cancelMutation.isPending) setCancelModalOpen(false)
         }}
+        dismissible={!cancelMutation.isPending}
         title="¿Cancelar esta venta?"
         description={
           sale.status === 'PUBLISHED'
             ? 'La venta dejará de estar disponible para nuevos compradores y esta acción no se puede deshacer.'
             : 'El borrador quedará marcado como cancelado y no podrá publicarse después.'
         }
-      >
-        <div className="space-y-4">
-          {cancelMutation.isError && (
-            <Alert variant="error">{getErrorMessage(cancelMutation.error)}</Alert>
-          )}
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button
+        footer={
+          <div className="grid grid-cols-2 gap-2">
+            <button
               type="button"
-              variant="secondary"
-              fullWidth
+              autoFocus
               disabled={cancelMutation.isPending}
               onClick={() => setCancelModalOpen(false)}
+              className="h-12 cursor-pointer rounded-2xl bg-canvas text-sm font-semibold text-ink-900 hover:bg-line disabled:cursor-not-allowed"
             >
               Volver
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              variant="danger"
-              fullWidth
-              loading={cancelMutation.isPending}
+              aria-busy={cancelMutation.isPending || undefined}
+              disabled={cancelMutation.isPending}
               onClick={handleConfirmCancel}
+              className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-feedback-error text-sm font-semibold text-white hover:opacity-90 disabled:cursor-wait"
             >
+              {cancelMutation.isPending && (
+                <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              )}
               Sí, cancelar venta
-            </Button>
+            </button>
           </div>
-        </div>
-      </Modal>
+        }
+      >
+        {cancelMutation.isError ? (
+          <p role="alert" className="text-sm font-medium text-feedback-error">
+            {getErrorMessage(cancelMutation.error)}
+          </p>
+        ) : sale.status === 'PUBLISHED' ? (
+          <p className="text-sm text-ink-700">Las reservas confirmadas se cancelan, el stock vuelve y los compradores no reciben strike.</p>
+        ) : null}
+      </BottomSheet>
+
+      <Toast message={toastMessage} />
     </div>
   )
 }

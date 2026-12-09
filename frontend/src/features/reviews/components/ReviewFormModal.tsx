@@ -8,6 +8,7 @@ interface ReviewFormModalProps {
   onClose: () => void
   reservationId: string
   sellerName: string
+  initialRating?: number
   onSuccess: () => void
 }
 
@@ -35,9 +36,10 @@ export function ReviewFormModal({
   onClose,
   reservationId,
   sellerName,
+  initialRating = 0,
   onSuccess,
 }: ReviewFormModalProps) {
-  const [rating, setRating] = useState(0)
+  const [rating, setRating] = useState(initialRating)
   const [comment, setComment] = useState('')
   const [ratingError, setRatingError] = useState<string | undefined>()
   const [submitted, setSubmitted] = useState(false)

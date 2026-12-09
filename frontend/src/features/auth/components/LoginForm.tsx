@@ -1,19 +1,14 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Button, Input } from '../../../shared/components'
+import { Alert, Button, Input, PasswordInput } from '../../../shared/components'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { useLogin } from '../hooks'
-import { isValidEmailFormat } from '../utils/passwordValidation'
+import { validateEmail, validateRequiredPassword } from '../utils/fieldValidation'
 
 export interface LoginFormProps {
   onSuccess?: () => void
   onNavigateAway?: () => void
   submitLabel?: string
-}
-
-interface LoginFieldErrors {
-  email?: string
-  password?: string
 }
 
 export function LoginForm({
@@ -23,53 +18,25 @@ export function LoginForm({
 }: LoginFormProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [clientErrors, setClientErrors] = useState<LoginFieldErrors>({})
-
+  const [clientFieldErrors, setClientFieldErrors] = useState<{ email?: string; password?: string }>({})
   const emailRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
 
   const loginMutation = useLogin()
-  const serverFieldErrors = getFieldErrors(loginMutation.error)
-
-  const emailError = clientErrors.email ?? serverFieldErrors.email
-  const passwordError = clientErrors.password ?? serverFieldErrors.password
-  const hasServerFieldErrors = Boolean(serverFieldErrors.email || serverFieldErrors.password)
-  const showGeneralServerAlert = loginMutation.isError && !hasServerFieldErrors
+  const fieldErrors = getFieldErrors(loginMutation.error)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-
-    const trimmedEmail = email.trim()
-    const nextErrors: LoginFieldErrors = {}
-
-    if (!trimmedEmail) {
-      nextErrors.email =
-        'Ingresa tu correo electrónico registrado (por ejemplo, tu.correo@uisek.edu.ec).'
-    } else if (!isValidEmailFormat(trimmedEmail)) {
-      nextErrors.email =
-        'Ingresa un correo electrónico válido con formato usuario@dominio.com.'
-    }
-
-    if (!password) {
-      nextErrors.password = 'Ingresa tu contraseña para continuar.'
-    }
-
+    const nextErrors = { email: validateEmail(email), password: validateRequiredPassword(password) }
+    setClientFieldErrors(nextErrors)
     if (nextErrors.email || nextErrors.password) {
-      setClientErrors(nextErrors)
-      if (loginMutation.isError) {
-        loginMutation.reset()
-      }
-      if (nextErrors.email) {
-        emailRef.current?.focus()
-      } else {
-        passwordRef.current?.focus()
-      }
+      if (loginMutation.isError) loginMutation.reset()
+      const firstInvalidField = nextErrors.email ? emailRef.current : passwordRef.current
+      firstInvalidField?.focus()
       return
     }
-
-    setClientErrors({})
     loginMutation.mutate(
-      { email: trimmedEmail, password },
+      { email: email.trim(), password },
       {
         onSuccess: () => {
           onSuccess?.()
@@ -80,50 +47,53 @@ export function LoginForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      {showGeneralServerAlert && (
+      {/* Errores por campo van junto al campo; el aviso general solo si no hay ninguno (v1.0.1). */}
+      {loginMutation.isError && !fieldErrors.email && !fieldErrors.password && (
         <Alert variant="error">{getErrorMessage(loginMutation.error)}</Alert>
       )}
 
       <Input
-        ref={emailRef}
         label="Correo electrónico"
         type="email"
         name="email"
         autoComplete="email"
         inputMode="email"
         placeholder="tu.correo@uisek.edu.ec"
+        ref={emailRef}
         value={email}
         onChange={(event) => {
           setEmail(event.target.value)
-          if (clientErrors.email) {
-            setClientErrors((prev) => ({ ...prev, email: undefined }))
+          if (clientFieldErrors.email) {
+            setClientFieldErrors((prev) => ({ ...prev, email: validateEmail(event.target.value) }))
           }
-          if (loginMutation.isError) {
-            loginMutation.reset()
-          }
+          // v1.0.1: el error del servidor desaparece en cuanto la persona corrige.
+          if (loginMutation.isError) loginMutation.reset()
         }}
-        error={emailError}
+        onBlur={() => {
+          if (email) setClientFieldErrors((prev) => ({ ...prev, email: validateEmail(email) }))
+        }}
+        error={clientFieldErrors.email ?? fieldErrors.email}
         required
       />
 
-      <Input
-        ref={passwordRef}
+      <PasswordInput
         label="Contraseña"
-        type="password"
         name="password"
         autoComplete="current-password"
         placeholder="Ingresa tu contraseña"
+        ref={passwordRef}
         value={password}
         onChange={(event) => {
           setPassword(event.target.value)
-          if (clientErrors.password) {
-            setClientErrors((prev) => ({ ...prev, password: undefined }))
+          if (clientFieldErrors.password) {
+            setClientFieldErrors((prev) => ({
+              ...prev,
+              password: validateRequiredPassword(event.target.value),
+            }))
           }
-          if (loginMutation.isError) {
-            loginMutation.reset()
-          }
+          if (loginMutation.isError) loginMutation.reset()
         }}
-        error={passwordError}
+        error={clientFieldErrors.password ?? fieldErrors.password}
         required
       />
 
@@ -131,7 +101,7 @@ export function LoginForm({
         <Link
           to="/forgot-password"
           onClick={onNavigateAway}
-          className="inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-medium text-slate-700 underline underline-offset-4 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          className="inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-medium text-ink-700 underline underline-offset-4 hover:text-ink-900"
         >
           ¿Olvidaste tu contraseña?
         </Link>

@@ -78,19 +78,19 @@ export function snapshotToUserMe(snapshot: KnownUserSnapshot): UserMe {
  * Persiste únicamente un snapshot mínimo de identidad de UI (sin tokens, cookies ni contraseñas)
  * para permitir el acceso offline a rutas protegidas y tickets QR cacheados en cold start.
  */
-export function saveKnownSession(user: UserMe): { userChanged: boolean } {
+export function saveKnownSession(user: UserMe): { userChanged: boolean; previousUserId: string | null } {
   const storage = getStorage()
   if (!storage) {
-    return { userChanged: false }
+    return { userChanged: false, previousUserId: null }
   }
-  const previousId = loadKnownSession()?.id ?? null
-  const userChanged = previousId !== null && previousId !== user.id
+  const previousUserId = loadKnownSession()?.id ?? null
+  const userChanged = previousUserId !== null && previousUserId !== user.id
   try {
     storage.setItem(KNOWN_SESSION_STORAGE_KEY, JSON.stringify(extractKnownUserSnapshot(user)))
   } catch {
     // Quota excedida o modo privado restrictivo: continuar sin fallar.
   }
-  return { userChanged }
+  return { userChanged, previousUserId }
 }
 
 export function loadKnownSession(): UserMe | null {

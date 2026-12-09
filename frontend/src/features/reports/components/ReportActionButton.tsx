@@ -14,6 +14,7 @@ export interface ReportActionButtonProps {
   targetSellerProfileId?: string | number | null
   isOwnContent?: boolean
   size?: 'md' | 'lg'
+  appearance?: 'button' | 'link'
 }
 
 export function ReportActionButton({
@@ -24,6 +25,7 @@ export function ReportActionButton({
   targetSellerProfileId,
   isOwnContent,
   size = 'md',
+  appearance = 'button',
 }: ReportActionButtonProps) {
   const [open, setOpen] = useState(false)
   const userQuery = useCurrentUser()
@@ -53,15 +55,29 @@ export function ReportActionButton({
 
   return (
     <>
-      <Button
-        type="button"
-        variant="secondary"
-        size={size}
-        disabled={userQuery.isPending}
-        onClick={handleClick}
-      >
-        Reportar
-      </Button>
+      {appearance === 'link' ? (
+        <p className="text-[13px] text-ink-500">
+          ¿Algún problema con {targetLabel}?{' '}
+          <button
+            type="button"
+            disabled={userQuery.isPending}
+            onClick={handleClick}
+            className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-ink-700 underline underline-offset-4 hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Reportar
+          </button>
+        </p>
+      ) : (
+        <Button
+          type="button"
+          variant="secondary"
+          size={size}
+          disabled={userQuery.isPending}
+          onClick={handleClick}
+        >
+          Reportar
+        </Button>
+      )}
       {open && (
         <ReportModal
           open
