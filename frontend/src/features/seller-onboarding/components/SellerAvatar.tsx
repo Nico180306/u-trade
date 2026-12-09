@@ -3,7 +3,7 @@ import { useState } from 'react'
 export interface SellerAvatarProps {
   ventureName: string
   logoUrl: string | null
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 }
 
 function getInitials(name: string): string {
@@ -14,9 +14,19 @@ function getInitials(name: string): string {
 }
 
 const SIZE_CLASSES: Record<NonNullable<SellerAvatarProps['size']>, string> = {
-  sm: 'h-10 w-10 text-xs rounded-xl',
-  md: 'h-12 w-12 text-base rounded-xl',
-  lg: 'h-16 w-16 text-xl rounded-2xl',
+  xs: 'h-7 w-7 text-[11px]',
+  sm: 'h-10 w-10 text-xs',
+  md: 'h-12 w-12 text-base',
+  lg: 'h-16 w-16 text-xl',
+  xl: 'h-[72px] w-[72px] text-2xl',
+}
+
+const LOGO_RADIUS: Record<NonNullable<SellerAvatarProps['size']>, string> = {
+  xs: 'rounded-full',
+  sm: 'rounded-xl',
+  md: 'rounded-xl',
+  lg: 'rounded-2xl',
+  xl: 'rounded-2xl',
 }
 
 export function SellerAvatar({ ventureName, logoUrl, size = 'lg' }: SellerAvatarProps) {
@@ -29,10 +39,10 @@ export function SellerAvatar({ ventureName, logoUrl, size = 'lg' }: SellerAvatar
       <img
         src={logoUrl}
         alt={`Logo de ${ventureName}`}
-        loading={size === 'sm' ? 'lazy' : 'eager'}
+        loading={size === 'xs' || size === 'sm' ? 'lazy' : 'eager'}
         decoding="async"
         onError={() => setFailedUrl(logoUrl)}
-        className={`${sizeClasses} shrink-0 border border-line object-cover`}
+        className={`${sizeClasses} ${LOGO_RADIUS[size]} shrink-0 border border-line object-cover`}
       />
     )
   }
@@ -40,7 +50,7 @@ export function SellerAvatar({ ventureName, logoUrl, size = 'lg' }: SellerAvatar
   return (
     <div
       aria-hidden="true"
-      className={`${sizeClasses} flex shrink-0 items-center justify-center border border-brand-100 bg-brand-100 font-extrabold tracking-tight text-brand-900`}
+      className={`${sizeClasses} flex shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold tracking-tight text-brand-900`}
     >
       {getInitials(ventureName)}
     </div>

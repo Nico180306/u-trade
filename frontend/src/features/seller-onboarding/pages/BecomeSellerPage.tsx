@@ -1,7 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Badge, Button, Input, Skeleton, Textarea } from '../../../shared/components'
-import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
+import { ApiError } from '../../../api/client'
+import { Alert, Badge, Button, Input, ProgressSteps, Skeleton, Textarea } from '../../../shared/components'
+import { ArrowRightIcon, ClockIcon, ShieldCheckIcon } from '../../../shared/components/icons'
+import {
+  formatWaitDuration,
+  getErrorMessage,
+  getFieldErrors,
+  getRateLimitWaitSeconds,
+} from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
 import { useCurrentUser } from '../../auth/hooks'
 import {
@@ -12,7 +19,9 @@ import {
   type OTPRequestResponse,
   type SellerApplication,
 } from '../api'
+import { EmailField } from '../components/EmailField'
 import { OtpVerificationCard } from '../components/OtpVerificationCard'
+import { TrustBenefits } from '../components/TrustBenefits'
 import {
   ECUADOR_MOBILE_HINT,
   normalizeEcuadorMobile,
@@ -21,6 +30,9 @@ import {
 
 const UISEK_EMAIL_PATTERN = /^[^\s@]+@uisek\.edu\.ec$/i
 const INSTAGRAM_PATTERN = /^@?[A-Za-z0-9._]{1,30}$/
+
+/** Camino para vender: correo UISEK → código → solicitud del emprendimiento (luego la revisa un admin). */
+const SELLER_ONBOARDING_STEPS = ['Tu correo', 'Código', 'Tu emprendimiento'] as const
 
 interface StepUisekVerificationProps {
   defaultEmail: string
@@ -31,21 +43,39 @@ function StepUisekVerification({ defaultEmail }: StepUisekVerificationProps) {
     UISEK_EMAIL_PATTERN.test(defaultEmail) ? defaultEmail : '',
   )
   const [emailClientError, setEmailClientError] = useState<string | null>(null)
+  const [emailTouched, setEmailTouched] = useState(false)
   const [sentOtpMeta, setSentOtpMeta] = useState<OTPRequestResponse | null>(null)
+  const [rateLimitUntil, setRateLimitUntil] = useState<number | null>(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
 
   const requestUisekOtpMutation = useRequestUisekOtp()
   const verifyUisekOtpMutation = useVerifyUisekOtp()
   const requestFieldErrors = getFieldErrors(requestUisekOtpMutation.error)
 
+  const normalizedEmail = uisekEmail.trim().toLowerCase()
+  const isEmailValid = UISEK_EMAIL_PATTERN.test(normalizedEmail)
+  const rateLimitRemaining =
+    rateLimitUntil !== null ? Math.max(0, Math.ceil((rateLimitUntil - nowMs) / 1000)) : 0
+
+  // Cuenta regresiva del límite de envíos (el backend devuelve cuántos segundos esperar).
+  useEffect(() => {
+    if (rateLimitUntil === null || rateLimitUntil <= Date.now()) return
+    const timerId = window.setInterval(() => {
+      const current = Date.now()
+      setNowMs(current)
+      if (current >= rateLimitUntil) window.clearInterval(timerId)
+    }, 1000)
+    return () => window.clearInterval(timerId)
+  }, [rateLimitUntil])
+
   async function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setEmailClientError(null)
+    setEmailTouched(true)
 
     const normalized = uisekEmail.trim().toLowerCase()
     if (!UISEK_EMAIL_PATTERN.test(normalized)) {
-      setEmailClientError(
-        'Ingresa un correo institucional válido terminado en @uisek.edu.ec.',
-      )
+      setEmailClientError('Usa tu correo @uisek.edu.ec')
       return
     }
 
@@ -53,88 +83,160 @@ function StepUisekVerification({ defaultEmail }: StepUisekVerificationProps) {
       const response = await requestUisekOtpMutation.mutateAsync({ uisek_email: normalized })
       setUisekEmail(normalized)
       setSentOtpMeta(response)
-    } catch {
-      // El error se muestra con requestUisekOtpMutation.error.
+    } catch (error) {
+      // El error se muestra con requestUisekOtpMutation.error; si es por límite, se arma la cuenta regresiva.
+      const waitSeconds = getRateLimitWaitSeconds(error)
+      if (waitSeconds !== null) {
+        const current = Date.now()
+        setNowMs(current)
+        setRateLimitUntil(current + waitSeconds * 1000)
+      }
     }
   }
 
+  const requestApiError = requestUisekOtpMutation.error instanceof ApiError ? requestUisekOtpMutation.error : null
+  const isRateLimited =
+    (requestApiError?.code === 'OTP_RATE_LIMITED' || requestApiError?.code === 'THROTTLED') && rateLimitRemaining > 0
+  // Nunca marcar error mientras escribe: solo después de salir del campo o de intentar enviar.
+  const fieldError =
+    (emailTouched && !isEmailValid ? 'Usa tu correo @uisek.edu.ec' : null) ??
+    emailClientError ??
+    requestFieldErrors.uisek_email ??
+    null
+  const generalRequestError =
+    requestUisekOtpMutation.isError && !isRateLimited && !requestFieldErrors.uisek_email
+      ? getErrorMessage(requestUisekOtpMutation.error)
+      : null
+
+  const step = sentOtpMeta ? 1 : 0
+
   return (
-    <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Badge variant="info">Paso 1 de 2</Badge>
-        <span className="text-xs font-medium text-ink-500">Verificación estudiantil UISEK</span>
-      </div>
-
-      <div>
-        <h1 className="text-xl font-bold tracking-tight text-ink-900">
-          Verifica tu correo @uisek.edu.ec
-        </h1>
-        <p className="mt-1 text-sm text-ink-700">
-          Vender en U-Trade es exclusivo para estudiantes de la UISEK. Confirma tu correo
-          institucional con un código de 6 dígitos para habilitar tu solicitud.
-        </p>
-      </div>
-
-      {sentOtpMeta ? (
-        <OtpVerificationCard
-          purpose="UISEK_SELLER"
-          targetEmail={sentOtpMeta.target_email}
-          initialOtpMeta={sentOtpMeta}
-          onRequestOtp={() =>
-            requestUisekOtpMutation.mutateAsync({ uisek_email: uisekEmail.trim().toLowerCase() })
-          }
-          onVerifyOtp={(code) => verifyUisekOtpMutation.mutateAsync({ code })}
-          isRequesting={requestUisekOtpMutation.isPending}
-          isVerifying={verifyUisekOtpMutation.isPending}
-          requestError={requestUisekOtpMutation.error}
-          verifyError={verifyUisekOtpMutation.error}
-          onClearErrors={() => {
-            requestUisekOtpMutation.reset()
-            verifyUisekOtpMutation.reset()
-          }}
-          onChangeEmail={() => {
-            setSentOtpMeta(null)
-            requestUisekOtpMutation.reset()
-            verifyUisekOtpMutation.reset()
-          }}
+    <div className="flex min-h-[calc(100dvh-13rem)] flex-col justify-center gap-5 pb-2">
+      <section
+        key={step}
+        aria-labelledby="uisek-step-title"
+        className="step-slide-in space-y-5 rounded-3xl bg-surface p-5 shadow-soft"
+      >
+        <ProgressSteps
+          steps={SELLER_ONBOARDING_STEPS}
+          currentIndex={step}
+          label="Progreso para vender en U-Trade"
+          variant="compact"
         />
-      ) : (
-        <form onSubmit={(event) => void handleEmailSubmit(event)} className="space-y-4" noValidate>
-          {(emailClientError || requestUisekOtpMutation.isError) && (
-            <Alert variant="error">
-              {emailClientError ?? getErrorMessage(requestUisekOtpMutation.error)}
-            </Alert>
+
+        <div>
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+            <ShieldCheckIcon aria-hidden="true" className="h-7 w-7" />
+          </span>
+          <h1 id="uisek-step-title" className="mt-4 font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
+            {sentOtpMeta ? 'Ingresa el código' : 'Verifica tu correo universitario'}
+          </h1>
+          {sentOtpMeta ? (
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <p className="min-w-0 text-[15px] leading-snug text-ink-500">
+                Lo enviamos a
+                <span className="block truncate font-semibold text-ink-900">{sentOtpMeta.target_email}</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSentOtpMeta(null)
+                  requestUisekOtpMutation.reset()
+                  verifyUisekOtpMutation.reset()
+                }}
+                className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-xl px-2 text-[15px] font-semibold text-brand-700 hover:bg-brand-50"
+              >
+                Cambiar
+              </button>
+            </div>
+          ) : (
+            <p className="mt-1 text-[15px] leading-snug text-ink-500">
+              Solo estudiantes UISEK pueden vender. Te enviaremos un código de 6 dígitos.
+            </p>
           )}
+        </div>
 
-          <Input
-            label="Correo institucional UISEK"
-            type="email"
-            name="uisek_email"
-            autoComplete="email"
-            inputMode="email"
-            placeholder="tu.nombre@uisek.edu.ec"
-            hint="Solo se aceptan correos @uisek.edu.ec (máx. 3 envíos cada 15 minutos)."
-            value={uisekEmail}
-            onChange={(event) => {
-              setUisekEmail(event.target.value)
-              if (emailClientError) setEmailClientError(null)
-              if (requestUisekOtpMutation.isError) requestUisekOtpMutation.reset()
+        {sentOtpMeta ? (
+          <OtpVerificationCard
+            purpose="UISEK_SELLER"
+            targetEmail={sentOtpMeta.target_email}
+            initialOtpMeta={sentOtpMeta}
+            hideTarget
+            onRequestOtp={() =>
+              requestUisekOtpMutation.mutateAsync({ uisek_email: uisekEmail.trim().toLowerCase() })
+            }
+            onVerifyOtp={(code) => verifyUisekOtpMutation.mutateAsync({ code })}
+            isRequesting={requestUisekOtpMutation.isPending}
+            isVerifying={verifyUisekOtpMutation.isPending}
+            requestError={requestUisekOtpMutation.error}
+            verifyError={verifyUisekOtpMutation.error}
+            onClearErrors={() => {
+              requestUisekOtpMutation.reset()
+              verifyUisekOtpMutation.reset()
             }}
-            error={requestFieldErrors.uisek_email}
-            required
+            onChangeEmail={() => {
+              setSentOtpMeta(null)
+              requestUisekOtpMutation.reset()
+              verifyUisekOtpMutation.reset()
+            }}
           />
+        ) : (
+          <form onSubmit={(event) => void handleEmailSubmit(event)} className="space-y-5" noValidate>
+            <EmailField
+              label="Correo institucional"
+              domain="uisek.edu.ec"
+              value={uisekEmail}
+              isValid={isEmailValid}
+              error={fieldError}
+              hint="Revisa también tu carpeta de spam."
+              disabled={requestUisekOtpMutation.isPending}
+              onBlur={() => setEmailTouched(true)}
+              onChange={(nextEmail) => {
+                setUisekEmail(nextEmail)
+                if (emailClientError) setEmailClientError(null)
+                if (requestUisekOtpMutation.isError && !isRateLimited) requestUisekOtpMutation.reset()
+              }}
+            />
 
-          <Button
-            type="submit"
-            fullWidth
-            size="lg"
-            loading={requestUisekOtpMutation.isPending}
-          >
-            Enviar código de verificación
-          </Button>
-        </form>
-      )}
-    </section>
+            {isRateLimited && (
+              <p role="status" className="flex items-start gap-2.5 rounded-2xl bg-accent-100/70 px-4 py-3 text-sm text-accent-800">
+                <ClockIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                Alcanzaste el límite de envíos. Podrás pedir otro código en {formatWaitDuration(rateLimitRemaining)}.
+              </p>
+            )}
+
+            {generalRequestError && (
+              <p role="alert" className="text-[13px] font-medium text-feedback-error">
+                {generalRequestError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={!isEmailValid || requestUisekOtpMutation.isPending || isRateLimited}
+              aria-busy={requestUisekOtpMutation.isPending || undefined}
+              className="flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-700 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100"
+            >
+              {requestUisekOtpMutation.isPending ? (
+                <>
+                  <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Enviando...
+                </>
+              ) : isRateLimited ? (
+                `Intenta de nuevo en ${formatWaitDuration(rateLimitRemaining)}`
+              ) : (
+                <>
+                  Enviar código
+                  <ArrowRightIcon aria-hidden="true" className="h-5 w-5" />
+                </>
+              )}
+            </button>
+          </form>
+        )}
+      </section>
+
+      {!sentOtpMeta && <TrustBenefits />}
+    </div>
   )
 }
 
@@ -202,10 +304,17 @@ function SellerApplicationForm({
 
   return (
     <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Badge variant="info">Paso 2 de 2</Badge>
-        {uisekEmail && <Badge variant="success">UISEK: {uisekEmail}</Badge>}
-      </div>
+      <ProgressSteps
+        steps={SELLER_ONBOARDING_STEPS}
+        currentIndex={2}
+        label="Progreso para vender en U-Trade"
+        variant="compact"
+      />
+      {uisekEmail && (
+        <div>
+          <Badge variant="success">UISEK: {uisekEmail}</Badge>
+        </div>
+      )}
 
       <div>
         <h1 className="text-xl font-bold tracking-tight text-ink-900">

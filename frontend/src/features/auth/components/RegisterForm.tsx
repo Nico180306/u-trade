@@ -340,8 +340,8 @@ export function RegisterForm({
               className={[
                 'mt-0.5 h-5 w-5 shrink-0 rounded accent-brand-700 focus:outline-none focus:ring-2',
                 termsError
-                  ? 'ring-2 ring-feedback-error-bg focus:ring-feedback-error/40'
-                  : 'focus:ring-brand-100',
+                  ? 'ring-2 ring-feedback-error-bg focus:ring-feedback-error'
+                  : 'focus:ring-brand-500',
               ].join(' ')}
               required
             />
@@ -386,8 +386,8 @@ export function RegisterForm({
               className={[
                 'mt-0.5 h-5 w-5 shrink-0 rounded accent-brand-700 focus:outline-none focus:ring-2',
                 privacyError
-                  ? 'ring-2 ring-feedback-error-bg focus:ring-feedback-error/40'
-                  : 'focus:ring-brand-100',
+                  ? 'ring-2 ring-feedback-error-bg focus:ring-feedback-error'
+                  : 'focus:ring-brand-500',
               ].join(' ')}
               required
             />

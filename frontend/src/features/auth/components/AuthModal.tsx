@@ -1,41 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Modal } from '../../../shared/components'
-import { AuthMascot, type AuthMascotMood } from './AuthMascot'
+import { AuthMascot } from './AuthMascot'
 import { LoginForm } from './LoginForm'
 import { RegisterForm } from './RegisterForm'
+import { useAuthMascot } from './useAuthMascot'
 
 export type AuthModalTab = 'login' | 'register'
-
-interface MascotState {
-  mood: AuthMascotMood
-  lookX: number
-}
-
-const IDLE_MASCOT: MascotState = { mood: 'idle', lookX: 0 }
-const CARET_SPAN_CHARS = 28
-const GREETING_MS = 1600
-
-function readMascotState(area: HTMLElement): MascotState {
-  const active = document.activeElement
-  if (!(active instanceof HTMLElement) || !area.contains(active)) return IDLE_MASCOT
-
-  const passwordField =
-    active instanceof HTMLInputElement && active.name.includes('password')
-      ? active
-      : active.closest('div.relative')?.querySelector<HTMLInputElement>('input[name*="password"]')
-
-  if (passwordField) {
-    return { mood: passwordField.type === 'password' ? 'covering' : 'peeking', lookX: 0 }
-  }
-
-  if (!(active instanceof HTMLInputElement) || active.type === 'checkbox') {
-    return { mood: 'watching', lookX: 0 }
-  }
-
-  const caret = active.selectionStart ?? active.value.length
-  const lookX = Math.min(caret / CARET_SPAN_CHARS, 1) * 2 - 1
-  return { mood: active.getAttribute('aria-invalid') === 'true' ? 'worried' : 'watching', lookX }
-}
 
 export interface AuthModalProps {
   open: boolean
@@ -52,22 +22,7 @@ interface AuthModalBodyProps {
 
 function AuthModalBody({ initialTab, onClose, onAuthenticated }: AuthModalBodyProps) {
   const [activeTab, setActiveTab] = useState<AuthModalTab>(initialTab)
-  const [mascot, setMascot] = useState<MascotState>({ mood: 'waving', lookX: 0 })
-  const formAreaRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setMascot((current) => (current.mood === 'waving' ? IDLE_MASCOT : current))
-    }, GREETING_MS)
-    return () => window.clearTimeout(timer)
-  }, [])
-
-  // Se lee en el siguiente frame: el botón del ojo cambia el type del input después del click y el foco se mueve tras el blur.
-  function syncMascot() {
-    requestAnimationFrame(() => {
-      if (formAreaRef.current) setMascot(readMascotState(formAreaRef.current))
-    })
-  }
+  const { mascot, areaRef: formAreaRef, areaHandlers } = useAuthMascot()
 
   function handleSuccess() {
     onAuthenticated?.()
@@ -127,11 +82,7 @@ function AuthModalBody({ initialTab, onClose, onAuthenticated }: AuthModalBodyPr
         ref={formAreaRef}
         key={activeTab}
         className="auth-form-enter"
-        onFocusCapture={syncMascot}
-        onBlurCapture={syncMascot}
-        onInputCapture={syncMascot}
-        onClickCapture={syncMascot}
-        onKeyUpCapture={syncMascot}
+        {...areaHandlers}
       >
         {activeTab === 'login' ? (
           <LoginForm onSuccess={handleSuccess} onNavigateAway={onClose} />
