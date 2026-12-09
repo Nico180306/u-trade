@@ -206,7 +206,13 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
           isEmailVerified={user.is_email_verified}
           isSeller={user.is_seller}
           isStaff={Boolean(user.is_staff)}
-          avatar={<AvatarUploader userId={user.id} name={user.full_name.trim() || user.email.split('@')[0]} />}
+          avatar={
+            <AvatarUploader
+              userId={user.id}
+              name={user.full_name.trim() || user.email.split('@')[0]}
+              avatarUrl={user.avatar_url}
+            />
+          }
         />
       </div>
 

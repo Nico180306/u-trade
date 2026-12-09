@@ -69,6 +69,32 @@ def test_unknown_purpose_is_a_validation_error(seller_client, cloudinary_config)
 
 def test_non_seller_cannot_get_a_signature(logged_client, user, cloudinary_config):
     assert_error(logged_client.post(URL, {"purpose": "sales"}, format="json"), 403, "NOT_A_SELLER")
+    assert_error(logged_client.post(URL, {"purpose": "logos"}, format="json"), 403, "NOT_A_SELLER")
+
+
+def test_authenticated_buyer_can_get_avatar_signature(logged_client, user, cloudinary_config):
+    from cloudinary.utils import api_sign_request
+
+    response = logged_client.post(URL, {"purpose": "avatars"}, format="json")
+    assert response.status_code == 200, response.content
+    body = response.json()
+
+    assert set(body) == {"upload_url", "cloud_name", "max_file_size_bytes", "upload_params"}
+    assert body["max_file_size_bytes"] == 1 * 1024 * 1024
+    params = body["upload_params"]
+    assert set(params) == UPLOAD_PARAM_KEYS
+    assert params["folder"] == "utrade/avatars"
+    assert params["allowed_formats"] == "jpg,png,webp"
+    signed = {key: params[key] for key in SIGNED_KEYS}
+    assert params["signature"] == api_sign_request(signed, "secret-no-exponer")
+
+
+def test_anonymous_user_cannot_get_avatar_signature(csrf_client, cloudinary_config):
+    assert_error(
+        csrf_client.post(URL, {"purpose": "avatars"}, format="json"),
+        403,
+        "NOT_AUTHENTICATED",
+    )
 
 
 def test_missing_credentials_return_503(seller_client):

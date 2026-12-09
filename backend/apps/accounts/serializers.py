@@ -28,6 +28,7 @@ class UserMeSerializer(serializers.ModelSerializer):
             "email",
             "full_name",
             "phone_number",
+            "avatar_url",
             "email_verified_at",
             "uisek_email",
             "uisek_email_verified_at",
@@ -42,8 +43,16 @@ class UserMeSerializer(serializers.ModelSerializer):
 
 
 class ProfileUpdateSerializer(serializers.Serializer):
+    """El avatar se valida contra Cloudinary en services (INVALID_MEDIA_ASSET)."""
+
     full_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     phone_number = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    avatar_url = serializers.CharField(
+        max_length=500, required=False, allow_blank=True, allow_null=True
+    )
+    avatar_public_id = serializers.CharField(
+        max_length=255, required=False, allow_blank=True, allow_null=True
+    )
 
 
 class RegisterSerializer(serializers.Serializer):

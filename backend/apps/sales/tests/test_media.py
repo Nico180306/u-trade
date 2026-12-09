@@ -124,6 +124,62 @@ def test_signature_is_valid_and_never_exposes_the_secret(cloudinary_config, sell
 def test_logos_purpose_uses_the_logos_folder(cloudinary_config, seller_profile):
     data = media.generate_cloudinary_upload_signature(seller_profile.user, purpose="logos")
     assert data["upload_params"]["folder"] == "utrade/logos"
+    assert data["max_file_size_bytes"] == 3 * 1024 * 1024
+
+
+def test_avatars_purpose_uses_avatars_folder_and_1mb_limit_for_any_user(cloudinary_config, user):
+    from cloudinary.utils import api_sign_request
+
+    data = media.generate_cloudinary_upload_signature(user, purpose="avatars")
+    params = data["upload_params"]
+
+    expected = api_sign_request(
+        {
+            "allowed_formats": "jpg,png,webp",
+            "folder": "utrade/avatars",
+            "timestamp": params["timestamp"],
+        },
+        "secret-no-exponer",
+    )
+    assert params["signature"] == expected
+    assert params["folder"] == "utrade/avatars"
+    assert params["allowed_formats"] == "jpg,png,webp"
+    assert data["max_file_size_bytes"] == 1 * 1024 * 1024
+
+
+def test_validate_cloudinary_asset_enforces_expected_folder(cloudinary_config):
+    avatar_url = "https://res.cloudinary.com/utrade-test/image/upload/v1/utrade/avatars/pic.webp"
+    media.validate_cloudinary_asset(
+        avatar_url,
+        "utrade/avatars/pic",
+        expected_folder="utrade/avatars",
+    )
+
+    with pytest.raises(DomainError) as exc:
+        media.validate_cloudinary_asset(GOOD_URL, GOOD_ID, expected_folder="utrade/avatars")
+    assert exc.value.code == "INVALID_MEDIA_ASSET"
+
+
+def test_destroy_cloudinary_asset_calls_uploader_and_swallows_errors(
+    cloudinary_config, monkeypatch, caplog
+):
+    calls: list[tuple[str, bool]] = []
+
+    def fake_destroy(public_id, *, invalidate=False):
+        calls.append((public_id, invalidate))
+        return {"result": "ok"}
+
+    monkeypatch.setattr("cloudinary.uploader.destroy", fake_destroy)
+    assert media.destroy_cloudinary_asset("utrade/avatars/old_pic") is True
+    assert calls == [("utrade/avatars/old_pic", True)]
+
+    def failing_destroy(public_id, *, invalidate=False):
+        raise RuntimeError("cloudinary timeout")
+
+    monkeypatch.setattr("cloudinary.uploader.destroy", failing_destroy)
+    with caplog.at_level("ERROR"):
+        assert media.destroy_cloudinary_asset("utrade/avatars/old_pic") is False
+    assert any("Error al destruir asset en Cloudinary" in rec.message for rec in caplog.records)
 
 
 def test_signature_requires_an_active_seller(cloudinary_config, user):
@@ -131,6 +187,11 @@ def test_signature_requires_an_active_seller(cloudinary_config, user):
         media.generate_cloudinary_upload_signature(user, purpose="sales")
     assert exc.value.code == "NOT_A_SELLER"
     assert exc.value.status_code == 403
+
+    with pytest.raises(DomainError) as exc_logos:
+        media.generate_cloudinary_upload_signature(user, purpose="logos")
+    assert exc_logos.value.code == "NOT_A_SELLER"
+    assert exc_logos.value.status_code == 403
 
 
 def test_signature_rejects_unknown_purpose(cloudinary_config, seller_profile):

@@ -1,24 +1,28 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Avatar } from '../../../../shared/components/Avatar'
 import { CameraIcon } from '../../../../shared/components/icons'
 import { Toast, type ToastProps } from '../../../../shared/components/Toast'
+import { syncAuthenticatedUser } from '../../hooks'
 import { AvatarActionSheet } from './AvatarActionSheet'
 import { AvatarCropper } from './AvatarCropper'
 import { AVATAR_ACCEPT, validateAvatarFile } from './processAvatar'
 import { PROFILE_PHOTO_IS_LOCAL_ONLY, removeAvatar, uploadAvatar } from './profilePhotoApi'
-import { getProfilePhoto, showProfilePhoto, useProfilePhoto } from './profilePhotoStore'
+import { clearProfilePhotoPreview, showProfilePhoto, useProfilePhoto } from './profilePhotoStore'
 
 export interface AvatarUploaderProps {
   userId: string
   name: string
+  avatarUrl?: string | null
 }
 
 type ToastState = Omit<ToastProps, 'message'> & { message: string }
 
 /** Avatar de 72 px del perfil: tocarlo abre las opciones para tomar, elegir o quitar la foto. */
-export function AvatarUploader({ userId, name }: AvatarUploaderProps) {
-  const photo = useProfilePhoto(userId)
+export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploaderProps) {
+  const queryClient = useQueryClient()
+  const photo = useProfilePhoto(userId, avatarUrl)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [cropTarget, setCropTarget] = useState<{ file: File; src: string } | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -60,18 +64,19 @@ export function AvatarUploader({ userId, name }: AvatarUploaderProps) {
 
   async function upload(photoBlob: Blob) {
     if (uploading) return
-    const previous = getProfilePhoto(userId)
     const preview = URL.createObjectURL(photoBlob)
     // Optimista: la foto nueva aparece ya en el perfil y en la cabecera.
     showProfilePhoto(userId, preview)
     setUploading(true)
     setToast(null)
     try {
-      await uploadAvatar(userId, photoBlob)
+      const updatedUser = await uploadAvatar(photoBlob)
+      syncAuthenticatedUser(queryClient, updatedUser)
+      clearProfilePhotoPreview(userId)
       setPopKey((key) => key + 1)
       setToast({ message: 'Foto actualizada' })
     } catch (error) {
-      showProfilePhoto(userId, previous)
+      clearProfilePhotoPreview(userId)
       setToast({
         message: error instanceof Error ? error.message : 'No pudimos guardar tu foto.',
         tone: 'error',
@@ -84,10 +89,26 @@ export function AvatarUploader({ userId, name }: AvatarUploaderProps) {
   }
 
   async function handleRemove() {
+    if (uploading) return
     setSheetOpen(false)
-    await removeAvatar(userId)
-    setPopKey((key) => key + 1)
-    setToast({ message: 'Foto quitada' })
+    showProfilePhoto(userId, null)
+    setUploading(true)
+    setToast(null)
+    try {
+      const updatedUser = await removeAvatar()
+      syncAuthenticatedUser(queryClient, updatedUser)
+      clearProfilePhotoPreview(userId)
+      setPopKey((key) => key + 1)
+      setToast({ message: 'Foto quitada' })
+    } catch (error) {
+      clearProfilePhotoPreview(userId)
+      setToast({
+        message: error instanceof Error ? error.message : 'No pudimos quitar tu foto.',
+        tone: 'error',
+      })
+    } finally {
+      setUploading(false)
+    }
   }
 
   return (

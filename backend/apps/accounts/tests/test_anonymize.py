@@ -85,3 +85,56 @@ def test_delete_anonymizes_account_logs_audit_and_kills_all_sessions(logged_clie
     # no se puede volver a entrar con las credenciales anteriores
     fresh = bootstrap_csrf(make_client())
     assert_error(login(fresh, email=USER_EMAIL), 400, "INVALID_CREDENTIALS")
+
+
+def test_delete_account_clears_and_destroys_avatar_in_cloudinary(
+    logged_client, user, cloudinary_config, django_capture_on_commit_callbacks, monkeypatch
+):
+    destroyed: list[tuple[str, bool]] = []
+
+    def fake_destroy(public_id, *, invalidate=False):
+        destroyed.append((public_id, invalidate))
+        return {"result": "ok"}
+
+    monkeypatch.setattr("cloudinary.uploader.destroy", fake_destroy)
+    user.avatar_url = (
+        "https://res.cloudinary.com/utrade-test/image/upload/v1/utrade/avatars/user_pic.webp"
+    )
+    user.avatar_public_id = "utrade/avatars/user_pic"
+    user.save(update_fields=["avatar_url", "avatar_public_id"])
+
+    with django_capture_on_commit_callbacks(execute=True):
+        response = logged_client.post(DELETE, {"current_password": USER_PASSWORD}, format="json")
+
+    assert response.status_code == 204, response.content
+    user.refresh_from_db()
+    assert user.avatar_url == ""
+    assert user.avatar_public_id == ""
+    assert destroyed == [("utrade/avatars/user_pic", True)]
+
+
+def test_delete_account_survives_cloudinary_destroy_failure(
+    logged_client, user, cloudinary_config, django_capture_on_commit_callbacks, monkeypatch, caplog
+):
+    def failing_destroy(public_id, *, invalidate=False):
+        raise RuntimeError("cloudinary down")
+
+    monkeypatch.setattr("cloudinary.uploader.destroy", failing_destroy)
+    user.avatar_url = (
+        "https://res.cloudinary.com/utrade-test/image/upload/v1/utrade/avatars/user_pic.webp"
+    )
+    user.avatar_public_id = "utrade/avatars/user_pic"
+    user.save(update_fields=["avatar_url", "avatar_public_id"])
+
+    with (
+        caplog.at_level("ERROR"),
+        django_capture_on_commit_callbacks(execute=True),
+    ):
+        response = logged_client.post(DELETE, {"current_password": USER_PASSWORD}, format="json")
+
+    assert response.status_code == 204, response.content
+    user.refresh_from_db()
+    assert user.is_active is False
+    assert user.avatar_url == ""
+    assert user.avatar_public_id == ""
+    assert any("Error al destruir asset en Cloudinary" in rec.message for rec in caplog.records)

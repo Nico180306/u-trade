@@ -14,6 +14,8 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(max_length=254, unique=True)
     full_name = models.CharField(max_length=150, blank=True)
     phone_number = models.CharField(max_length=20, blank=True)
+    avatar_url = models.URLField(max_length=500, blank=True, default="")
+    avatar_public_id = models.CharField(max_length=255, blank=True, default="")
     email_verified_at = models.DateTimeField(null=True, blank=True)
     uisek_email = models.EmailField(max_length=254, null=True, blank=True)
     uisek_email_verified_at = models.DateTimeField(null=True, blank=True)
