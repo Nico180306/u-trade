@@ -1,11 +1,22 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent } from 'react'
-import { MinusIcon, PlusIcon } from '../../../../shared/components/icons'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+  type WheelEvent,
+} from 'react'
+import { AlertCircleIcon, MinusIcon, PlusIcon } from '../../../../shared/components/icons'
+import { useFocusTrap } from '../../../../shared/hooks/useFocusTrap'
 import { processAvatar, type CropRect } from './processAvatar'
 
 export interface AvatarCropperProps {
   file: File
   /** URL local de la imagen (URL.createObjectURL), creada y liberada por quien abre el editor. */
   src: string
+  /** Elemento al que devolver el foco al cerrar el editor. */
+  returnFocusRef?: RefObject<HTMLElement | null>
   onCancel: () => void
   onConfirm: (photo: Blob) => void
 }
@@ -19,17 +30,28 @@ interface Offset {
 }
 
 /** Editor a pantalla completa: círculo fijo, arrastrar para mover, pellizcar o deslizar para acercar (1×–3×). */
-export function AvatarCropper({ file, src, onCancel, onConfirm }: AvatarCropperProps) {
+export function AvatarCropper({ file, src, returnFocusRef, onCancel, onConfirm }: AvatarCropperProps) {
   // Lado del círculo: cabe en pantallas de 360 px con margen.
   const [stage] = useState(() => Math.min(window.innerWidth - 48, 320))
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null)
+  const [loadError, setLoadError] = useState(false)
   const [zoom, setZoom] = useState(1)
   const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 })
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const pinchStart = useRef<{ distance: number; zoom: number } | null>(null)
-  const confirmRef = useRef<HTMLButtonElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+
+  useFocusTrap(dialogRef, {
+    active: true,
+    onEscape: () => {
+      if (!processing) onCancel()
+    },
+    initialFocusRef: cancelRef,
+    returnFocusRef,
+  })
 
   // Escala base: la imagen cubre todo el círculo con zoom 1.
   const baseScale = natural ? stage / Math.min(natural.w, natural.h) : 1
@@ -51,16 +73,10 @@ export function AvatarCropper({ file, src, onCancel, onConfirm }: AvatarCropperP
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    confirmRef.current?.focus()
-    function handleKey(event: globalThis.KeyboardEvent) {
-      if (event.key === 'Escape') onCancel()
-    }
-    window.addEventListener('keydown', handleKey)
     return () => {
       document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKey)
     }
-  }, [onCancel])
+  }, [])
 
   function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -139,55 +155,85 @@ export function AvatarCropper({ file, src, onCancel, onConfirm }: AvatarCropperP
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="avatar-cropper-title"
-      className="sheet-backdrop-in fixed inset-0 z-[60] m-0 flex flex-col bg-ink-900 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-white"
+      tabIndex={-1}
+      className="sheet-backdrop-in fixed inset-0 z-[60] m-0 flex flex-col bg-ink-900 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-white outline-none"
     >
-      <header className="px-5 pt-2 text-center">
+      <div className="px-5 pt-2 text-center">
         <h2 id="avatar-cropper-title" className="font-display text-xl font-bold">
           Ajusta tu foto
         </h2>
         <p className="mt-1 text-sm text-white/75">Arrastra para mover · pellizca para acercar</p>
-      </header>
+      </div>
 
       <div className="flex flex-1 items-center justify-center">
         <div
-          role="application"
-          tabIndex={0}
-          aria-label="Área de recorte. Usa las flechas para mover y + o − para acercar."
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-          onWheel={handleWheel}
-          onKeyDown={handleStageKey}
+          role={loadError ? undefined : 'application'}
+          tabIndex={loadError ? -1 : 0}
+          aria-label={loadError ? undefined : 'Área de recorte. Usa las flechas para mover y + o − para acercar.'}
+          onPointerDown={loadError ? undefined : handlePointerDown}
+          onPointerMove={loadError ? undefined : handlePointerMove}
+          onPointerUp={loadError ? undefined : handlePointerUp}
+          onPointerCancel={loadError ? undefined : handlePointerUp}
+          onWheel={loadError ? undefined : handleWheel}
+          onKeyDown={loadError ? undefined : handleStageKey}
           style={{ width: stage, height: stage }}
           className="relative touch-none overflow-hidden rounded-3xl bg-black outline-none select-none focus-visible:ring-2 focus-visible:ring-brand-mint"
         >
-          <img
-            src={src}
-            alt=""
-            draggable={false}
-            onLoad={(event) => setNatural({ w: event.currentTarget.naturalWidth, h: event.currentTarget.naturalHeight })}
-            style={
-              natural
-                ? {
-                    width: natural.w * scale,
-                    height: natural.h * scale,
-                    maxWidth: 'none',
-                    transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))`,
+          {loadError ? (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center">
+              <AlertCircleIcon aria-hidden="true" className="h-10 w-10 text-red-200" />
+              <p className="text-sm font-semibold text-white">No pudimos abrir esta imagen</p>
+              <p className="text-xs leading-relaxed text-white/80">
+                El archivo parece estar dañado o no es una imagen válida. Cierra y elige otra foto en JPG, PNG o WebP.
+              </p>
+            </div>
+          ) : (
+            <>
+              <img
+                src={src}
+                alt=""
+                draggable={false}
+                onLoad={(event) => {
+                  const { naturalWidth, naturalHeight } = event.currentTarget
+                  if (naturalWidth > 0 && naturalHeight > 0) {
+                    setLoadError(false)
+                    setError(null)
+                    setNatural({ w: naturalWidth, h: naturalHeight })
+                  } else {
+                    setLoadError(true)
+                    setNatural(null)
+                    setError('No pudimos leer esta imagen. El archivo puede estar dañado; elige otra foto.')
                   }
-                : { opacity: 0 }
-            }
-            className="pointer-events-none absolute top-1/2 left-1/2"
-          />
-          {/* Máscara: fuera del círculo se oscurece. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/90"
-            style={{ boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.55)' }}
-          />
+                }}
+                onError={() => {
+                  setLoadError(true)
+                  setNatural(null)
+                  setError('No pudimos abrir esta imagen. El archivo puede estar dañado; elige otra foto.')
+                }}
+                style={
+                  natural
+                    ? {
+                        width: natural.w * scale,
+                        height: natural.h * scale,
+                        maxWidth: 'none',
+                        transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))`,
+                      }
+                    : { opacity: 0 }
+                }
+                className="pointer-events-none absolute top-1/2 left-1/2"
+              />
+              {/* Máscara: fuera del círculo se oscurece. */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/90"
+                style={{ boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.55)' }}
+              />
+            </>
+          )}
         </div>
       </div>
 
@@ -195,8 +241,9 @@ export function AvatarCropper({ file, src, onCancel, onConfirm }: AvatarCropperP
         <button
           type="button"
           aria-label="Alejar"
+          disabled={!natural || processing}
           onClick={() => applyZoom(zoom - 0.25)}
-          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <MinusIcon aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -206,27 +253,30 @@ export function AvatarCropper({ file, src, onCancel, onConfirm }: AvatarCropperP
           max={MAX_ZOOM}
           step={0.01}
           value={zoom}
+          disabled={!natural || processing}
           aria-label="Zoom"
           aria-valuetext={`${zoom.toFixed(1)} aumentos`}
           onChange={(event) => applyZoom(Number(event.target.value))}
-          className="h-11 min-w-0 flex-1 cursor-pointer accent-brand-mint"
+          className="h-11 min-w-0 flex-1 cursor-pointer accent-brand-mint disabled:cursor-not-allowed disabled:opacity-40"
         />
         <button
           type="button"
           aria-label="Acercar"
+          disabled={!natural || processing}
           onClick={() => applyZoom(zoom + 0.25)}
-          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
+          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <PlusIcon aria-hidden="true" className="h-4 w-4" />
         </button>
       </div>
 
-      <p aria-live="polite" className="mt-2 min-h-5 px-5 text-center text-sm font-medium text-red-200">
+      <p role={error ? 'alert' : undefined} aria-live="polite" className="mt-2 min-h-5 px-5 text-center text-sm font-medium text-red-200">
         {error}
       </p>
 
       <div className="mx-auto mt-2 grid w-full max-w-sm grid-cols-2 gap-3 px-5">
         <button
+          ref={cancelRef}
           type="button"
           onClick={onCancel}
           disabled={processing}
@@ -235,12 +285,14 @@ export function AvatarCropper({ file, src, onCancel, onConfirm }: AvatarCropperP
           Cancelar
         </button>
         <button
-          ref={confirmRef}
           type="button"
           onClick={() => void handleConfirm()}
           disabled={!natural || processing}
           aria-busy={processing || undefined}
-          className="flex h-[52px] cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-700 text-base font-semibold text-white hover:bg-brand-500 disabled:cursor-wait disabled:opacity-80"
+          className={[
+            'flex h-[52px] cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-700 text-base font-semibold text-white hover:bg-brand-500 disabled:opacity-60',
+            processing ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed',
+          ].join(' ')}
         >
           {processing && (
             <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />

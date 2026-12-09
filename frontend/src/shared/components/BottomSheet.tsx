@@ -129,7 +129,7 @@ export function BottomSheet({
         style={dragOffset > 0 ? { transform: `translateY(${dragOffset}px)`, transition: 'none' } : undefined}
         className="sheet-slide-up flex max-h-[90vh] w-full max-w-md flex-col rounded-t-3xl bg-surface shadow-2xl transition-transform duration-200 outline-none sm:rounded-3xl"
       >
-        <header
+        <div
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
@@ -163,14 +163,14 @@ export function BottomSheet({
               </span>
             </button>
           </div>
-        </header>
+        </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">{children}</div>
 
         {footer && (
-          <footer className="shrink-0 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-10px_20px_-16px_rgba(15,92,69,0.35)]">
+          <div className="shrink-0 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-10px_20px_-16px_rgba(15,92,69,0.35)]">
             {footer}
-          </footer>
+          </div>
         )}
       </div>
     </div>,

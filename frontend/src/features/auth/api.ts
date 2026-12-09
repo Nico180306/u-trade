@@ -1,6 +1,8 @@
 import { apiRequest, fetchCsrfCookie } from '../../api/client'
 import type { components } from '../../api/schema'
+import { clearAuthenticatedFavorites, clearFavorites } from '../public-discovery/favorites'
 import { clearOfflineTicketsCache } from '../reservations/offlineCache'
+import { clearProfilePhotos } from './components/avatar/profilePhotoStore'
 import {
   clearKnownSession,
   isAuthInvalidError,
@@ -19,18 +21,45 @@ export type PasswordResetConfirmRequest = components['schemas']['PasswordResetCo
 export type AccountDeleteRequest = components['schemas']['AccountDeleteRequest']
 export type HealthResponse = components['schemas']['HealthResponse']
 
+/** Limpia todo el estado local ligado a la sesión en este dispositivo (logout / eliminación de cuenta). */
+export function clearAuthLocalState(): void {
+  clearKnownSession()
+  clearOfflineTicketsCache()
+  clearFavorites()
+  clearProfilePhotos()
+}
+
+/** Limpia datos locales de una cuenta anterior cuando cambia el usuario autenticado. */
+export function clearLocalStateOnUserChange(previousUserId: string | null): void {
+  clearOfflineTicketsCache()
+  clearFavorites(previousUserId ?? undefined)
+  clearProfilePhotos(previousUserId ?? undefined)
+}
+
+/** Limpia el estado local cuando el servidor confirma 401 / NOT_AUTHENTICATED. */
+export function clearAuthLocalStateOnInvalidAuth(): void {
+  const hadSession = loadKnownSession() !== null
+  clearKnownSession()
+  clearOfflineTicketsCache()
+  clearProfilePhotos()
+  if (hadSession) {
+    clearFavorites()
+  } else {
+    clearAuthenticatedFavorites()
+  }
+}
+
 export async function getCurrentUser(signal?: AbortSignal): Promise<UserMe | null> {
   try {
     const user = await apiRequest<UserMe>('/auth/me/', { method: 'GET', signal })
-    const { userChanged } = saveKnownSession(user)
+    const { userChanged, previousUserId } = saveKnownSession(user)
     if (userChanged) {
-      clearOfflineTicketsCache()
+      clearLocalStateOnUserChange(previousUserId)
     }
     return user
   } catch (error) {
     if (isAuthInvalidError(error)) {
-      clearKnownSession()
-      clearOfflineTicketsCache()
+      clearAuthLocalStateOnInvalidAuth()
       return null
     }
     if (isOfflineOrNetworkError(error)) {

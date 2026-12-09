@@ -44,7 +44,12 @@ export function NavItem({ label, to, icon: Icon, active, onRequireAuth, badge, o
 
   if (onRequireAuth) {
     return (
-      <button type="button" onClick={onRequireAuth} className={NAV_ITEM_CLASS}>
+      <button
+        type="button"
+        aria-current={active ? 'page' : undefined}
+        onClick={onRequireAuth}
+        className={NAV_ITEM_CLASS}
+      >
         {content}
       </button>
     )

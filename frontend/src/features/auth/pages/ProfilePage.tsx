@@ -39,7 +39,6 @@ import {
 } from '../hooks'
 import { validatePasswordClient } from '../utils/passwordValidation'
 import { AvatarUploader } from '../components/avatar/AvatarUploader'
-import { removeAvatar } from '../components/avatar/profilePhotoApi'
 
 type ProfileSheet = 'personal' | 'strikes' | 'security' | 'verification' | null
 
@@ -187,8 +186,6 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
         onSuccess: () => {
           setDeleteModalOpen(false)
           setDeletePassword('')
-          // La foto guardada en este dispositivo se borra junto con la cuenta.
-          void removeAvatar(user.id)
           navigate('/', { replace: true })
         },
       },

@@ -25,7 +25,7 @@ const DISPUTE_CHIP: Record<NoShowDisputeStatus, { label: string; className: stri
   REJECTED: { label: 'Rechazada', className: 'bg-accent-100 text-accent-800' },
 }
 
-// Misma clasificación que BuyerPenaltiesSection (anulado / vigente / fuera de los 30 días).
+// Clasificación de cada strike: anulado, vigente o fuera de los 30 días.
 function strikeChip(strike: PenaltyStrike): { label: string; className: string } {
   if (strike.voided_at) return { label: 'Anulado', className: 'bg-canvas text-ink-700 ring-1 ring-line' }
   if (strike.is_valid) return { label: 'Vigente', className: 'bg-accent-100 text-accent-800' }

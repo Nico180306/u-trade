@@ -30,10 +30,18 @@ async function loadOriented(file: File): Promise<{ source: CanvasImageSource; wi
     }
   }
   const url = URL.createObjectURL(file)
-  const image = new Image()
-  image.src = url
-  await image.decode()
-  return { source: image, width: image.naturalWidth, height: image.naturalHeight, release: () => URL.revokeObjectURL(url) }
+  let decoded = false
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    decoded = true
+    return { source: image, width: image.naturalWidth, height: image.naturalHeight, release: () => URL.revokeObjectURL(url) }
+  } finally {
+    if (!decoded) {
+      URL.revokeObjectURL(url)
+    }
+  }
 }
 
 function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {

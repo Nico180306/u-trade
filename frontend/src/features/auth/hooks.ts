@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { clearOfflineTicketsCache } from '../reservations/offlineCache'
 import {
   changePassword,
+  clearAuthLocalState,
+  clearLocalStateOnUserChange,
   confirmPasswordReset,
   deleteAccount,
   fetchCsrfCookie,
@@ -21,7 +22,7 @@ import {
   type RegisterRequest,
   type UserMe,
 } from './api'
-import { clearKnownSession, saveKnownSession } from './sessionCache'
+import { saveKnownSession } from './sessionCache'
 
 export const AUTH_QUERY_KEYS = {
   me: ['auth', 'me'] as const,
@@ -29,9 +30,9 @@ export const AUTH_QUERY_KEYS = {
 }
 
 function persistAuthenticatedUser(user: UserMe) {
-  const { userChanged } = saveKnownSession(user)
+  const { userChanged, previousUserId } = saveKnownSession(user)
   if (userChanged) {
-    clearOfflineTicketsCache()
+    clearLocalStateOnUserChange(previousUserId)
   }
 }
 
@@ -83,8 +84,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => logout(),
     onSuccess: () => {
-      clearKnownSession()
-      clearOfflineTicketsCache()
+      clearAuthLocalState()
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, null)
       queryClient.removeQueries({ queryKey: ['reservations'] })
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })
@@ -131,8 +131,7 @@ export function useDeleteAccount() {
   return useMutation({
     mutationFn: (payload: AccountDeleteRequest) => deleteAccount(payload),
     onSuccess: () => {
-      clearKnownSession()
-      clearOfflineTicketsCache()
+      clearAuthLocalState()
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, null)
       queryClient.removeQueries({ queryKey: ['reservations'] })
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })

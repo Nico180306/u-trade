@@ -20,7 +20,7 @@ export function QuantityStepper({ value, min, max, itemName, disabled = false, o
         onClick={() => onChange(value - 1)}
         disabled={disabled || value <= min}
         aria-label={`Quitar una unidad de ${itemName}`}
-        className={`${circleClass} bg-canvas text-ink-900 hover:bg-line disabled:text-ink-500/40 disabled:hover:bg-canvas`}
+        className={`${circleClass} bg-canvas text-ink-900 ring-1 ring-line-strong hover:bg-line disabled:text-ink-500/40 disabled:ring-0 disabled:hover:bg-canvas`}
       >
         <MinusIcon className="h-4 w-4" />
       </button>

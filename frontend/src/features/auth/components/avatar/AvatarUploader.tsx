@@ -24,6 +24,7 @@ export function AvatarUploader({ userId, name }: AvatarUploaderProps) {
   const [uploading, setUploading] = useState(false)
   const [popKey, setPopKey] = useState(0)
   const [toast, setToast] = useState<ToastState | null>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
 
@@ -92,6 +93,7 @@ export function AvatarUploader({ userId, name }: AvatarUploaderProps) {
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         aria-label="Cambiar foto de perfil"
         aria-busy={uploading || undefined}
@@ -135,6 +137,7 @@ export function AvatarUploader({ userId, name }: AvatarUploaderProps) {
           <AvatarCropper
             file={cropTarget.file}
             src={cropTarget.src}
+            returnFocusRef={triggerRef}
             onCancel={closeCropper}
             onConfirm={(photoBlob) => {
               closeCropper()

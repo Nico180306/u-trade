@@ -1,4 +1,4 @@
-import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
 
 export interface CodeInputProps {
   /** Solo dígitos, hasta `length`. */
@@ -26,8 +26,22 @@ export function CodeInput({
   labelId,
   describedBy,
 }: CodeInputProps) {
+  const groupRef = useRef<HTMLDivElement>(null)
   const inputsRef = useRef<Array<HTMLInputElement | null>>([])
   const digits = Array.from({ length }, (_, index) => value[index] ?? '')
+
+  useEffect(() => {
+    const node = groupRef.current
+    if (!node) return
+    if (!invalid || shakeKey <= 0) {
+      node.classList.remove('consent-shake')
+      return
+    }
+    node.classList.remove('consent-shake')
+    // Reinicia la animación CSS sin desmontar las casillas, preservando el foco al enviar con Enter.
+    void node.offsetWidth
+    node.classList.add('consent-shake')
+  }, [invalid, shakeKey])
 
   function focusBox(index: number) {
     const target = inputsRef.current[Math.max(0, Math.min(length - 1, index))]
@@ -36,6 +50,7 @@ export function CodeInput({
   }
 
   function writeFrom(index: number, raw: string) {
+    if (disabled) return
     const incoming = raw.replace(/\D/g, '')
     if (!incoming) {
       // Teclados de Android borran sin enviar "Backspace": una casilla vacía también es un borrado.
@@ -49,6 +64,7 @@ export function CodeInput({
   }
 
   function handleKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
+    if (disabled) return
     if (event.key === 'Backspace') {
       event.preventDefault()
       if (digits[index]) {
@@ -67,6 +83,7 @@ export function CodeInput({
   }
 
   function handlePaste(index: number, event: ClipboardEvent<HTMLInputElement>) {
+    if (disabled) return
     const pasted = event.clipboardData.getData('text')
     if (/\d/.test(pasted)) {
       event.preventDefault()
@@ -76,11 +93,12 @@ export function CodeInput({
 
   return (
     <div
-      key={shakeKey}
+      ref={groupRef}
       role="group"
       aria-labelledby={labelId}
       aria-describedby={describedBy}
-      className={`flex justify-between gap-2 ${invalid && shakeKey > 0 ? 'consent-shake' : ''}`}
+      onAnimationEnd={() => groupRef.current?.classList.remove('consent-shake')}
+      className="flex justify-between gap-2"
     >
       {digits.map((digit, index) => (
         <input
@@ -94,7 +112,8 @@ export function CodeInput({
           pattern="[0-9]*"
           maxLength={index === 0 ? length : 1}
           value={digit}
-          disabled={disabled}
+          readOnly={disabled}
+          aria-disabled={disabled || undefined}
           aria-label={`Dígito ${index + 1} de ${length}`}
           aria-invalid={invalid || undefined}
           onChange={(event) => writeFrom(index, event.target.value)}
@@ -103,7 +122,8 @@ export function CodeInput({
           onFocus={(event) => event.target.select()}
           className={[
             'h-14 w-full max-w-12 min-w-0 flex-1 rounded-xl border bg-surface text-center font-mono text-2xl font-bold text-ink-900',
-            'transition-colors duration-150 focus:ring-2 focus:outline-none disabled:opacity-60',
+            'transition-colors duration-150 focus:ring-2 focus:outline-none',
+            disabled ? 'opacity-60' : '',
             invalid
               ? 'border-feedback-error bg-feedback-error-bg/40 focus:border-feedback-error focus:ring-feedback-error'
               : digit

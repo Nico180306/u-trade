@@ -1,4 +1,4 @@
-import { profilePhotoStorageKey, showProfilePhoto } from './profilePhotoStore'
+import { clearProfilePhotos, profilePhotoStorageKey, showProfilePhoto } from './profilePhotoStore'
 
 /**
  * Capa de servicio de la foto de perfil.
@@ -51,10 +51,5 @@ export async function uploadAvatar(userId: string, photo: Blob): Promise<string>
 
 /** Quita la foto: vuelven las iniciales. */
 export async function removeAvatar(userId: string): Promise<void> {
-  try {
-    window.localStorage.removeItem(profilePhotoStorageKey(userId))
-  } catch {
-    // Sin almacenamiento: no había nada guardado.
-  }
-  showProfilePhoto(userId, null)
+  clearProfilePhotos(userId)
 }

@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'logo.png'],
+        includeAssets: ['favicon.ico', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'logo.png', 'fonts/*.woff2'],
         workbox: {
           navigateFallbackDenylist: [/^\/api\//, /^\/admin\//],
           runtimeCaching: [

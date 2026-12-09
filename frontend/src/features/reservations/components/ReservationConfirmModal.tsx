@@ -109,7 +109,7 @@ export function ReservationConfirmModal({
           'flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-base font-semibold',
           'transition-[background-color,color,transform] duration-200 active:scale-[0.98]',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
-          primaryLooksEnabled ? 'bg-brand-700 text-white hover:bg-brand-900' : 'bg-line text-ink-500',
+          primaryLooksEnabled ? 'bg-brand-700 text-white hover:bg-brand-900' : 'bg-line text-ink-700',
           isSubmitting ? 'cursor-wait active:scale-100' : '',
         ].join(' ')}
       >

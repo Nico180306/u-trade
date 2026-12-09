@@ -97,13 +97,18 @@ export function AppHeader({ user, isPending, onRequireAuth }: AppHeaderProps) {
                 >
                   Mis pedidos
                 </NavLink>
-                <Link
+                <NavLink
                   to="/profile"
-                  className="inline-flex min-h-11 max-w-[160px] items-center gap-2 rounded-full bg-canvas py-1 pr-3 pl-1 text-sm font-semibold text-ink-900 transition-colors hover:bg-brand-50"
+                  className={({ isActive }) =>
+                    [
+                      'inline-flex min-h-11 max-w-[160px] items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-semibold transition-colors',
+                      isActive ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-100' : 'bg-canvas text-ink-900 hover:bg-brand-50',
+                    ].join(' ')
+                  }
                 >
                   <Avatar src={profilePhoto} name={displayName} size="xs" loading="eager" />
                   <span className="truncate">{displayName}</span>
-                </Link>
+                </NavLink>
               </div>
             </>
           ) : (

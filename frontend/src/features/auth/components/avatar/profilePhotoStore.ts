@@ -10,7 +10,8 @@ import { useSyncExternalStore } from 'react'
 const listeners = new Set<() => void>()
 const memory = new Map<string, string | null>()
 
-export const profilePhotoStorageKey = (userId: string) => `utrade:profile-photo:${userId}`
+export const PROFILE_PHOTO_STORAGE_PREFIX = 'utrade:profile-photo:'
+export const profilePhotoStorageKey = (userId: string) => `${PROFILE_PHOTO_STORAGE_PREFIX}${userId}`
 
 function readStored(userId: string): string | null {
   try {
@@ -33,7 +34,7 @@ function subscribe(listener: () => void) {
   listeners.add(listener)
   // Otra pestaña cambió la foto: se vuelve a leer del almacenamiento.
   function handleStorage(event: StorageEvent) {
-    if (event.key?.startsWith('utrade:profile-photo:')) {
+    if (event.key === null || event.key.startsWith(PROFILE_PHOTO_STORAGE_PREFIX)) {
       memory.clear()
       emit()
     }
@@ -53,6 +54,38 @@ export function getProfilePhoto(userId: string): string | null {
 /** Cambia la foto en pantalla al instante (sin guardar). Se usa para la vista previa optimista y para revertir. */
 export function showProfilePhoto(userId: string, url: string | null) {
   memory.set(userId, url)
+  emit()
+}
+
+/**
+ * Elimina fotos de perfil almacenadas tanto en localStorage como en memoria.
+ * Si se indica `userId`, borra solo esa cuenta; si se omite, limpia todas las fotos guardadas en este dispositivo.
+ */
+export function clearProfilePhotos(userId?: string): void {
+  if (userId) {
+    try {
+      window.localStorage.removeItem(profilePhotoStorageKey(userId))
+    } catch {
+      // Sin almacenamiento disponible.
+    }
+    memory.delete(userId)
+    emit()
+    return
+  }
+
+  try {
+    const keysToRemove: string[] = []
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index)
+      if (key && key.startsWith(PROFILE_PHOTO_STORAGE_PREFIX)) {
+        keysToRemove.push(key)
+      }
+    }
+    keysToRemove.forEach((key) => window.localStorage.removeItem(key))
+  } catch {
+    // Sin almacenamiento disponible.
+  }
+  memory.clear()
   emit()
 }
 

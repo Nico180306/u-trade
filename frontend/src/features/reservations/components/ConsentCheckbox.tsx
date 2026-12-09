@@ -1,4 +1,4 @@
-import { useId, type ReactNode, type Ref } from 'react'
+import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react'
 import { CheckIcon } from '../../../shared/components/icons'
 
 export interface ConsentCheckboxProps {
@@ -23,14 +23,29 @@ export function ConsentCheckbox({
   children,
 }: ConsentCheckboxProps) {
   const errorId = useId()
+  const labelRef = useRef<HTMLLabelElement>(null)
+
+  useEffect(() => {
+    const node = labelRef.current
+    if (!node) return
+    if (!invalid || shakeKey <= 0) {
+      node.classList.remove('consent-shake')
+      return
+    }
+    node.classList.remove('consent-shake')
+    // Reinicia la animación CSS sin desmontar el <label> ni el <input>, preservando el foco.
+    void node.offsetWidth
+    node.classList.add('consent-shake')
+  }, [invalid, shakeKey])
 
   return (
     <div>
       <label
-        key={shakeKey}
+        ref={labelRef}
+        onAnimationEnd={() => labelRef.current?.classList.remove('consent-shake')}
         className={[
           'flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl p-4 ring-1 transition-colors duration-200',
-          invalid ? 'consent-shake bg-accent-100/60 ring-accent-800' : 'bg-canvas ring-transparent',
+          invalid ? 'bg-accent-100/60 ring-accent-800' : 'bg-canvas ring-transparent',
         ].join(' ')}
       >
         <input

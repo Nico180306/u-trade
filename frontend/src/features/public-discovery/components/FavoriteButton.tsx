@@ -1,5 +1,6 @@
 import { useState, type MouseEvent } from 'react'
 import { HeartIcon } from '../../../shared/components/icons'
+import { useCurrentUser } from '../../auth/hooks'
 import { useSavedSale } from '../favorites'
 
 export interface FavoriteButtonProps {
@@ -10,7 +11,8 @@ export interface FavoriteButtonProps {
 
 /** Corazón glass de 36 px con área táctil de 44 px. No navega: frena el clic de la tarjeta. */
 export function FavoriteButton({ saleId, saleTitle, className = '' }: FavoriteButtonProps) {
-  const [isSaved, toggle] = useSavedSale(saleId)
+  const { data: user } = useCurrentUser()
+  const [isSaved, toggle] = useSavedSale(saleId, user?.id ?? null)
   const [popKey, setPopKey] = useState(0)
 
   function handleClick(event: MouseEvent<HTMLButtonElement>) {
