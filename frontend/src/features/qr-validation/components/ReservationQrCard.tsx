@@ -47,7 +47,13 @@ export function ReservationQrCard({
 
   if (qrQuery.isPending) {
     return (
-      <div className="mt-4 rounded-2xl border border-line bg-white p-4 shadow-xs">
+      <div
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        className="mt-4 rounded-2xl border border-line bg-white p-4 shadow-xs"
+      >
+        <span className="sr-only">Cargando código QR de retiro…</span>
         <div className="mx-auto flex max-w-xs flex-col items-center space-y-3">
           <Skeleton className="h-4 w-44 rounded-lg" />
           <Skeleton className="aspect-square w-56 max-w-full rounded-2xl" />
@@ -120,6 +126,9 @@ export function ReservationQrCard({
           >
             {copied ? '¡Código copiado!' : 'Copiar código'}
           </Button>
+          <span role="status" aria-live="polite" className="sr-only">
+            {copied ? `Código ${displayPublicCode} copiado al portapapeles.` : ''}
+          </span>
         </div>
       )}
 

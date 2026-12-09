@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ClipboardEvent, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type FormEvent } from 'react'
 import { ApiError } from '../../../api/client'
 import { Alert, Badge, Button } from '../../../shared/components'
 import {
@@ -60,7 +60,11 @@ export function OtpVerificationCard({
   onChangeEmail,
 }: OtpVerificationCardProps) {
   const otpInputId = useId()
+  const otpHintId = `${otpInputId}-hint`
+  const otpErrorId = `${otpInputId}-error`
+  const otpInputRef = useRef<HTMLInputElement>(null)
   const [code, setCode] = useState('')
+  const [codeClientError, setCodeClientError] = useState<string | null>(null)
   const [otpMeta, setOtpMeta] = useState<OTPRequestResponse | null>(initialOtpMeta)
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(() =>
     initialOtpMeta ? Date.now() + DEFAULT_RESEND_COOLDOWN_SECONDS * 1000 : null,
@@ -124,9 +128,15 @@ export function OtpVerificationCard({
 
   async function handleVerifySubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (code.length !== 6 || isOtpLocked) {
+    if (isOtpLocked) {
       return
     }
+    if (code.length !== 6) {
+      setCodeClientError('Ingresa los 6 dígitos numéricos del código enviado a tu correo.')
+      otpInputRef.current?.focus()
+      return
+    }
+    setCodeClientError(null)
     try {
       const updatedUser = await onVerifyOtp(code)
       setVerifiedUser(updatedUser)
@@ -281,6 +291,7 @@ export function OtpVerificationCard({
                   <span className="ml-0.5 text-feedback-error">*</span>
                 </label>
                 <input
+                  ref={otpInputRef}
                   id={otpInputId}
                   type="text"
                   inputMode="numeric"
@@ -291,33 +302,38 @@ export function OtpVerificationCard({
                   value={code}
                   onChange={(event) => {
                     setCode(sanitizeOtpInput(event.target.value))
+                    if (codeClientError) {
+                      setCodeClientError(null)
+                    }
                     if (verifyError) {
                       onClearErrors?.()
                     }
                   }}
                   onPaste={handlePaste}
-                  aria-invalid={verifyError ? true : undefined}
+                  aria-invalid={codeClientError || verifyError ? true : undefined}
+                  aria-describedby={
+                    codeClientError ? `${otpErrorId} ${otpHintId}` : otpHintId
+                  }
                   className={[
-                    'min-h-12 w-full rounded-xl border bg-surface px-4 text-center font-mono text-2xl font-bold tracking-[0.35em] text-ink-900 placeholder:tracking-[0.2em] placeholder:text-slate-300',
-                    'transition-colors focus:outline-none focus:ring-2',
-                    verifyError
-                      ? 'border-feedback-error focus:border-feedback-error focus:ring-rose-200'
-                      : 'border-line focus:border-brand-700 focus:ring-brand-100',
+                    'min-h-12 w-full rounded-xl border bg-surface px-4 text-center font-mono text-2xl font-bold tracking-[0.35em] text-ink-900 placeholder:tracking-[0.2em] placeholder:text-slate-600',
+                    'transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
+                    codeClientError || verifyError
+                      ? 'border-feedback-error focus:border-feedback-error focus-visible:outline-feedback-error'
+                      : 'border-ink-500 focus:border-brand-700 focus-visible:outline-brand-700',
                   ].join(' ')}
                   required
                 />
-                <p className="text-xs text-ink-500">
+                {codeClientError && (
+                  <p id={otpErrorId} className="text-xs font-medium text-feedback-error">
+                    {codeClientError}
+                  </p>
+                )}
+                <p id={otpHintId} className="text-xs text-ink-500">
                   Puedes pegar el código de 6 dígitos directamente desde tu correo.
                 </p>
               </div>
 
-              <Button
-                type="submit"
-                fullWidth
-                size="lg"
-                loading={isVerifying}
-                disabled={code.length !== 6}
-              >
+              <Button type="submit" fullWidth size="lg" loading={isVerifying}>
                 Verificar código
               </Button>
             </>

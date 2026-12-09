@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuthModal } from '../../../app/authModalContext'
 import { Alert, Badge, Button, Input, Modal, Skeleton } from '../../../shared/components'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
 import { BuyerPenaltiesSection } from '../../penalties/components'
@@ -245,14 +246,14 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
               </Link>
               <Link
                 to="/seller/profile"
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-ink-500 bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
               >
                 Mi emprendimiento
               </Link>
               {user.seller_profile_id && (
                 <Link
                   to={`/sellers/${user.seller_profile_id}`}
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-ink-500 bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
                 >
                   Ver perfil público
                 </Link>
@@ -486,12 +487,14 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
 }
 
 export function ProfilePage() {
+  usePageTitle('Mi perfil')
   const { openAuthModal } = useAuthModal()
   const { data: user, isPending, isError, error } = useCurrentUser()
 
   if (isPending) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Cargando tu perfil…</span>
         <Skeleton className="h-36 w-full rounded-2xl" />
         <Skeleton className="h-64 w-full rounded-2xl" />
       </div>
@@ -520,7 +523,7 @@ export function ProfilePage() {
           </Button>
           <Link
             to="/register"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink-900 hover:bg-canvas"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-ink-500 bg-surface px-4 text-sm font-semibold text-ink-900 hover:bg-canvas"
           >
             Crear una cuenta nueva
           </Link>

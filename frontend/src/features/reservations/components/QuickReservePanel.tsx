@@ -344,7 +344,12 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
                     <p className="text-xs font-bold uppercase tracking-wide text-ink-500">
                       Cantidad
                     </p>
-                    <p className="text-sm font-bold text-ink-900 tabular-nums">
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      aria-atomic="true"
+                      className="text-sm font-bold text-ink-900 tabular-nums"
+                    >
                       Total: {formatUSD(singleItemSubtotal)}
                     </p>
                   </div>
@@ -359,14 +364,11 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
                       onClick={() => updateItemQuantity(singleItem, singleItemQty - 1)}
                       disabled={singleItemQty <= 1 || isOwnSale}
                       aria-label={`Disminuir cantidad de ${singleItem.name}`}
-                      className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface text-lg font-bold text-ink-900 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+                      className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-ink-500 bg-surface text-lg font-bold text-ink-900 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       −
                     </button>
-                    <span
-                      aria-live="polite"
-                      className="min-w-10 text-center text-base font-extrabold text-ink-900 tabular-nums"
-                    >
+                    <span className="min-w-10 text-center text-base font-extrabold text-ink-900 tabular-nums">
                       {singleItemQty}
                     </span>
                     <button
@@ -374,7 +376,7 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
                       onClick={() => updateItemQuantity(singleItem, singleItemQty + 1)}
                       disabled={singleItemQty >= singleItemMaxAllowed || isOwnSale}
                       aria-label={`Aumentar cantidad de ${singleItem.name}`}
-                      className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface text-lg font-bold text-ink-900 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+                      className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-ink-500 bg-surface text-lg font-bold text-ink-900 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       +
                     </button>
@@ -448,7 +450,12 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
                   </div>
 
                   <div className="mt-3 flex items-center justify-between gap-3 border-t border-line/70 pt-3">
-                    <p className="text-xs font-semibold text-ink-700 tabular-nums">
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      aria-atomic="true"
+                      className="text-xs font-semibold text-ink-700 tabular-nums"
+                    >
                       {currentQty > 0
                         ? `Subtotal: ${formatUSD(calculateLineSubtotal(item.unit_price, currentQty))}`
                         : maxAllowed === 0
@@ -466,14 +473,11 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
                         onClick={() => updateItemQuantity(item, currentQty - 1)}
                         disabled={currentQty <= 0 || isOwnSale}
                         aria-label={`Quitar una unidad de ${item.name}`}
-                        className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface text-lg font-bold text-ink-900 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-ink-500 bg-surface text-lg font-bold text-ink-900 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         −
                       </button>
-                      <span
-                        aria-live="polite"
-                        className="min-w-8 text-center text-sm font-extrabold text-ink-900 tabular-nums"
-                      >
+                      <span className="min-w-8 text-center text-sm font-extrabold text-ink-900 tabular-nums">
                         {currentQty}
                       </span>
                       <button
@@ -481,7 +485,7 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
                         onClick={() => updateItemQuantity(item, currentQty + 1)}
                         disabled={currentQty >= maxAllowed || isOwnSale}
                         aria-label={`Agregar una unidad de ${item.name}`}
-                        className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface text-lg font-bold text-ink-900 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-ink-500 bg-surface text-lg font-bold text-ink-900 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         +
                       </button>
@@ -498,7 +502,7 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
       {showMultiProductBottomBar && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 shadow-lg backdrop-blur">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
-            <div className="min-w-0">
+            <div role="status" aria-live="polite" aria-atomic="true" className="min-w-0">
               <p className="text-xs font-semibold text-ink-500">
                 {totalUnits === 0
                   ? 'Sin productos seleccionados'

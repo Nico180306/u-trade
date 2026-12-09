@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Alert, Button, Countdown, Skeleton } from '../../../shared/components'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorSaleSchedule } from '../../../shared/utils/format'
 import { useHealth } from '../../auth/hooks'
@@ -40,6 +41,7 @@ function matchesFilter(sale: Sale, filter: SalesFilterKey): boolean {
 }
 
 export function SellerSalesPage() {
+  usePageTitle('Mis ventas')
   const navigate = useNavigate()
   const [activeFilter, setActiveFilter] = useState<SalesFilterKey>('ALL')
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null)
@@ -92,7 +94,7 @@ export function SellerSalesPage() {
             </div>
             <Link
               to="/seller/profile"
-              className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-line bg-canvas px-3 text-xs font-semibold text-ink-900 transition-colors hover:bg-brand-50"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-ink-500 bg-canvas px-3 text-xs font-semibold text-ink-900 transition-colors hover:bg-brand-50"
             >
               Mi emprendimiento
             </Link>
@@ -116,7 +118,7 @@ export function SellerSalesPage() {
           </Link>
         </div>
 
-        <nav aria-label="Filtrar mis ventas" className="mt-4 flex flex-wrap gap-2">
+        <div role="group" aria-label="Filtrar mis ventas" className="mt-4 flex flex-wrap gap-2">
           {FILTER_TABS.map((tab) => {
             const isSelected = activeFilter === tab.key
             return (
@@ -126,10 +128,10 @@ export function SellerSalesPage() {
                 aria-pressed={isSelected}
                 onClick={() => setActiveFilter(tab.key)}
                 className={[
-                  'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors',
+                  'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
                   isSelected
                     ? 'bg-brand-700 text-white'
-                    : 'border border-line bg-surface text-ink-700 hover:bg-canvas',
+                    : 'border border-ink-500 bg-surface text-ink-700 hover:bg-canvas',
                 ].join(' ')}
               >
                 <span>{tab.label}</span>
@@ -144,7 +146,7 @@ export function SellerSalesPage() {
               </button>
             )
           })}
-        </nav>
+        </div>
       </section>
 
       {duplicateMutation.isError && (
@@ -153,7 +155,14 @@ export function SellerSalesPage() {
 
       {/* Estado de carga */}
       {salesQuery.isPending && (
-        <div className="space-y-4" aria-label="Cargando tus ventas">
+        <div
+          className="space-y-4"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          aria-label="Cargando tus ventas"
+        >
+          <span className="sr-only">Cargando tus ventas…</span>
           <Skeleton className="h-52 w-full rounded-2xl" />
           <Skeleton className="h-52 w-full rounded-2xl" />
         </div>
