@@ -7,7 +7,7 @@ import { formatEcuadorDateTime } from '../../../shared/utils/format'
 import { usePublicSellerProfile } from '../api'
 import { SellerAvatar } from '../components/SellerAvatar'
 import { usePublicSales } from '../../public-discovery/api'
-import { PublicSaleCard } from '../../public-discovery/components/PublicSaleCard'
+import { SaleCard } from '../../public-discovery/components/SaleCard'
 import { PublicReviewsSection } from '../../reviews/components/PublicReviewsSection'
 import { ReportActionButton } from '../../reports/components/ReportActionButton'
 
@@ -125,7 +125,7 @@ export function PublicSellerProfilePage() {
         ) : (
           <div className="mt-4 space-y-4">
             {salesQuery.data.results.map((sale) => (
-              <PublicSaleCard
+              <SaleCard
                 key={sale.id}
                 sale={sale}
                 serverTime={salesQuery.data.server_time}

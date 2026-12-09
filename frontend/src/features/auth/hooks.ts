@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { clearOfflineTicketsCache } from '../reservations/offlineCache'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import {
   changePassword,
+  clearAuthLocalState,
+  clearLocalStateOnUserChange,
   confirmPasswordReset,
   deleteAccount,
   fetchCsrfCookie,
@@ -21,7 +22,7 @@ import {
   type RegisterRequest,
   type UserMe,
 } from './api'
-import { clearKnownSession, saveKnownSession } from './sessionCache'
+import { saveKnownSession } from './sessionCache'
 
 export const AUTH_QUERY_KEYS = {
   me: ['auth', 'me'] as const,
@@ -29,10 +30,16 @@ export const AUTH_QUERY_KEYS = {
 }
 
 function persistAuthenticatedUser(user: UserMe) {
-  const { userChanged } = saveKnownSession(user)
+  const { userChanged, previousUserId } = saveKnownSession(user)
   if (userChanged) {
-    clearOfflineTicketsCache()
+    clearLocalStateOnUserChange(previousUserId)
   }
+}
+
+/** Sincroniza el usuario actualizado tanto en React Query (`/auth/me/`) como en `sessionCache`. */
+export function syncAuthenticatedUser(queryClient: QueryClient, user: UserMe) {
+  persistAuthenticatedUser(user)
+  queryClient.setQueryData(AUTH_QUERY_KEYS.me, user)
 }
 
 export function useCurrentUser() {
@@ -59,8 +66,7 @@ export function useLogin() {
   return useMutation({
     mutationFn: (payload: LoginRequest) => login(payload),
     onSuccess: (user) => {
-      persistAuthenticatedUser(user)
-      queryClient.setQueryData(AUTH_QUERY_KEYS.me, user)
+      syncAuthenticatedUser(queryClient, user)
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })
     },
   })
@@ -71,8 +77,7 @@ export function useRegister() {
   return useMutation({
     mutationFn: (payload: RegisterRequest) => register(payload),
     onSuccess: (user) => {
-      persistAuthenticatedUser(user)
-      queryClient.setQueryData(AUTH_QUERY_KEYS.me, user)
+      syncAuthenticatedUser(queryClient, user)
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })
     },
   })
@@ -83,8 +88,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => logout(),
     onSuccess: () => {
-      clearKnownSession()
-      clearOfflineTicketsCache()
+      clearAuthLocalState()
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, null)
       queryClient.removeQueries({ queryKey: ['reservations'] })
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })
@@ -98,8 +102,7 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: (payload: ProfileUpdateRequest) => updateProfile(payload),
     onSuccess: (user) => {
-      persistAuthenticatedUser(user)
-      queryClient.setQueryData(AUTH_QUERY_KEYS.me, user)
+      syncAuthenticatedUser(queryClient, user)
     },
   })
 }
@@ -131,8 +134,7 @@ export function useDeleteAccount() {
   return useMutation({
     mutationFn: (payload: AccountDeleteRequest) => deleteAccount(payload),
     onSuccess: () => {
-      clearKnownSession()
-      clearOfflineTicketsCache()
+      clearAuthLocalState()
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, null)
       queryClient.removeQueries({ queryKey: ['reservations'] })
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })

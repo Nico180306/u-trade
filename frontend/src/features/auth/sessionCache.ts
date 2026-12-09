@@ -7,6 +7,7 @@ export interface KnownUserSnapshot {
   id: string
   full_name: string
   email: string
+  avatar_url?: string
   is_email_verified: boolean
   is_uisek_verified: boolean
   is_seller: boolean
@@ -35,6 +36,7 @@ function isKnownUserSnapshot(value: unknown): value is KnownUserSnapshot {
     record.id.length > 0 &&
     typeof record.full_name === 'string' &&
     typeof record.email === 'string' &&
+    (record.avatar_url === undefined || typeof record.avatar_url === 'string') &&
     typeof record.is_email_verified === 'boolean' &&
     typeof record.is_uisek_verified === 'boolean' &&
     typeof record.is_seller === 'boolean' &&
@@ -48,6 +50,7 @@ export function extractKnownUserSnapshot(user: UserMe): KnownUserSnapshot {
     id: user.id,
     full_name: user.full_name,
     email: user.email,
+    avatar_url: user.avatar_url,
     is_email_verified: user.is_email_verified,
     is_uisek_verified: user.is_uisek_verified,
     is_seller: user.is_seller,
@@ -62,6 +65,7 @@ export function snapshotToUserMe(snapshot: KnownUserSnapshot): UserMe {
     email: snapshot.email,
     full_name: snapshot.full_name,
     phone_number: '',
+    avatar_url: snapshot.avatar_url ?? '',
     email_verified_at: null,
     uisek_email: null,
     uisek_email_verified_at: null,
@@ -78,19 +82,19 @@ export function snapshotToUserMe(snapshot: KnownUserSnapshot): UserMe {
  * Persiste únicamente un snapshot mínimo de identidad de UI (sin tokens, cookies ni contraseñas)
  * para permitir el acceso offline a rutas protegidas y tickets QR cacheados en cold start.
  */
-export function saveKnownSession(user: UserMe): { userChanged: boolean } {
+export function saveKnownSession(user: UserMe): { userChanged: boolean; previousUserId: string | null } {
   const storage = getStorage()
   if (!storage) {
-    return { userChanged: false }
+    return { userChanged: false, previousUserId: null }
   }
-  const previousId = loadKnownSession()?.id ?? null
-  const userChanged = previousId !== null && previousId !== user.id
+  const previousUserId = loadKnownSession()?.id ?? null
+  const userChanged = previousUserId !== null && previousUserId !== user.id
   try {
     storage.setItem(KNOWN_SESSION_STORAGE_KEY, JSON.stringify(extractKnownUserSnapshot(user)))
   } catch {
     // Quota excedida o modo privado restrictivo: continuar sin fallar.
   }
-  return { userChanged }
+  return { userChanged, previousUserId }
 }
 
 export function loadKnownSession(): UserMe | null {

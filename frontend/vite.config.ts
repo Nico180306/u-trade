@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon-32x32.png', 'apple-touch-icon.png', 'logo.png'],
+        includeAssets: ['favicon.ico', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'logo.png', 'fonts/*.woff2'],
         workbox: {
           navigateFallbackDenylist: [/^\/api\//, /^\/admin\//],
           runtimeCaching: [
@@ -29,25 +29,34 @@ export default defineConfig(({ mode }) => {
           short_name: 'U-Trade',
           description: 'Reservas y ventas estudiantiles en campus con entrega presencial vía QR.',
           lang: 'es',
-          theme_color: '#0f172a',
-          background_color: '#ffffff',
+          // Mismo verde del fondo del logo: la pantalla de arranque no muestra blanco.
+          theme_color: '#105540',
+          background_color: '#105540',
           display: 'standalone',
           start_url: '/',
+          // Fondo verde de borde a borde (sin esquinas blancas). "any" y "maskable" van en entradas
+          // separadas para que Android use la versión con zona segura al recortar el ícono.
           icons: [
             {
-              src: 'pwa-192x192.png',
+              src: '/icons/icon-192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'pwa-512x512.png',
+              src: '/icons/icon-512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'pwa-maskable-512x512.png',
+              src: '/icons/icon-maskable-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+            {
+              src: '/icons/icon-maskable-512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',

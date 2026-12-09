@@ -114,3 +114,53 @@ export function formatEcuadorSaleSchedule(startsAtIso: string, endsAtIso: string
   }
   return `${startDay} ${startTime} – ${endDay} ${endTime} (UTC-5)`
 }
+
+const ECUADOR_DAY_KEY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: ECUADOR_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+const ECUADOR_TIME = new Intl.DateTimeFormat('es-EC', {
+  timeZone: ECUADOR_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+const ECUADOR_SHORT_DAY = new Intl.DateTimeFormat('es-EC', {
+  timeZone: ECUADOR_TIME_ZONE,
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+})
+const DAY_MS = 24 * 60 * 60 * 1000
+
+function friendlyDayLabel(dateMs: number, nowMs: number): string {
+  const dayKey = ECUADOR_DAY_KEY.format(dateMs)
+  if (dayKey === ECUADOR_DAY_KEY.format(nowMs)) return 'Hoy'
+  if (dayKey === ECUADOR_DAY_KEY.format(nowMs + DAY_MS)) return 'Mañana'
+  return ECUADOR_SHORT_DAY.format(dateMs)
+}
+
+/** "Hoy 21:27 → Mañana 23:00" o "Hoy 10:00 → 12:30" en hora de Ecuador. */
+export function formatEcuadorFriendlyRange(startsAtIso: string, endsAtIso: string, nowMs: number): string {
+  const startMs = Date.parse(startsAtIso)
+  const endMs = Date.parse(endsAtIso)
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
+    return formatEcuadorSaleSchedule(startsAtIso, endsAtIso)
+  }
+  const startDay = friendlyDayLabel(startMs, nowMs)
+  const endDay = friendlyDayLabel(endMs, nowMs)
+  const startText = `${startDay} ${ECUADOR_TIME.format(startMs)}`
+  const endText = startDay === endDay ? ECUADOR_TIME.format(endMs) : `${endDay} ${ECUADOR_TIME.format(endMs)}`
+  return `${startText} → ${endText}`
+}
+
+/** { day: "Hoy" | "Mañana" | "mar, 8 dic", time: "23:00" } en hora de Ecuador; null si la fecha no es válida. */
+export function formatEcuadorFriendlyDayTime(iso: string, nowMs: number): { day: string; time: string } | null {
+  const dateMs = Date.parse(iso)
+  if (!Number.isFinite(dateMs) || !Number.isFinite(nowMs)) {
+    return null
+  }
+  return { day: friendlyDayLabel(dateMs, nowMs), time: ECUADOR_TIME.format(dateMs) }
+}

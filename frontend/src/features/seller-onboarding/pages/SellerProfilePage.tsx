@@ -126,7 +126,7 @@ function SellerProfileEditForm({ profile }: SellerProfileFormProps) {
           currentImageUrl={currentLogoUrl}
           disabled={updateMutation.isPending}
           label="Logo del emprendimiento"
-          hint="Imagen cuadrada recomendada (JPG, PNG o WebP, máximo 3 MB). Visible en tu perfil y ventas públicas."
+          hint="Imagen cuadrada recomendada (JPG, PNG o WebP; se optimiza automáticamente). Visible en tu perfil y ventas públicas."
           onUploadingChange={setIsUploadingLogo}
           onUploaded={({ imageUrl, imagePublicId }) => {
             setLogoChange({

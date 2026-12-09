@@ -12,7 +12,7 @@ export interface ReservationStatusBadgeProps {
 const DOT_CLASSES: Record<ReservationStatus, string> = {
   CONFIRMED: 'bg-sky-600',
   DELIVERED: 'bg-emerald-600',
-  CANCELLED_BY_BUYER: 'bg-slate-500',
+  CANCELLED_BY_BUYER: 'bg-ink-500',
   CANCELLED_BY_SELLER: 'bg-amber-600',
   NO_SHOW: 'bg-rose-600',
 }

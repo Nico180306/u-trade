@@ -59,11 +59,12 @@ export interface UseFocusTrapOptions {
   active: boolean
   onEscape?: () => void
   initialFocusRef?: RefObject<HTMLElement | null>
+  returnFocusRef?: RefObject<HTMLElement | null>
 }
 
 export function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
   containerRef: RefObject<T | null>,
-  { active, onEscape, initialFocusRef }: UseFocusTrapOptions,
+  { active, onEscape, initialFocusRef, returnFocusRef }: UseFocusTrapOptions,
 ) {
   const onEscapeRef = useRef(onEscape)
 
@@ -90,9 +91,10 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
 
     const currentActive = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previouslyFocused =
-      currentActive && !container.contains(currentActive)
+      returnFocusRef?.current ??
+      (currentActive && currentActive !== document.body && !container.contains(currentActive)
         ? currentActive
-        : lastFocusedOutsideDialog
+        : lastFocusedOutsideDialog)
 
     activeTrapStack.push(container)
 
@@ -183,5 +185,5 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
         previouslyFocused.focus({ preventScroll: true })
       }
     }
-  }, [active, containerRef, initialFocusRef])
+  }, [active, containerRef, initialFocusRef, returnFocusRef])
 }

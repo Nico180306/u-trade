@@ -440,10 +440,12 @@ paths:
       description: |-
         Firma una subida directa a Cloudinary.
 
+        - `avatars`: cualquier usuario autenticado (hasta 1 MB).
+        - `sales` y `logos`: solo vendedores activos (hasta 3 MB).
+
         El frontend debe enviar a upload_url un FormData con file más cada clave de upload_params,
         tal cual y sin agregar ningún otro campo.
-      summary: Firma una subida directa de imagen a Cloudinary (jpg, png, webp; hasta
-        3 MB).
+      summary: Firma una subida directa de imagen a Cloudinary (jpg, png, webp).
       tags:
       - media
       requestBody:
@@ -2358,6 +2360,7 @@ components:
       - email
     PatchedProfileUpdateRequest:
       type: object
+      description: El avatar se valida contra Cloudinary en services (INVALID_MEDIA_ASSET).
       properties:
         full_name:
           type: string
@@ -2365,6 +2368,14 @@ components:
         phone_number:
           type: string
           maxLength: 20
+        avatar_url:
+          type: string
+          nullable: true
+          maxLength: 500
+        avatar_public_id:
+          type: string
+          nullable: true
+          maxLength: 255
     PatchedSaleItemUpdateRequest:
       type: object
       description: |-
@@ -4110,10 +4121,12 @@ components:
       enum:
       - sales
       - logos
+      - avatars
       type: string
       description: |-
         * `sales` - Imagen de producto de una venta
         * `logos` - Logo del emprendimiento
+        * `avatars` - Foto de perfil del usuario
     UploadSignature:
       type: object
       properties:
@@ -4155,6 +4168,10 @@ components:
         phone_number:
           type: string
           readOnly: true
+        avatar_url:
+          type: string
+          format: uri
+          readOnly: true
         email_verified_at:
           type: string
           format: date-time
@@ -4194,6 +4211,7 @@ components:
           format: date-time
           readOnly: true
       required:
+      - avatar_url
       - created_at
       - email
       - email_verified_at

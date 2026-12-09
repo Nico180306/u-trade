@@ -215,20 +215,24 @@ class SaleItemAdjustStockView(SellerSalesView):
         return Response(SaleItemSerializer(item).data)
 
 
-class UploadSignatureView(SellerSalesView):
+class UploadSignatureView(APIView):
     """Firma una subida directa a Cloudinary.
+
+    - `avatars`: cualquier usuario autenticado (hasta 1 MB).
+    - `sales` y `logos`: solo vendedores activos (hasta 3 MB).
 
     El frontend debe enviar a upload_url un FormData con file más cada clave de upload_params,
     tal cual y sin agregar ningún otro campo.
     """
 
+    permission_classes = [IsAuthenticated]
     throttle_classes = [ClientIPRateThrottle]
     throttle_scope = "media_signature"
 
     @extend_schema(
         operation_id="media_upload_signature",
         tags=["media"],
-        summary="Firma una subida directa de imagen a Cloudinary (jpg, png, webp; hasta 3 MB).",
+        summary="Firma una subida directa de imagen a Cloudinary (jpg, png, webp).",
         request=UploadSignatureRequestSerializer,
         responses={200: UploadSignatureSerializer, 400: ERR, 403: ERR, 429: ERR, 503: ERR},
     )

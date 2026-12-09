@@ -46,7 +46,7 @@ export function Textarea({
           'transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
           error
             ? 'border-feedback-error focus:border-feedback-error focus-visible:outline-feedback-error'
-            : 'border-ink-500 focus:border-brand-700 focus-visible:outline-brand-700',
+            : 'border-line-strong focus:border-brand-700 focus-visible:outline-brand-700',
           'disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-500',
           className,
         ]

@@ -25,6 +25,12 @@ from apps.core.email import EmailService
 from apps.core.exceptions import DomainError
 from apps.core.services import record_audit
 from apps.core.throttling import UNKNOWN_CLIENT, check_success_quota, record_success
+from apps.sales.media import (
+    PURPOSE_FOLDERS,
+    UploadPurpose,
+    destroy_cloudinary_asset,
+    validate_cloudinary_asset,
+)
 from apps.sales.selectors import seller_has_blocking_published_sales
 from apps.sellers.services import deactivate_seller_profile_for_anonymization
 
@@ -32,6 +38,7 @@ ANONYMIZED_FULL_NAME = "Usuario eliminado"
 ANONYMIZED_EMAIL_DOMAIN = "anon.utrade.local"
 _AUTH_BACKEND = "django.contrib.auth.backends.ModelBackend"
 REGISTER_SUCCESS_SCOPE = "register"
+_UNSET = object()
 
 
 def _validate_new_password(password: str, user: User, *, field: str = "password") -> None:
@@ -148,19 +155,59 @@ def login_user(request, *, email: str, password: str) -> User:
 # --- Perfil -----------------------------------------------------------------------------------
 
 
+@transaction.atomic
 def update_profile(
-    user: User, *, full_name: str | None = None, phone_number: str | None = None
+    user: User,
+    *,
+    full_name: str | None = None,
+    phone_number: str | None = None,
+    avatar_url: str | None | object = _UNSET,
+    avatar_public_id: str | None | object = _UNSET,
 ) -> User:
-    update_fields = []
+    """Actualiza datos del perfil y, opcionalmente, el avatar en Cloudinary.
+
+    avatar_url y avatar_public_id se validan contra nuestro cloud y carpeta `utrade/avatars`:
+    ambos juntos o ambos vacíos/null para quitar la foto. Si se reemplaza o elimina un avatar
+    previo, su destrucción en Cloudinary ocurre exclusivamente tras el commit.
+    """
+    locked = User.objects.select_for_update().get(pk=user.pk)
+    update_fields: list[str] = []
+    old_avatar_public_id = ""
+
     if full_name is not None:
-        user.full_name = full_name
+        locked.full_name = full_name
         update_fields.append("full_name")
     if phone_number is not None:
-        user.phone_number = phone_number
+        locked.phone_number = phone_number
         update_fields.append("phone_number")
+
+    if avatar_url is not _UNSET or avatar_public_id is not _UNSET:
+        next_url = (locked.avatar_url if avatar_url is _UNSET else avatar_url) or ""
+        next_public_id = (
+            locked.avatar_public_id if avatar_public_id is _UNSET else avatar_public_id
+        ) or ""
+        validate_cloudinary_asset(
+            next_url,
+            next_public_id,
+            expected_folder=PURPOSE_FOLDERS[UploadPurpose.AVATARS.value],
+        )
+        previous_public_id = locked.avatar_public_id
+        if previous_public_id and previous_public_id != next_public_id:
+            old_avatar_public_id = previous_public_id
+        if locked.avatar_url != next_url:
+            locked.avatar_url = next_url
+            update_fields.append("avatar_url")
+        if locked.avatar_public_id != next_public_id:
+            locked.avatar_public_id = next_public_id
+            update_fields.append("avatar_public_id")
+
     if update_fields:
-        user.save(update_fields=[*update_fields, "updated_at"])
-    return user
+        locked.save(update_fields=[*update_fields, "updated_at"])
+
+    if old_avatar_public_id:
+        transaction.on_commit(lambda: destroy_cloudinary_asset(old_avatar_public_id))
+
+    return locked
 
 
 # --- Contraseñas ------------------------------------------------------------------------------
@@ -266,9 +313,12 @@ def anonymize_user_account(user: User) -> None:
         )
     deactivate_seller_profile_for_anonymization(locked)
 
+    old_avatar_public_id = locked.avatar_public_id
     locked.email = f"deleted_{locked.id.hex}@{ANONYMIZED_EMAIL_DOMAIN}"
     locked.full_name = ANONYMIZED_FULL_NAME
     locked.phone_number = ""
+    locked.avatar_url = ""
+    locked.avatar_public_id = ""
     locked.uisek_email = None
     locked.uisek_email_verified_at = None
     locked.is_active = False
@@ -276,6 +326,8 @@ def anonymize_user_account(user: User) -> None:
     locked.save()
 
     record_audit(actor=locked, action="USER_ANONYMIZED", entity_type="User", entity_id=locked.id)
+    if old_avatar_public_id:
+        transaction.on_commit(lambda: destroy_cloudinary_asset(old_avatar_public_id))
 
 
 # --- Verificación de correo por OTP (BUYER_EMAIL / UISEK_SELLER) -----------------------------

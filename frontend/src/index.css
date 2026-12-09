@@ -1,11 +1,89 @@
 @import "tailwindcss";
 
+/* Tipografías auto-hospedadas para cumplir CSP estricta ('self') y funcionar offline en PWA. */
+/* Atkinson Hyperlegible 400 (latin-ext / latin) */
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/atkinson-hyperlegible-400-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/atkinson-hyperlegible-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Atkinson Hyperlegible 700 (latin-ext / latin) */
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/atkinson-hyperlegible-700-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/atkinson-hyperlegible-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Outfit 600–700 (latin-ext / latin) */
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/outfit-600-700-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/outfit-600-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/outfit-600-700-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/outfit-600-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @theme {
   --color-brand-50: #eef8f4;
   --color-brand-100: #d7eee4;
   --color-brand-500: #16805f;
   --color-brand-700: #0b5b45;
   --color-brand-900: #12392f;
+  --color-brand-mint: #47d599;
+  --color-brand-spark: #f89344;
 
   --color-accent-100: #fff1d2;
   --color-accent-500: #e8a526;
@@ -17,6 +95,10 @@
   --color-surface: #ffffff;
   --color-canvas: #f4f7f5;
   --color-line: #d9e2dd;
+  /* Bordes de campos (inputs, casillas): 3.5:1 sobre blanco, cumple el mínimo de 3:1. */
+  --color-line-strong: #7d8b87;
+  /* Estrellas de calificación: 3.5:1 sobre blanco (accent-500 solo llega a 2.1:1). */
+  --color-star: #c27803;
 
   --color-stock-available: #18794e;
   --color-stock-low: #8a5200;
@@ -30,7 +112,447 @@
   --color-feedback-success: #067647;
   --color-feedback-success-bg: #ecfdf3;
 
+  --shadow-soft: 0 4px 24px rgba(15, 92, 69, 0.08);
+  --shadow-bar: 0 -8px 24px rgba(15, 92, 69, 0.1);
+
   --font-sans: "Atkinson Hyperlegible", "Trebuchet MS", sans-serif;
+  --font-display: "Outfit", "Atkinson Hyperlegible", sans-serif;
+}
+
+@keyframes walker-stride {
+  from { transform: rotate(26deg); }
+  to { transform: rotate(-26deg); }
+}
+
+.walker-swing,
+.walker-swing-reverse {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: walker-stride 320ms ease-in-out infinite alternate;
+}
+
+.walker-swing-reverse {
+  animation-direction: alternate-reverse;
+}
+
+/* Borrador y caminante comparten duración y recorrido para que el texto desaparezca justo detrás del estudiante. */
+@keyframes splash-walk {
+  from { transform: translateX(-80px); }
+  to { transform: translateX(245px); }
+}
+
+@keyframes splash-erase {
+  from { transform: translateX(-43px); }
+  to { transform: translateX(282px); }
+}
+
+.splash-walker {
+  animation: splash-walk 3800ms linear 200ms both;
+}
+
+/* Pasos más largos para que el andar lento no parezca que patina. */
+.splash-walker .walker-swing,
+.splash-walker .walker-swing-reverse {
+  animation-duration: 460ms;
+}
+
+.splash-eraser {
+  animation: splash-erase 3800ms linear 200ms both;
+}
+
+/* El borrador se detiene en el centro del estudiante; la última letra se desvanece cuando él se queda quieto. */
+@keyframes splash-text-out {
+  to { opacity: 0; }
+}
+
+.splash-text {
+  animation: splash-text-out 300ms ease-out 3850ms forwards;
+}
+
+@keyframes splash-logo-in {
+  0% { opacity: 0; transform: scale(0.6) rotate(-8deg); }
+  60% { opacity: 1; transform: scale(1.06) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+.splash-logo {
+  animation: splash-logo-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 4200ms both;
+}
+
+@keyframes splash-ring-out {
+  from { opacity: 0.9; transform: scale(0.8); }
+  to { opacity: 0; transform: scale(1.9); }
+}
+
+.splash-ring {
+  opacity: 0;
+  animation: splash-ring-out 700ms ease-out 4350ms forwards;
+}
+
+@keyframes skeleton-sweep {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
+.skeleton-shimmer {
+  background-image: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.6) 50%, transparent 100%);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+/* El estudiante camina en su sitio; el suelo se desplaza al ritmo de un paso completo (2 × 360 ms). */
+@keyframes walker-ground-slide {
+  to { background-position: -18px 0; }
+}
+
+.walker-ground {
+  background-image: repeating-linear-gradient(90deg, var(--color-line) 0 10px, transparent 10px 18px);
+  animation: walker-ground-slide 720ms linear infinite;
+}
+
+@keyframes modal-backdrop-fade {
+  from { opacity: 0; }
+}
+
+@keyframes modal-sheet-rise {
+  from { opacity: 0; transform: translateY(24px); }
+}
+
+.modal-backdrop-in {
+  animation: modal-backdrop-fade 200ms ease-out;
+}
+
+.modal-sheet-in {
+  animation: modal-sheet-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Bottom sheet: entra desde abajo (250 ms) sobre un overlay que aparece. */
+@keyframes sheet-slide-up {
+  from { transform: translateY(100%); }
+}
+
+.sheet-backdrop-in {
+  animation: modal-backdrop-fade 200ms ease-out;
+}
+
+.sheet-slide-up {
+  animation: sheet-slide-up 250ms ease-out;
+}
+
+@media (min-width: 640px) {
+  .sheet-slide-up {
+    animation: modal-sheet-rise 250ms ease-out;
+  }
+}
+
+/* Casilla sin marcar al intentar confirmar. */
+@keyframes consent-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+.consent-shake {
+  animation: consent-shake 360ms ease-in-out;
+}
+
+/* Tarjetas del feed: aparición escalonada (el retraso lo pone cada <li>). */
+@keyframes card-enter-up {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.card-enter {
+  animation: card-enter-up 250ms ease-out both;
+}
+
+/* Corazón de favoritos al guardar. */
+@keyframes heart-pop-scale {
+  50% { transform: scale(1.25); }
+}
+
+.heart-pop {
+  animation: heart-pop-scale 200ms ease-out;
+}
+
+/* Éxito de reserva: check que aparece (0 → 1.15 → 1) y confeti breve (una sola vez). */
+@keyframes badge-pop-in {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+.badge-pop {
+  animation: badge-pop-in 300ms ease-out 150ms both;
+}
+
+/* Foto de perfil recién cambiada: rebote breve. */
+@keyframes avatar-pop-scale {
+  50% { transform: scale(1.06); }
+}
+
+.avatar-pop {
+  animation: avatar-pop-scale 200ms ease-out;
+}
+
+@keyframes confetti-fall {
+  0% { opacity: 0; transform: translateY(-12px); }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(210px) rotate(260deg); }
+}
+
+.confetti-piece {
+  opacity: 0;
+  animation: confetti-fall 1500ms ease-in both;
+}
+
+/* Cambio de paso en un flujo (correo → código): entra deslizándose desde la derecha. */
+@keyframes step-slide-in-x {
+  from { opacity: 0; transform: translateX(16px); }
+}
+
+.step-slide-in {
+  animation: step-slide-in-x 200ms ease-out;
+}
+
+/* Check que aparece al marcar. */
+@keyframes check-pop-in {
+  from { transform: scale(0.4); opacity: 0; }
+}
+
+.check-pop {
+  animation: check-pop-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes auth-form-swap {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.auth-form-enter {
+  animation: auth-form-swap 240ms ease-out;
+}
+
+.auth-mascot .mascot-head,
+.auth-mascot .mascot-hand,
+.auth-mascot .mascot-pupils,
+.auth-mascot .mascot-smile,
+.auth-mascot .mascot-frown,
+.auth-mascot .mascot-brows {
+  transition: transform 260ms cubic-bezier(0.3, 0.7, 0.3, 1.2), opacity 200ms ease-out;
+}
+
+.auth-mascot .mascot-head {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.auth-mascot .mascot-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-blink 4.2s infinite;
+}
+
+.auth-mascot .mascot-pupils {
+  transform: translate(var(--look-x, 0px), 0);
+}
+
+.auth-mascot .mascot-frown,
+.auth-mascot .mascot-brows {
+  opacity: 0;
+}
+
+.auth-mascot[data-mood='watching'] .mascot-head {
+  transform: rotate(var(--look-tilt, 0deg));
+}
+
+.auth-mascot[data-mood='watching'] .mascot-pupils,
+.auth-mascot[data-mood='worried'] .mascot-pupils {
+  transform: translate(var(--look-x, 0px), 2px);
+}
+
+.auth-mascot[data-mood='covering'] .mascot-hand {
+  transform: translateY(-50px);
+}
+
+.auth-mascot[data-mood='peeking'] .mascot-hand-left {
+  transform: translateY(-50px);
+}
+
+.auth-mascot[data-mood='peeking'] .mascot-hand-right {
+  transform: translateY(-32px);
+}
+
+.auth-mascot[data-mood='worried'] .mascot-smile {
+  opacity: 0;
+}
+
+.auth-mascot[data-mood='worried'] .mascot-frown,
+.auth-mascot[data-mood='worried'] .mascot-brows {
+  opacity: 1;
+}
+
+@keyframes hand-wave {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(22deg); }
+}
+
+.walker-wave {
+  transform-box: view-box;
+  transform-origin: 28px 28px;
+  animation: hand-wave 260ms ease-in-out infinite alternate;
+}
+
+.auth-mascot .mascot-wave {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: hand-wave 260ms ease-in-out infinite alternate;
+}
+
+.auth-mascot[data-mood='waving'] .mascot-hand-right {
+  transform: translate(22px, -54px);
+}
+
+.auth-mascot:not([data-mood='waving']) .mascot-wave {
+  animation: none;
+}
+
+@keyframes success-pop-in {
+  0% { opacity: 0; transform: scale(0.96); }
+  60% { opacity: 1; transform: scale(1.01); }
+  100% { transform: scale(1); }
+}
+
+.success-pop {
+  animation: success-pop-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes progress-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.progress-current {
+  animation: progress-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes total-change {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+.total-change {
+  animation: total-change 180ms ease-out;
+}
+
+@keyframes mascot-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+
+@keyframes live-dot-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(6 118 71 / 0.45); }
+  70% { box-shadow: 0 0 0 6px rgb(6 118 71 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(6 118 71 / 0); }
+}
+
+.live-dot {
+  animation: live-dot-pulse 1.8s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+
+  .modal-backdrop-in,
+  .modal-sheet-in,
+  .sheet-backdrop-in,
+  .sheet-slide-up,
+  .consent-shake,
+  .check-pop,
+  .card-enter,
+  .heart-pop,
+  .step-slide-in,
+  .badge-pop,
+  .avatar-pop,
+  .auth-form-enter,
+  .auth-mascot .mascot-eyes,
+  .walker-wave,
+  .auth-mascot .mascot-wave,
+  .success-pop,
+  .progress-current,
+  .total-change {
+    animation: none;
+  }
+
+  .skeleton-shimmer,
+  .walker-ground,
+  .walker-swing,
+  .walker-swing-reverse {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti-piece {
+    display: none;
+  }
+}
+
+/* Alto de la barra superior (56 px + zona segura): lo usan los bloques fijos bajo el header. */
+:root {
+  --header-h: calc(3.5rem + env(safe-area-inset-top));
+}
+
+
+/* Barra inferior: "pop" del contador de Mis pedidos. */
+/* Indicador verde compartido: se desliza a la pestaña activa con un leve sobrepaso (rebote). */
+.nav-indicator {
+  transition:
+    transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 200ms ease-out;
+}
+
+/* Rebote al activar: la píldora (o el círculo de Vender) se aplasta, crece un poco y se asienta. */
+@keyframes nav-bounce-pop {
+  0% { transform: scale(0.85); }
+  55% { transform: scale(1.08) translateY(-2px); }
+  100% { transform: scale(1); }
+}
+
+.nav-bounce {
+  animation: nav-bounce-pop 250ms ease-out;
+}
+
+/* Saltito del ícono que se activa, sincronizado con la píldora. */
+@keyframes nav-icon-hop-up {
+  40% { transform: translateY(-3px); }
+}
+
+.nav-icon-hop {
+  animation: nav-icon-hop-up 250ms ease-out;
+}
+
+@keyframes badge-bump-scale {
+  50% { transform: scale(1.2); }
+}
+
+.badge-bump {
+  animation: badge-bump-scale 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-bounce,
+  .nav-icon-hop,
+  .badge-bump {
+    animation: none;
+  }
+
+  .nav-indicator {
+    transition: opacity 150ms linear;
+  }
 }
 
 @layer base {
