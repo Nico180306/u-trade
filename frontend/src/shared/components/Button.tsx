@@ -13,13 +13,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-slate-900 text-white hover:bg-slate-800 active:bg-slate-950 disabled:bg-slate-300 disabled:text-slate-500',
+    'bg-brand-700 text-white hover:bg-brand-900 active:bg-brand-900 disabled:bg-line disabled:text-ink-500',
   secondary:
-    'border border-slate-300 bg-white text-slate-900 hover:bg-slate-50 active:bg-slate-100 disabled:bg-slate-100 disabled:text-slate-400',
+    'border border-line bg-surface text-ink-900 hover:bg-canvas active:bg-brand-50 disabled:bg-canvas disabled:text-ink-500',
   ghost:
-    'bg-transparent text-slate-700 hover:bg-slate-100 active:bg-slate-200 disabled:text-slate-400',
+    'bg-transparent text-ink-700 hover:bg-canvas active:bg-brand-50 disabled:text-ink-500',
   danger:
-    'bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 disabled:bg-rose-300 disabled:text-white',
+    'bg-feedback-error text-white hover:brightness-90 active:brightness-75 disabled:opacity-50',
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -45,7 +45,7 @@ export function Button({
       aria-busy={loading || undefined}
       className={[
         'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
         'cursor-pointer disabled:cursor-not-allowed',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],

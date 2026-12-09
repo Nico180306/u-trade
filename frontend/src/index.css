@@ -6,6 +6,8 @@
   --color-brand-500: #16805f;
   --color-brand-700: #0b5b45;
   --color-brand-900: #12392f;
+  --color-brand-mint: #47d599;
+  --color-brand-spark: #f89344;
 
   --color-accent-100: #fff1d2;
   --color-accent-500: #e8a526;
@@ -31,4 +33,263 @@
   --color-feedback-success-bg: #ecfdf3;
 
   --font-sans: "Atkinson Hyperlegible", "Trebuchet MS", sans-serif;
+  --font-display: "Outfit", "Atkinson Hyperlegible", sans-serif;
+}
+
+@keyframes walker-stride {
+  from { transform: rotate(26deg); }
+  to { transform: rotate(-26deg); }
+}
+
+.walker-swing,
+.walker-swing-reverse {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: walker-stride 320ms ease-in-out infinite alternate;
+}
+
+.walker-swing-reverse {
+  animation-direction: alternate-reverse;
+}
+
+/* Borrador y caminante comparten duración y recorrido para que el texto desaparezca justo detrás del estudiante. */
+@keyframes splash-walk {
+  from { transform: translateX(-80px); }
+  to { transform: translateX(245px); }
+}
+
+@keyframes splash-erase {
+  from { transform: translateX(-43px); }
+  to { transform: translateX(282px); }
+}
+
+.splash-walker {
+  animation: splash-walk 3800ms linear 200ms both;
+}
+
+/* Pasos más largos para que el andar lento no parezca que patina. */
+.splash-walker .walker-swing,
+.splash-walker .walker-swing-reverse {
+  animation-duration: 460ms;
+}
+
+.splash-eraser {
+  animation: splash-erase 3800ms linear 200ms both;
+}
+
+/* El borrador se detiene en el centro del estudiante; la última letra se desvanece cuando él se queda quieto. */
+@keyframes splash-text-out {
+  to { opacity: 0; }
+}
+
+.splash-text {
+  animation: splash-text-out 300ms ease-out 3850ms forwards;
+}
+
+@keyframes splash-logo-in {
+  0% { opacity: 0; transform: scale(0.6) rotate(-8deg); }
+  60% { opacity: 1; transform: scale(1.06) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+.splash-logo {
+  animation: splash-logo-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 4200ms both;
+}
+
+@keyframes splash-ring-out {
+  from { opacity: 0.9; transform: scale(0.8); }
+  to { opacity: 0; transform: scale(1.9); }
+}
+
+.splash-ring {
+  opacity: 0;
+  animation: splash-ring-out 700ms ease-out 4350ms forwards;
+}
+
+@keyframes skeleton-sweep {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
+.skeleton-shimmer {
+  background-image: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.6) 50%, transparent 100%);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+/* El estudiante camina en su sitio; el suelo se desplaza al ritmo de un paso completo (2 × 360 ms). */
+@keyframes walker-ground-slide {
+  to { background-position: -18px 0; }
+}
+
+.walker-ground {
+  background-image: repeating-linear-gradient(90deg, var(--color-line) 0 10px, transparent 10px 18px);
+  animation: walker-ground-slide 720ms linear infinite;
+}
+
+@keyframes modal-backdrop-fade {
+  from { opacity: 0; }
+}
+
+@keyframes modal-sheet-rise {
+  from { opacity: 0; transform: translateY(24px); }
+}
+
+.modal-backdrop-in {
+  animation: modal-backdrop-fade 200ms ease-out;
+}
+
+.modal-sheet-in {
+  animation: modal-sheet-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes auth-form-swap {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.auth-form-enter {
+  animation: auth-form-swap 240ms ease-out;
+}
+
+.auth-mascot .mascot-head,
+.auth-mascot .mascot-hand,
+.auth-mascot .mascot-pupils,
+.auth-mascot .mascot-smile,
+.auth-mascot .mascot-frown,
+.auth-mascot .mascot-brows {
+  transition: transform 260ms cubic-bezier(0.3, 0.7, 0.3, 1.2), opacity 200ms ease-out;
+}
+
+.auth-mascot .mascot-head {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.auth-mascot .mascot-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-blink 4.2s infinite;
+}
+
+.auth-mascot .mascot-pupils {
+  transform: translate(var(--look-x, 0px), 0);
+}
+
+.auth-mascot .mascot-frown,
+.auth-mascot .mascot-brows {
+  opacity: 0;
+}
+
+.auth-mascot[data-mood='watching'] .mascot-head {
+  transform: rotate(var(--look-tilt, 0deg));
+}
+
+.auth-mascot[data-mood='watching'] .mascot-pupils,
+.auth-mascot[data-mood='worried'] .mascot-pupils {
+  transform: translate(var(--look-x, 0px), 2px);
+}
+
+.auth-mascot[data-mood='covering'] .mascot-hand {
+  transform: translateY(-50px);
+}
+
+.auth-mascot[data-mood='peeking'] .mascot-hand-left {
+  transform: translateY(-50px);
+}
+
+.auth-mascot[data-mood='peeking'] .mascot-hand-right {
+  transform: translateY(-32px);
+}
+
+.auth-mascot[data-mood='worried'] .mascot-smile {
+  opacity: 0;
+}
+
+.auth-mascot[data-mood='worried'] .mascot-frown,
+.auth-mascot[data-mood='worried'] .mascot-brows {
+  opacity: 1;
+}
+
+@keyframes hand-wave {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(22deg); }
+}
+
+.walker-wave {
+  transform-box: view-box;
+  transform-origin: 28px 28px;
+  animation: hand-wave 260ms ease-in-out infinite alternate;
+}
+
+.auth-mascot .mascot-wave {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: hand-wave 260ms ease-in-out infinite alternate;
+}
+
+.auth-mascot[data-mood='waving'] .mascot-hand-right {
+  transform: translate(22px, -54px);
+}
+
+.auth-mascot:not([data-mood='waving']) .mascot-wave {
+  animation: none;
+}
+
+@keyframes success-pop-in {
+  0% { opacity: 0; transform: scale(0.96); }
+  60% { opacity: 1; transform: scale(1.01); }
+  100% { transform: scale(1); }
+}
+
+.success-pop {
+  animation: success-pop-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes progress-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.progress-current {
+  animation: progress-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes mascot-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+
+@keyframes live-dot-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(6 118 71 / 0.45); }
+  70% { box-shadow: 0 0 0 6px rgb(6 118 71 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(6 118 71 / 0); }
+}
+
+.live-dot {
+  animation: live-dot-pulse 1.8s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+
+  .modal-backdrop-in,
+  .modal-sheet-in,
+  .auth-form-enter,
+  .auth-mascot .mascot-eyes,
+  .walker-wave,
+  .auth-mascot .mascot-wave,
+  .success-pop,
+  .progress-current {
+    animation: none;
+  }
+
+  .skeleton-shimmer,
+  .walker-ground,
+  .walker-swing,
+  .walker-swing-reverse {
+    animation: none;
+  }
 }

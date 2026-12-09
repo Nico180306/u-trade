@@ -1,10 +1,12 @@
-import { useId, type InputHTMLAttributes, type Ref } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { AlertCircleIcon } from './icons'
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string
   error?: string
   hint?: string
   ref?: Ref<HTMLInputElement>
+  endAdornment?: ReactNode
 }
 
 export function Input({
@@ -15,6 +17,7 @@ export function Input({
   className = '',
   required,
   ref,
+  endAdornment,
   ...props
 }: InputProps) {
   const generatedId = useId()
@@ -23,35 +26,46 @@ export function Input({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-sm font-medium text-slate-800">
+      <label htmlFor={inputId} className="text-sm font-semibold text-ink-900">
         {label}
-        {required && <span className="ml-0.5 text-rose-600">*</span>}
+        {required && <span className="ml-0.5 text-feedback-error">*</span>}
       </label>
-      <input
-        ref={ref}
-        id={inputId}
-        required={required}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error || hint ? messageId : undefined}
-        className={[
-          'min-h-11 w-full rounded-xl border bg-white px-3.5 text-base text-slate-900 placeholder:text-slate-400',
-          'transition-colors focus:outline-none focus:ring-2',
-          error
-            ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-200'
-            : 'border-slate-300 focus:border-slate-900 focus:ring-slate-200',
-          'disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500',
-          className,
-        ]
-          .filter(Boolean)
-          .join(' ')}
-        {...props}
-      />
+      <div className="relative">
+        <input
+          ref={ref}
+          id={inputId}
+          required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || hint ? messageId : undefined}
+          className={[
+            'min-h-11 w-full rounded-xl border bg-surface px-3.5 text-base text-ink-900 placeholder:text-ink-500/70',
+            'transition-colors focus:outline-none focus:ring-2',
+            error
+              ? 'border-feedback-error focus:border-feedback-error focus:ring-feedback-error-bg'
+              : 'border-line focus:border-brand-500 focus:ring-brand-100',
+            'disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-500',
+            endAdornment ? 'pr-12' : '',
+            className,
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          {...props}
+        />
+        {endAdornment && (
+          <div className="absolute inset-y-0 right-0 flex items-center pr-0.5">{endAdornment}</div>
+        )}
+      </div>
       {error ? (
-        <p id={messageId} role="alert" className="text-xs font-medium text-rose-600">
+        <p
+          id={messageId}
+          role="alert"
+          className="flex items-start gap-1.5 text-xs font-medium text-feedback-error"
+        >
+          <AlertCircleIcon className="mt-px h-3.5 w-3.5 shrink-0" />
           {error}
         </p>
       ) : hint ? (
-        <p id={messageId} className="text-xs text-slate-500">
+        <p id={messageId} className="text-xs text-ink-500">
           {hint}
         </p>
       ) : null}

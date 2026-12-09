@@ -9,11 +9,11 @@ export interface BadgeProps {
 }
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  neutral: 'bg-slate-100 text-slate-700 ring-slate-200',
-  success: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  warning: 'bg-amber-50 text-amber-800 ring-amber-200',
-  danger: 'bg-rose-50 text-rose-700 ring-rose-200',
-  info: 'bg-sky-50 text-sky-700 ring-sky-200',
+  neutral: 'bg-canvas text-ink-700 ring-line',
+  success: 'bg-feedback-success-bg text-feedback-success ring-feedback-success/20',
+  warning: 'bg-accent-100 text-accent-800 ring-accent-500/30',
+  danger: 'bg-feedback-error-bg text-feedback-error ring-feedback-error/20',
+  info: 'bg-phase-upcoming/10 text-phase-upcoming ring-phase-upcoming/20',
 }
 
 export function Badge({ variant = 'neutral', children, className = '' }: BadgeProps) {
