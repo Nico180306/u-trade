@@ -1,8 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useCreateSellerSale, type SaleCreateRequest } from '../api'
 import { SaleForm } from '../components/SaleForm'
 
 export function SellerSaleCreatePage() {
+  usePageTitle('Nueva venta')
   const navigate = useNavigate()
   const createMutation = useCreateSellerSale()
 

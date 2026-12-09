@@ -263,7 +263,7 @@ export function SaleForm({
                   'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors',
                   checked
                     ? 'border-brand-700 bg-brand-50 text-brand-900'
-                    : 'border-line bg-surface text-ink-700 hover:bg-canvas',
+                    : 'border-ink-500 bg-surface text-ink-700 hover:bg-canvas',
                   disabled || isSubmitting ? 'cursor-not-allowed opacity-60' : '',
                 ].join(' ')}
               >

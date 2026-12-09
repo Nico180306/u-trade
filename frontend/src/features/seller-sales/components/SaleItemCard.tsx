@@ -109,8 +109,8 @@ export function SaleItemCard({
                     }
                     onClick={() => onAdjustStock(item.id, delta)}
                     className={[
-                      'inline-flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface px-3 text-sm font-bold text-ink-900 transition-colors',
-                      'hover:bg-canvas active:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-45',
+                      'inline-flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-ink-500 bg-surface px-3 text-sm font-bold text-ink-900 transition-colors',
+                      'hover:bg-canvas active:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-45',
                     ].join(' ')}
                   >
                     {isThisDeltaLoading ? '…' : delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`}

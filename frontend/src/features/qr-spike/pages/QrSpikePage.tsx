@@ -1,6 +1,7 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Badge, Button, Input } from '../../../shared/components'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import {
   formatQrEngineLabel,
   useQrCameraScanner,
@@ -18,6 +19,7 @@ interface ScanDetection {
 }
 
 export function QrSpikePage() {
+  usePageTitle('Diagnóstico QR')
   const [lastDetection, setLastDetection] = useState<ScanDetection | null>(null)
   const [manualInput, setManualInput] = useState('')
   const [manualError, setManualError] = useState<string | null>(null)
@@ -89,7 +91,7 @@ export function QrSpikePage() {
 
   return (
     <div className="space-y-5">
-      <header className="space-y-2">
+      <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold tracking-tight text-ink-900">
@@ -101,7 +103,7 @@ export function QrSpikePage() {
           </div>
           <Link
             to="/bootstrap-check"
-            className="inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-3 text-xs font-semibold text-ink-900 hover:bg-canvas"
+            className="inline-flex min-h-11 items-center rounded-xl border border-ink-500 bg-surface px-3 text-xs font-semibold text-ink-900 hover:bg-canvas"
           >
             Volver a /bootstrap-check
           </Link>
@@ -110,7 +112,7 @@ export function QrSpikePage() {
           Valida cámara trasera, decodificación real de QR, latencia en ms y liberación de cámara
           para registrar evidencia en <code>docs/architecture/adr/0002-mobile-qr-scanner.md</code>.
         </p>
-      </header>
+      </div>
 
       {/* Diagnóstico del entorno */}
       <section className="rounded-2xl border border-line bg-surface p-4 shadow-xs">
@@ -291,6 +293,9 @@ export function QrSpikePage() {
               <Button variant="secondary" fullWidth onClick={() => void handleCopyDecoded()}>
                 {copiedResult ? '✓ Texto copiado' : 'Copiar texto leído'}
               </Button>
+              <span role="status" aria-live="polite" className="sr-only">
+                {copiedResult ? 'Texto leído copiado al portapapeles.' : ''}
+              </span>
               <Button
                 variant="ghost"
                 fullWidth

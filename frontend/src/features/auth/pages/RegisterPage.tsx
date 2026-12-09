@@ -1,8 +1,10 @@
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { RegisterForm } from '../components/RegisterForm'
 import { useCurrentUser } from '../hooks'
 
 export function RegisterPage() {
+  usePageTitle('Crear cuenta')
   const navigate = useNavigate()
   const { data: user } = useCurrentUser()
 

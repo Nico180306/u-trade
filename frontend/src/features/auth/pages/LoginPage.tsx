@@ -1,4 +1,5 @@
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { LoginForm } from '../components/LoginForm'
 import { useCurrentUser } from '../hooks'
 
@@ -7,6 +8,7 @@ interface LoginLocationState {
 }
 
 export function LoginPage() {
+  usePageTitle('Iniciar sesión')
   const navigate = useNavigate()
   const location = useLocation()
   const { data: user } = useCurrentUser()

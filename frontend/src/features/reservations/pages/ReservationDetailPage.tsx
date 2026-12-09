@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { Alert, Badge, Button, Countdown, Modal, Skeleton } from '../../../shared/components'
 import { useOnlineStatus } from '../../../shared/hooks/useOnlineStatus'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useMyPenalties } from '../../penalties/api'
@@ -50,6 +51,12 @@ export function ReservationDetailPage() {
   const [cancelledSuccess, setCancelledSuccess] = useState(false)
   const [codeCopied, setCodeCopied] = useState(false)
 
+  usePageTitle(
+    reservationQuery.data
+      ? `Reserva ${reservationQuery.data.public_code}`
+      : 'Detalle de reserva',
+  )
+
   if (!reservationId) {
     return (
       <Alert variant="error" title="Pedido no especificado">
@@ -60,7 +67,8 @@ export function ReservationDetailPage() {
 
   if (reservationQuery.isPending) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Cargando detalle de tu reserva…</span>
         <Skeleton className="h-10 w-40 rounded-xl" />
         <Skeleton className="h-44 w-full rounded-2xl" />
         <Skeleton className="h-56 w-full rounded-2xl" />
@@ -205,11 +213,14 @@ export function ReservationDetailPage() {
             <button
               type="button"
               onClick={() => void handleCopyCode()}
-              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-slate-600 bg-slate-800 px-4 text-xs font-semibold text-white transition-colors hover:bg-slate-700"
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-slate-400 bg-slate-800 px-4 text-xs font-semibold text-white transition-colors hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               {codeCopied ? '¡Código copiado!' : 'Copiar código'}
             </button>
           </div>
+          <span role="status" aria-live="polite" className="sr-only">
+            {codeCopied ? `Código ${reservation.public_code} copiado al portapapeles.` : ''}
+          </span>
         </div>
 
         <ReservationQrCard
@@ -416,7 +427,7 @@ export function ReservationDetailPage() {
             <div className="mt-3 grid grid-cols-2 gap-2">
               <a
                 href={formatTelHref(visibleContactPhone)}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink-900 transition-colors hover:bg-slate-100"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-ink-500 bg-surface px-3 text-sm font-semibold text-ink-900 transition-colors hover:bg-slate-100"
               >
                 Llamar
               </a>

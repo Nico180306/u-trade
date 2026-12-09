@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../../api/client'
 import { Alert, Badge, Countdown, Skeleton } from '../../../shared/components'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { formatEcuadorSaleSchedule, formatUSD } from '../../../shared/utils/format'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { usePublicSaleDetail } from '../api'
@@ -14,9 +15,18 @@ export function PublicSaleDetailPage() {
   const { id } = useParams<{ id: string }>()
   const saleQuery = usePublicSaleDetail(id)
 
+  usePageTitle(
+    saleQuery.data
+      ? saleQuery.data.title
+      : saleQuery.isError
+        ? 'Venta no disponible'
+        : 'Detalle de venta',
+  )
+
   if (saleQuery.isPending) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Cargando detalle de la venta…</span>
         <Skeleton className="h-56 w-full rounded-2xl" />
         <Skeleton className="h-36 w-full rounded-2xl" />
         <Skeleton className="h-72 w-full rounded-2xl" />
@@ -54,7 +64,7 @@ export function PublicSaleDetailPage() {
         <button
           type="button"
           onClick={() => void saleQuery.refetch()}
-          className="mt-3 min-h-11 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink-900"
+          className="mt-3 min-h-11 cursor-pointer rounded-xl border border-ink-500 bg-surface px-4 text-sm font-semibold text-ink-900 hover:bg-canvas"
         >
           Reintentar
         </button>
@@ -81,7 +91,7 @@ export function PublicSaleDetailPage() {
         </div>
       )}
 
-      <header className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
+      <div className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
         <div className="flex items-start justify-between gap-3">
           <div>
             <Badge variant={isActive ? 'success' : 'info'}>
@@ -119,7 +129,7 @@ export function PublicSaleDetailPage() {
 
         <Link
           to={`/sellers/${sale.seller.id}`}
-          className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 hover:bg-canvas"
+          className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-ink-500 px-4 py-3 hover:bg-canvas"
           aria-label={`Ver emprendimiento ${sale.seller.venture_name}`}
         >
           <span className="flex min-w-0 flex-1 items-center gap-3">
@@ -148,7 +158,7 @@ export function PublicSaleDetailPage() {
             targetSellerProfileId={sale.seller.id}
           />
         </div>
-      </header>
+      </div>
 
       <section aria-labelledby="products-heading" className="space-y-3">
         <h2 id="products-heading" className="text-lg font-extrabold text-ink-900">
