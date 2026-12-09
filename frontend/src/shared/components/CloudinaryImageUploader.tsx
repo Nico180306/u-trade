@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { apiRequest } from '../../api/client'
 import type { components } from '../../api/schema'
 import { getErrorMessage } from '../utils/errorMessages'
+import { optimizeUploadImage } from '../utils/optimizeUploadImage'
 import { Alert } from './Alert'
 import { Badge } from './Badge'
 import { Button } from './Button'
@@ -42,13 +43,14 @@ export interface CloudinaryImageUploaderProps {
   variant?: 'default' | 'tile'
 }
 
-const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const MIME_TO_CLOUDINARY_FORMAT: Record<string, string[]> = {
   'image/jpeg': ['jpg', 'jpeg'],
   'image/png': ['png'],
   'image/webp': ['webp'],
 }
 const MAX_FILE_SIZE_BYTES = 3 * 1024 * 1024 // 3 MB
+
+type UploadStage = 'idle' | 'optimizing' | 'uploading'
 
 function formatFileSizeMb(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -79,7 +81,7 @@ export function CloudinaryImageUploader({
   onUploadingChange,
   disabled = false,
   label,
-  hint = 'Formatos permitidos: JPG, PNG o WebP. Tamaño máximo: 3 MB.',
+  hint = 'Formatos permitidos: JPG, PNG o WebP. Se optimiza automáticamente (máx. 3 MB finales).',
   id,
   className = '',
   variant = 'default',
@@ -89,13 +91,18 @@ export function CloudinaryImageUploader({
   const messageId = `${inputId}-message`
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const changeButtonRef = useRef<HTMLButtonElement | null>(null)
   const localPreviewUrlRef = useRef<string | null>(null)
 
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null)
   const [uploadedUrl, setUploadedUrl] = useState<string | null>(null)
-  const [isUploading, setIsUploading] = useState(false)
+  const [uploadStage, setUploadStage] = useState<UploadStage>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
+
+  const isUploading = uploadStage !== 'idle'
+  const busyText = uploadStage === 'optimizing' ? 'Optimizando foto…' : 'Subiendo foto…'
+  const defaultBusyText = uploadStage === 'optimizing' ? 'Optimizando imagen…' : 'Subiendo imagen…'
 
   useEffect(() => {
     return () => {
@@ -115,40 +122,51 @@ export function CloudinaryImageUploader({
   }
 
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
+    const rawFile = event.target.files?.[0]
     // Limpiar el input para permitir volver a seleccionar el mismo archivo tras un reintento.
     event.target.value = ''
 
-    if (!file || disabled || isUploading) {
+    if (!rawFile || disabled || isUploading) {
       return
     }
+
+    const hadEmptyTile = variant === 'tile' && !(localPreviewUrl ?? uploadedUrl ?? currentImageUrl)
 
     setErrorMessage(null)
     setStatusMessage(null)
-
-    if (!ALLOWED_MIME_TYPES.has(file.type)) {
-      setErrorMessage('Formato no permitido. Selecciona una imagen JPG, PNG o WebP.')
-      return
-    }
-
-    if (file.size <= 0) {
-      setErrorMessage('El archivo seleccionado está vacío.')
-      return
-    }
-
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      setErrorMessage(
-        `La imagen pesa ${formatFileSizeMb(file.size)} y supera el límite de 3 MB.`,
-      )
-      return
-    }
-
-    const previewUrl = URL.createObjectURL(file)
-    replaceLocalPreview(previewUrl)
-    setIsUploading(true)
+    setUploadStage('optimizing')
     onUploadingChange?.(true)
 
     try {
+      // 0. Optimizar en cliente (acepta hasta 20 MB de cámara móvil, redimensiona a máx. 1600 px y comprime < 3 MB).
+      let file: File
+      try {
+        const optimized = await optimizeUploadImage(rawFile, {
+          maxOutputBytes: MAX_FILE_SIZE_BYTES,
+        })
+        file = optimized.file
+      } catch (error) {
+        replaceLocalPreview(null)
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : 'No pudimos optimizar la imagen seleccionada. Prueba con otra foto.',
+        )
+        return
+      }
+
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        replaceLocalPreview(null)
+        setErrorMessage(
+          `La imagen pesa ${formatFileSizeMb(file.size)} y supera el límite de 3 MB.`,
+        )
+        return
+      }
+
+      const previewUrl = URL.createObjectURL(file)
+      replaceLocalPreview(previewUrl)
+      setUploadStage('uploading')
+
       // 1. Solicitar parámetros firmados al backend (cookie de sesión + X-CSRFToken vía apiRequest).
       let signatureData: CloudinaryUploadSignatureResponse
       try {
@@ -270,8 +288,11 @@ export function CloudinaryImageUploader({
       setUploadedUrl(secureUrl)
       setStatusMessage('Imagen subida correctamente.')
       onUploaded({ imageUrl: secureUrl, imagePublicId: publicId })
+      if (hadEmptyTile && document.activeElement === document.body) {
+        window.requestAnimationFrame(() => changeButtonRef.current?.focus())
+      }
     } finally {
-      setIsUploading(false)
+      setUploadStage('idle')
       onUploadingChange?.(false)
     }
   }
@@ -295,7 +316,10 @@ export function CloudinaryImageUploader({
       'flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-surface/95 text-ink-900 shadow-soft backdrop-blur-sm transition duration-150 hover:bg-surface active:scale-95 disabled:cursor-not-allowed disabled:opacity-60'
 
     return (
-      <div className={['flex flex-col gap-1.5', className].filter(Boolean).join(' ')}>
+      <div
+        aria-busy={isUploading || undefined}
+        className={['flex flex-col gap-1.5', className].filter(Boolean).join(' ')}
+      >
         <input
           ref={fileInputRef}
           id={inputId}
@@ -316,6 +340,7 @@ export function CloudinaryImageUploader({
               {!isUploading && (
                 <div className="absolute right-3 bottom-3 flex gap-2">
                   <button
+                    ref={changeButtonRef}
                     type="button"
                     aria-label="Cambiar foto"
                     disabled={pickDisabled}
@@ -355,14 +380,23 @@ export function CloudinaryImageUploader({
           )}
 
           {isUploading && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink-900/50 text-sm font-semibold text-white">
+            <div
+              role="status"
+              aria-live="polite"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink-900/50 text-sm font-semibold text-white"
+            >
               <span aria-hidden="true" className="h-7 w-7 animate-spin rounded-full border-2 border-white border-t-transparent" />
-              Subiendo foto…
+              {busyText}
             </div>
           )}
         </div>
 
-        <p id={messageId} aria-live="polite" className="text-[13px]">
+        <p
+          id={messageId}
+          role={errorMessage ? 'alert' : undefined}
+          aria-live={errorMessage ? 'assertive' : 'polite'}
+          className="text-[13px]"
+        >
           {errorMessage ? (
             <span className="flex items-start gap-1.5 font-medium text-feedback-error">
               <AlertCircleIcon aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -377,12 +411,19 @@ export function CloudinaryImageUploader({
   }
 
   return (
-    <div className={['flex flex-col gap-2', className].filter(Boolean).join(' ')}>
+    <div
+      aria-busy={isUploading || undefined}
+      className={['flex flex-col gap-2', className].filter(Boolean).join(' ')}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor={inputId} className="text-sm font-medium text-ink-900">
           {effectiveLabel}
         </label>
-        {isUploading && <Badge variant="info">Subiendo imagen…</Badge>}
+        {isUploading && (
+          <span role="status" aria-live="polite">
+            <Badge variant="info">{defaultBusyText}</Badge>
+          </span>
+        )}
         {!isUploading && statusMessage && <Badge variant="success">Lista</Badge>}
       </div>
 
@@ -438,7 +479,7 @@ export function CloudinaryImageUploader({
                 onClick={() => fileInputRef.current?.click()}
               >
                 {isUploading
-                  ? 'Subiendo imagen…'
+                  ? defaultBusyText
                   : previewSrc
                     ? 'Cambiar imagen'
                     : 'Seleccionar imagen'}

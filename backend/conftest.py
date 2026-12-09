@@ -44,6 +44,18 @@ def logged_client(csrf_client, user) -> APIClient:
 
 
 @pytest.fixture
+def cloudinary_config():
+    """Configura un cloud de prueba y restaura la configuración original al terminar."""
+    import cloudinary
+
+    previous = cloudinary.config()
+    saved = (previous.cloud_name, previous.api_key, previous.api_secret)
+    cloudinary.config(cloud_name="utrade-test", api_key="123456789", api_secret="secret-no-exponer")
+    yield cloudinary.config()
+    cloudinary.config(cloud_name=saved[0], api_key=saved[1], api_secret=saved[2])
+
+
+@pytest.fixture
 def relaxed_otp_throttle(monkeypatch):
     """Sube las tasas por IP de OTP para probar las reglas por (usuario, propósito) de services
     sin que el throttle por IP (3/15m) responda antes con THROTTLED."""

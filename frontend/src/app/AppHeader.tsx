@@ -7,7 +7,10 @@ import { Avatar } from '../shared/components/Avatar'
 import { HeaderAction } from './HeaderAction'
 
 export interface AppHeaderProps {
-  user: { id?: string; full_name?: string | null; email: string; is_seller: boolean } | null | undefined
+  user:
+    | { id?: string; full_name?: string | null; email: string; avatar_url?: string | null; is_seller: boolean }
+    | null
+    | undefined
   isPending: boolean
   onRequireAuth: (tab?: AuthModalTab) => void
 }
@@ -32,8 +35,8 @@ const DESKTOP_LINK =
 export function AppHeader({ user, isPending, onRequireAuth }: AppHeaderProps) {
   const scrolled = useScrolledPastTop()
   const displayName = user?.full_name?.trim() || user?.email?.split('@')[0] || 'Mi perfil'
-  // Misma foto que el perfil: si cambia allá, cambia aquí sin recargar.
-  const profilePhoto = useProfilePhoto(user?.id)
+  // Misma foto que el perfil: lee user.avatar_url del backend y comparte la vista previa optimista.
+  const profilePhoto = useProfilePhoto(user?.id, user?.avatar_url)
 
   return (
     <header

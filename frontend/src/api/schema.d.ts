@@ -231,8 +231,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Firma una subida directa de imagen a Cloudinary (jpg, png, webp; hasta 3 MB).
+         * Firma una subida directa de imagen a Cloudinary (jpg, png, webp).
          * @description Firma una subida directa a Cloudinary.
+         *
+         *     - `avatars`: cualquier usuario autenticado (hasta 1 MB).
+         *     - `sales` y `logos`: solo vendedores activos (hasta 3 MB).
          *
          *     El frontend debe enviar a upload_url un FormData con file más cada clave de upload_params,
          *     tal cual y sin agregar ningún otro campo.
@@ -994,9 +997,12 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        /** @description El avatar se valida contra Cloudinary en services (INVALID_MEDIA_ASSET). */
         PatchedProfileUpdateRequest: {
             full_name?: string;
             phone_number?: string;
+            avatar_url?: string | null;
+            avatar_public_id?: string | null;
         };
         /**
          * @description Incluye initial_stock y available_stock para que, en una venta publicada, el servicio
@@ -1636,9 +1642,10 @@ export interface components {
         /**
          * @description * `sales` - Imagen de producto de una venta
          *     * `logos` - Logo del emprendimiento
+         *     * `avatars` - Foto de perfil del usuario
          * @enum {string}
          */
-        UploadPurposeEnum: "sales" | "logos";
+        UploadPurposeEnum: "sales" | "logos" | "avatars";
         UploadSignature: {
             /** Format: uri */
             upload_url: string;
@@ -1656,6 +1663,8 @@ export interface components {
             readonly email: string;
             readonly full_name: string;
             readonly phone_number: string;
+            /** Format: uri */
+            readonly avatar_url: string;
             /** Format: date-time */
             readonly email_verified_at: string | null;
             /** Format: email */

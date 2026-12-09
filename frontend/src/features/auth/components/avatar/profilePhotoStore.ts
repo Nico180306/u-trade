@@ -1,30 +1,13 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * Estado compartido de la foto de perfil: la cabecera y el perfil leen de aquí y se actualizan
- * al mismo tiempo, sin recargar.
- *
- * TODO(backend): cuando UserMe incluya `avatar_url`, la foto vendrá de useCurrentUser() y este
- * store solo guardará la vista previa optimista mientras se sube. Ver profilePhotoApi.ts.
+ * Vista previa optimista en memoria de la foto de perfil mientras se sube o elimina.
+ * La fuente de verdad es `user.avatar_url` del backend (React Query `/auth/me/` + `sessionCache`).
+ * Nunca persiste fotos en `localStorage`.
  */
+const LEGACY_PROFILE_PHOTO_PREFIX = 'utrade:profile-photo:'
 const listeners = new Set<() => void>()
-const memory = new Map<string, string | null>()
-
-export const PROFILE_PHOTO_STORAGE_PREFIX = 'utrade:profile-photo:'
-export const profilePhotoStorageKey = (userId: string) => `${PROFILE_PHOTO_STORAGE_PREFIX}${userId}`
-
-function readStored(userId: string): string | null {
-  try {
-    return window.localStorage.getItem(profilePhotoStorageKey(userId))
-  } catch {
-    return null
-  }
-}
-
-function read(userId: string): string | null {
-  if (!memory.has(userId)) memory.set(userId, readStored(userId))
-  return memory.get(userId) ?? null
-}
+const optimistic = new Map<string, string | null>()
 
 function emit() {
   listeners.forEach((listener) => listener())
@@ -32,52 +15,19 @@ function emit() {
 
 function subscribe(listener: () => void) {
   listeners.add(listener)
-  // Otra pestaña cambió la foto: se vuelve a leer del almacenamiento.
-  function handleStorage(event: StorageEvent) {
-    if (event.key === null || event.key.startsWith(PROFILE_PHOTO_STORAGE_PREFIX)) {
-      memory.clear()
-      emit()
-    }
-  }
-  window.addEventListener('storage', handleStorage)
   return () => {
     listeners.delete(listener)
-    window.removeEventListener('storage', handleStorage)
   }
 }
 
-/** Foto actual (guardada o vista previa optimista). */
-export function getProfilePhoto(userId: string): string | null {
-  return read(userId)
-}
-
-/** Cambia la foto en pantalla al instante (sin guardar). Se usa para la vista previa optimista y para revertir. */
-export function showProfilePhoto(userId: string, url: string | null) {
-  memory.set(userId, url)
-  emit()
-}
-
-/**
- * Elimina fotos de perfil almacenadas tanto en localStorage como en memoria.
- * Si se indica `userId`, borra solo esa cuenta; si se omite, limpia todas las fotos guardadas en este dispositivo.
- */
-export function clearProfilePhotos(userId?: string): void {
-  if (userId) {
-    try {
-      window.localStorage.removeItem(profilePhotoStorageKey(userId))
-    } catch {
-      // Sin almacenamiento disponible.
-    }
-    memory.delete(userId)
-    emit()
-    return
-  }
-
+/** Elimina claves residuales antiguas `utrade:profile-photo:*` si quedaron en `localStorage`. */
+export function purgeLegacyProfilePhotoStorage(): void {
+  if (typeof window === 'undefined') return
   try {
     const keysToRemove: string[] = []
     for (let index = 0; index < window.localStorage.length; index += 1) {
       const key = window.localStorage.key(index)
-      if (key && key.startsWith(PROFILE_PHOTO_STORAGE_PREFIX)) {
+      if (key && key.startsWith(LEGACY_PROFILE_PHOTO_PREFIX)) {
         keysToRemove.push(key)
       }
     }
@@ -85,14 +35,54 @@ export function clearProfilePhotos(userId?: string): void {
   } catch {
     // Sin almacenamiento disponible.
   }
-  memory.clear()
+}
+
+// Limpieza pasiva de cualquier clave heredada al cargar el módulo.
+purgeLegacyProfilePhotoStorage()
+
+/** Muestra una vista previa optimista en perfil y cabecera (solo en memoria). */
+export function showProfilePhoto(userId: string, url: string | null): void {
+  optimistic.set(userId, url)
   emit()
 }
 
-export function useProfilePhoto(userId: string | null | undefined): string | null {
-  return useSyncExternalStore(
+/** Retira la vista previa optimista para volver a leer `user.avatar_url` del backend. */
+export function clearProfilePhotoPreview(userId: string): void {
+  if (optimistic.delete(userId)) {
+    emit()
+  }
+}
+
+/** Limpia vistas previas en memoria y cualquier clave legacy residual en `localStorage`. */
+export function clearProfilePhotos(userId?: string): void {
+  purgeLegacyProfilePhotoStorage()
+  if (userId) {
+    if (optimistic.delete(userId)) {
+      emit()
+    }
+    return
+  }
+  if (optimistic.size > 0) {
+    optimistic.clear()
+    emit()
+  }
+}
+
+/** Devuelve la vista previa optimista si existe; de lo contrario, `serverAvatarUrl` del backend. */
+export function useProfilePhoto(
+  userId: string | null | undefined,
+  serverAvatarUrl?: string | null,
+): string | null {
+  // Primitivo (undefined | null | string) para mantener estabilidad referencial en useSyncExternalStore.
+  const optimisticUrl = useSyncExternalStore<string | null | undefined>(
     subscribe,
-    () => (userId ? read(userId) : null),
-    () => null,
+    () => (userId && optimistic.has(userId) ? (optimistic.get(userId) ?? null) : undefined),
+    () => undefined,
   )
+
+  if (optimisticUrl !== undefined) {
+    return optimisticUrl
+  }
+  const normalized = serverAvatarUrl?.trim()
+  return normalized ? normalized : null
 }

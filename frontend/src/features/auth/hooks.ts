@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import {
   changePassword,
   clearAuthLocalState,
@@ -36,6 +36,12 @@ function persistAuthenticatedUser(user: UserMe) {
   }
 }
 
+/** Sincroniza el usuario actualizado tanto en React Query (`/auth/me/`) como en `sessionCache`. */
+export function syncAuthenticatedUser(queryClient: QueryClient, user: UserMe) {
+  persistAuthenticatedUser(user)
+  queryClient.setQueryData(AUTH_QUERY_KEYS.me, user)
+}
+
 export function useCurrentUser() {
   return useQuery({
     queryKey: AUTH_QUERY_KEYS.me,
@@ -60,8 +66,7 @@ export function useLogin() {
   return useMutation({
     mutationFn: (payload: LoginRequest) => login(payload),
     onSuccess: (user) => {
-      persistAuthenticatedUser(user)
-      queryClient.setQueryData(AUTH_QUERY_KEYS.me, user)
+      syncAuthenticatedUser(queryClient, user)
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })
     },
   })
@@ -72,8 +77,7 @@ export function useRegister() {
   return useMutation({
     mutationFn: (payload: RegisterRequest) => register(payload),
     onSuccess: (user) => {
-      persistAuthenticatedUser(user)
-      queryClient.setQueryData(AUTH_QUERY_KEYS.me, user)
+      syncAuthenticatedUser(queryClient, user)
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })
     },
   })
@@ -98,8 +102,7 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: (payload: ProfileUpdateRequest) => updateProfile(payload),
     onSuccess: (user) => {
-      persistAuthenticatedUser(user)
-      queryClient.setQueryData(AUTH_QUERY_KEYS.me, user)
+      syncAuthenticatedUser(queryClient, user)
     },
   })
 }

@@ -48,4 +48,4 @@ EXPOSE 8080
 
 # DJANGO_SETTINGS_MODULE no se fija aquí: wsgi.py usa production por defecto y manage.py usa local
 # (así el servicio `backend` de docker-compose sigue ejecutando runserver con settings locales).
-CMD ["sh", "-c", "gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8080} --workers 1 --threads 4 --timeout 60"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8080} --workers 1 --threads 4 --timeout 60"]

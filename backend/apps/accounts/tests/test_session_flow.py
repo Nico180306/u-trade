@@ -36,6 +36,7 @@ def test_full_session_cycle_csrf_login_me_patch_password_change_logout(csrf_clie
         "email",
         "full_name",
         "phone_number",
+        "avatar_url",
         "email_verified_at",
         "uisek_email",
         "uisek_email_verified_at",
@@ -46,6 +47,8 @@ def test_full_session_cycle_csrf_login_me_patch_password_change_logout(csrf_clie
         "is_staff",
         "created_at",
     }
+    assert body["avatar_url"] == ""
+    assert "avatar_public_id" not in body
 
     # PATCH /me/ solo cambia full_name y phone_number (email se ignora)
     patched = csrf_client.patch(
