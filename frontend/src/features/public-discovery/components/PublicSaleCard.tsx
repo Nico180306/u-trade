@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Badge, Countdown } from '../../../shared/components'
+import { ClockIcon, MapPinIcon, StarIcon } from '../../../shared/components/icons'
 import { formatEcuadorSaleSchedule, formatUSD } from '../../../shared/utils/format'
 import { SellerAvatar } from '../../seller-onboarding/components/SellerAvatar'
 import type { PublicSaleSummary } from '../api'
@@ -32,36 +33,45 @@ export function PublicSaleCard({ sale, serverTime }: PublicSaleCardProps) {
       )}
 
       <div className="space-y-4 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
+        <div>
+          <div className="flex items-center justify-between gap-3">
             <Badge variant={isActive ? 'success' : 'info'}>
+              {isActive && <span aria-hidden="true" className="live-dot h-2 w-2 rounded-full bg-feedback-success" />}
               {isActive ? 'En curso' : 'Próxima'}
             </Badge>
-            <h2 className="mt-2 text-lg font-extrabold leading-tight text-ink-900">{sale.title}</h2>
+            <PublicStockBadge stock={sale.total_available_stock} />
           </div>
-          <PublicStockBadge stock={sale.total_available_stock} />
+          <h2 className="mt-2 font-display text-xl font-semibold leading-tight text-ink-900">{sale.title}</h2>
         </div>
 
-        <div className="space-y-2 text-sm">
+        <div
+          className={[
+            'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold',
+            isActive ? 'bg-brand-50 text-brand-900' : 'bg-phase-upcoming/10 text-phase-upcoming',
+          ].join(' ')}
+        >
+          <ClockIcon className="h-4 w-4 shrink-0" />
+          <Countdown
+            targetIso={isActive ? sale.ends_at : sale.starts_at}
+            serverTimeIso={serverTime}
+            prefix={isActive ? 'Cierra en ' : 'Empieza en '}
+            expiredLabel={isActive ? 'Venta cerrada' : 'Por empezar'}
+          />
+        </div>
+
+        <div className="space-y-1.5 text-sm">
           <p className="font-semibold text-ink-900">
             {formatEcuadorSaleSchedule(sale.starts_at, sale.ends_at)}
           </p>
-          <p className="text-ink-700">
-            <span aria-hidden="true" className="mr-1">⌖</span>
+          <p className="flex items-start gap-1.5 text-ink-700">
+            <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink-500" />
             {sale.location_text}
           </p>
           <p className="text-ink-700">
-            <span className="font-semibold text-ink-900">Desde </span>
-            {sale.min_unit_price === null ? 'Precio no disponible' : formatUSD(sale.min_unit_price)}
+            <span className="font-semibold text-ink-900">
+              {sale.min_unit_price === null ? 'Precio no disponible' : `Desde ${formatUSD(sale.min_unit_price)}`}
+            </span>
             <span className="text-ink-500"> · {sale.items_count} {sale.items_count === 1 ? 'producto' : 'productos'}</span>
-          </p>
-          <p className="font-semibold text-brand-700">
-            <Countdown
-              targetIso={isActive ? sale.ends_at : sale.starts_at}
-              serverTimeIso={serverTime}
-              prefix={isActive ? 'Cierra en ' : 'Inicia en '}
-              expiredLabel={isActive ? 'Venta cerrada' : 'Próxima por iniciar'}
-            />
           </p>
         </div>
 
@@ -79,10 +89,15 @@ export function PublicSaleCard({ sale, serverTime }: PublicSaleCardProps) {
             />
             <span className="min-w-0 flex-1">
               <span className="block truncate">{sale.seller.venture_name}</span>
-              <span className="mt-0.5 block text-xs font-medium text-ink-500">
-                {hasReviews
-                  ? `★ ${numericRating.toFixed(1)} · ${sale.seller.reviews_count} reseñas`
-                  : 'Sin reseñas'}
+              <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-ink-500">
+                {hasReviews ? (
+                  <>
+                    <StarIcon className="h-3.5 w-3.5 fill-accent-500 text-accent-500" />
+                    {numericRating.toFixed(1)} · {sale.seller.reviews_count} reseñas
+                  </>
+                ) : (
+                  'Sin reseñas'
+                )}
               </span>
             </span>
           </Link>
