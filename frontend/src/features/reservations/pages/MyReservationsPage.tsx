@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert, Badge, Button, Countdown, Skeleton } from '../../../shared/components'
+import { Alert, Badge, Button, Countdown, EmptyState, Skeleton } from '../../../shared/components'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorSaleSchedule, formatUSD } from '../../../shared/utils/format'
 import { useMyReservations, type Reservation } from '../api'
@@ -137,26 +137,26 @@ export function MyReservationsPage() {
           className="space-y-3"
         >
           {visibleList.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line bg-surface p-6 text-center shadow-xs">
-              <h2 className="text-base font-bold text-ink-900">
-                {activeTab === 'active'
+            <EmptyState
+              title={
+                activeTab === 'active'
                   ? 'No tienes reservas activas'
-                  : 'Aún no tienes pedidos en tu historial'}
-              </h2>
-              <p className="mt-1.5 text-sm text-ink-700">
-                {activeTab === 'active'
+                  : 'Aún no tienes pedidos en tu historial'
+              }
+              description={
+                activeTab === 'active'
                   ? 'Cuando reserves en una venta del campus, tu código de retiro aparecerá aquí.'
-                  : 'Aquí verás tus pedidos entregados, cancelados o liberados.'}
-              </p>
-              <div className="mt-4">
+                  : 'Aquí verás tus pedidos entregados, cancelados o liberados.'
+              }
+              actions={
                 <Link
                   to="/"
                   className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-900"
                 >
                   Explorar ventas
                 </Link>
-              </div>
-            </div>
+              }
+            />
           ) : (
             visibleList.map((reservation) => {
               const statusDisplay = getReservationStatusDisplay(
@@ -175,7 +175,7 @@ export function MyReservationsPage() {
                   className="rounded-2xl border border-line bg-surface p-4 shadow-xs sm:p-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center rounded-lg bg-slate-900 px-2.5 py-1 font-mono text-sm font-extrabold tracking-wider text-white tabular-nums">
+                    <span className="inline-flex items-center rounded-lg bg-ink-900 px-2.5 py-1 font-mono text-sm font-extrabold tracking-wider text-white tabular-nums">
                       {reservation.public_code}
                     </span>
                     <ReservationStatusBadge

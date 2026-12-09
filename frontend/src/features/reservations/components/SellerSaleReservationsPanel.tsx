@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Alert, Button, Countdown, Modal, Skeleton, Textarea } from '../../../shared/components'
+import { Alert, Button, Countdown, EmptyState, Modal, Skeleton, Textarea } from '../../../shared/components'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime, formatUSD } from '../../../shared/utils/format'
 import { PickupQrScannerModal } from '../../qr-validation'
@@ -221,7 +221,7 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
                 'inline-flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-xs font-semibold transition-colors',
                 isActive
                   ? 'bg-brand-700 text-white'
-                  : 'border border-line bg-canvas text-ink-700 hover:bg-slate-100 hover:text-ink-900',
+                  : 'border border-line bg-canvas text-ink-700 hover:bg-surface hover:text-ink-900',
               ].join(' ')}
             >
               {option.label} ({option.count})
@@ -240,18 +240,19 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
           <p>{getErrorMessage(reservationsQuery.error)}</p>
         </Alert>
       ) : filteredReservations.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-line bg-canvas p-5 text-center">
-          <p className="text-sm font-semibold text-ink-900">
-            {counts.all === 0
+        <EmptyState
+          size="sm"
+          title={
+            counts.all === 0
               ? 'Todavía no hay reservas en esta venta'
-              : 'No hay reservas con este filtro'}
-          </p>
-          <p className="mt-1 text-xs text-ink-500">
-            {counts.all === 0
+              : 'No hay reservas con este filtro'
+          }
+          description={
+            counts.all === 0
               ? 'Cuando alguien aparte productos, aparecerá aquí con su código público.'
-              : 'Prueba seleccionando otro estado para ver el resto de pedidos.'}
-          </p>
-        </div>
+              : 'Prueba seleccionando otro estado para ver el resto de pedidos.'
+          }
+        />
       ) : (
         <div className="space-y-3">
           {filteredReservations.map((reservation) => {
@@ -271,7 +272,7 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-lg bg-slate-900 px-2.5 py-1 font-mono text-xs font-extrabold tracking-wider text-white tabular-nums">
+                    <span className="inline-flex items-center rounded-lg bg-ink-900 px-2.5 py-1 font-mono text-xs font-extrabold tracking-wider text-white tabular-nums">
                       {reservation.public_code}
                     </span>
                     <span className="text-sm font-bold text-ink-900">{buyerName}</span>

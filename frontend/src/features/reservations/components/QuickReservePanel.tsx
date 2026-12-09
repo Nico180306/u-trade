@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../../../api/client'
-import { Alert, Badge, Button } from '../../../shared/components'
+import { Alert, Badge, Button, ProgressSteps, QuantityStepper } from '../../../shared/components'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatUSD } from '../../../shared/utils/format'
 import type { UserMe } from '../../auth/api'
@@ -22,6 +22,7 @@ import {
   getPublicItemStockMeta,
   MAX_ACTIVE_RESERVATIONS_PER_BUYER,
 } from '../constants'
+import { RESERVATION_STEPS } from '../summary'
 import { ReservationConfirmModal, type SelectedSaleItem } from './ReservationConfirmModal'
 
 export interface QuickReservePanelProps {
@@ -266,9 +267,13 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
   return (
     <div className={showMultiProductBottomBar ? 'space-y-4 pb-24' : 'space-y-4'}>
       <section className="space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-xs sm:p-5">
+        {hasAnyAvailableStock && !isOwnSale && (
+          <ProgressSteps steps={RESERVATION_STEPS} currentIndex={0} label="Progreso de tu reserva" />
+        )}
+
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-ink-900">
+            <h2 className="font-display text-lg font-semibold text-ink-900">
               {isSingleProductMode ? 'Reserva directa' : 'Elige tus productos'}
             </h2>
             <p className="mt-0.5 text-xs text-ink-500">
@@ -349,36 +354,14 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
                     </p>
                   </div>
 
-                  <div
-                    className="inline-flex items-center gap-2"
-                    role="group"
-                    aria-label={`Cantidad para ${singleItem.name}`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => updateItemQuantity(singleItem, singleItemQty - 1)}
-                      disabled={singleItemQty <= 1 || isOwnSale}
-                      aria-label={`Disminuir cantidad de ${singleItem.name}`}
-                      className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface text-lg font-bold text-ink-900 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
-                    >
-                      −
-                    </button>
-                    <span
-                      aria-live="polite"
-                      className="min-w-10 text-center text-base font-extrabold text-ink-900 tabular-nums"
-                    >
-                      {singleItemQty}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => updateItemQuantity(singleItem, singleItemQty + 1)}
-                      disabled={singleItemQty >= singleItemMaxAllowed || isOwnSale}
-                      aria-label={`Aumentar cantidad de ${singleItem.name}`}
-                      className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface text-lg font-bold text-ink-900 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
-                    >
-                      +
-                    </button>
-                  </div>
+                  <QuantityStepper
+                    value={singleItemQty}
+                    min={1}
+                    max={singleItemMaxAllowed}
+                    itemName={singleItem.name}
+                    disabled={isOwnSale}
+                    onChange={(nextQuantity) => updateItemQuantity(singleItem, nextQuantity)}
+                  />
                 </div>
               )}
             </article>
@@ -456,36 +439,14 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
                           : 'Toca + para incluir'}
                     </p>
 
-                    <div
-                      className="inline-flex items-center gap-1.5"
-                      role="group"
-                      aria-label={`Cantidad para ${item.name}`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => updateItemQuantity(item, currentQty - 1)}
-                        disabled={currentQty <= 0 || isOwnSale}
-                        aria-label={`Quitar una unidad de ${item.name}`}
-                        className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface text-lg font-bold text-ink-900 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        −
-                      </button>
-                      <span
-                        aria-live="polite"
-                        className="min-w-8 text-center text-sm font-extrabold text-ink-900 tabular-nums"
-                      >
-                        {currentQty}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => updateItemQuantity(item, currentQty + 1)}
-                        disabled={currentQty >= maxAllowed || isOwnSale}
-                        aria-label={`Agregar una unidad de ${item.name}`}
-                        className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface text-lg font-bold text-ink-900 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        +
-                      </button>
-                    </div>
+                    <QuantityStepper
+                      value={currentQty}
+                      min={0}
+                      max={maxAllowed}
+                      itemName={item.name}
+                      disabled={isOwnSale}
+                      onChange={(nextQuantity) => updateItemQuantity(item, nextQuantity)}
+                    />
                   </div>
                 </article>
               )

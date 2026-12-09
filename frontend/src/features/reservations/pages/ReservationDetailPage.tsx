@@ -1,6 +1,17 @@
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { Alert, Badge, Button, Countdown, Modal, Skeleton } from '../../../shared/components'
+import { Alert, Badge, Button, Countdown, Modal, ProgressSteps, Skeleton } from '../../../shared/components'
+import {
+  CheckIcon,
+  ClockIcon,
+  CopyIcon,
+  MapPinIcon,
+  MessageCircleIcon,
+  PhoneIcon,
+  StarIcon,
+} from '../../../shared/components/icons'
+import { WalkingStudent } from '../../../shared/components/WalkingStudent'
+import { SellerAvatar } from '../../seller-onboarding/components/SellerAvatar'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useMyPenalties } from '../../penalties/api'
@@ -15,6 +26,7 @@ import {
 } from '../../../shared/utils/format'
 import { useCancelMyReservation, useMyReservation } from '../api'
 import { ReservationStatusBadge } from '../components/ReservationStatusBadge'
+import { describeReservedItems, RESERVATION_STEPS } from '../summary'
 import {
   calculateLineSubtotal,
   formatTelHref,
@@ -23,6 +35,10 @@ import {
   getReservationSaleCountdownMeta,
   getReservationStatusDisplay,
 } from '../constants'
+
+function formatEventTime(isoUtc: string): string {
+  return formatEcuadorDateTime(isoUtc, { dateStyle: undefined, timeStyle: 'short' })
+}
 
 interface ReservationDetailLocationState {
   justCreated?: boolean
@@ -44,6 +60,7 @@ export function ReservationDetailPage() {
   const [reviewSubmittedForId, setReviewSubmittedForId] = useState<string | null>(null)
   const [cancelledSuccess, setCancelledSuccess] = useState(false)
   const [codeCopied, setCodeCopied] = useState(false)
+  const [pendingRating, setPendingRating] = useState(0)
 
   if (!reservationId) {
     return (
@@ -122,6 +139,32 @@ export function ReservationDetailPage() {
     ? getReviewIneligibilityMessage(reservation.review_ineligibility_reason)
     : null
 
+  const isLiveSale = reservation.status === 'CONFIRMED' && reservation.sale.phase === 'ACTIVE'
+  const trackingHeadline =
+    reservation.status === 'DELIVERED'
+      ? reservation.sale.title
+      : reservation.status !== 'CONFIRMED'
+        ? statusDisplay.label
+        : reservation.sale.phase === 'ACTIVE'
+          ? 'Ya puedes retirar tu pedido'
+          : reservation.sale.phase === 'UPCOMING'
+            ? 'Tu pedido está apartado'
+            : 'La venta está cerrando'
+
+  const saleStartMs = Date.parse(reservation.sale.starts_at)
+  const saleEndMs = Date.parse(reservation.sale.ends_at)
+  const timeline: Array<{ label: string; at: string | null; done: boolean; tone?: 'error' }> = [
+    { label: 'Reserva confirmada', at: reservation.created_at, done: true },
+    { label: 'Empieza la venta', at: reservation.sale.starts_at, done: nowMs >= saleStartMs },
+    reservation.status === 'DELIVERED'
+      ? { label: 'Pedido entregado', at: reservation.delivered_at, done: true }
+      : reservation.status === 'CANCELLED_BY_BUYER' || reservation.status === 'CANCELLED_BY_SELLER'
+        ? { label: statusDisplay.label, at: reservation.cancelled_at, done: true, tone: 'error' }
+        : reservation.status === 'NO_SHOW'
+          ? { label: 'No se retiró el pedido', at: null, done: true, tone: 'error' }
+          : { label: 'Cierra la venta', at: reservation.sale.ends_at, done: nowMs >= saleEndMs },
+  ]
+
   async function handleCopyCode() {
     try {
       await navigator.clipboard.writeText(reservation.public_code)
@@ -153,10 +196,29 @@ export function ReservationDetailPage() {
       </div>
 
       {justCreated && reservation.status === 'CONFIRMED' && (
-        <Alert variant="success" title="¡Reserva confirmada!">
-          Tu stock quedó apartado. Presenta tu código público al retirar y realiza el pago
-          directamente al vendedor.
-        </Alert>
+        <section
+          role="status"
+          className="success-pop flex items-center gap-4 rounded-2xl bg-feedback-success-bg p-4"
+        >
+          <WalkingStudent pose="wave" className="h-20 w-auto shrink-0" />
+          <div>
+            <h2 className="font-display text-lg font-semibold text-ink-900">¡Reserva confirmada!</h2>
+            <p className="mt-1 text-sm leading-relaxed text-ink-700">
+              Reservaste{' '}
+              <strong>
+                {describeReservedItems(
+                  reservation.items.map((line) => ({
+                    name: line.item_name_snapshot,
+                    quantity: line.quantity,
+                  })),
+                )}
+              </strong>{' '}
+              a <strong>{reservation.seller.venture_name}</strong> por{' '}
+              <strong>{formatUSD(reservation.total_amount_snapshot)}</strong>. Muestra tu código al
+              retirar en {reservation.sale.location_text} y paga directamente a quien vende.
+            </p>
+          </div>
+        </section>
       )}
 
       {cancelledSuccess && (
@@ -171,52 +233,65 @@ export function ReservationDetailPage() {
         </Alert>
       )}
 
-      {/* Código público destacado + estado */}
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-lg font-extrabold tracking-tight text-ink-900">Detalle de reserva</h1>
-          <ReservationStatusBadge
-            status={reservation.status}
-            cancellationReason={reservation.cancellation_reason}
-            audience="buyer"
-          />
-        </div>
-
-        <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-900 p-4 text-center text-white">
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-300">
-            Código público de retiro
-          </p>
-          <p className="mt-1.5 font-mono text-3xl font-extrabold tracking-widest tabular-nums">
-            {reservation.public_code}
-          </p>
-          <div className="mt-3 flex justify-center">
-            <button
-              type="button"
-              onClick={() => void handleCopyCode()}
-              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-slate-600 bg-slate-800 px-4 text-xs font-semibold text-white transition-colors hover:bg-slate-700"
-            >
-              {codeCopied ? '¡Código copiado!' : 'Copiar código'}
-            </button>
+      <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            {isLiveSale ? (
+              <Badge variant="success">
+                <span aria-hidden="true" className="live-dot h-2 w-2 rounded-full bg-feedback-success" />
+                Venta en curso
+              </Badge>
+            ) : (
+              <ReservationStatusBadge
+                status={reservation.status}
+                cancellationReason={reservation.cancellation_reason}
+                audience="buyer"
+              />
+            )}
+            <h1 className="mt-2 font-display text-2xl font-semibold leading-tight tracking-tight text-ink-900">
+              {trackingHeadline}
+            </h1>
+            <p className="mt-1 flex items-start gap-1.5 text-sm text-ink-700">
+              <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink-500" />
+              {reservation.sale.location_text}
+            </p>
           </div>
+          {reservation.status === 'CONFIRMED' && saleCountdownMeta && (
+            <div className="shrink-0 rounded-xl border border-line px-3 py-2 text-right">
+              <p className="text-[11px] font-medium text-ink-500">{saleCountdownMeta.prefix.trim()}</p>
+              <p className="font-display text-lg font-semibold text-ink-900 tabular-nums">
+                <Countdown
+                  targetIso={saleCountdownMeta.targetIso}
+                  serverTimeIso={reservation.server_time}
+                  expiredLabel={saleCountdownMeta.expiredLabel}
+                  onExpire={() => void reservationQuery.refetch()}
+                />
+              </p>
+            </div>
+          )}
         </div>
 
-        <ReservationQrCard
-          reservationId={reservation.id}
-          status={reservation.status}
-          fallbackPublicCode={reservation.public_code}
-        />
+        {(reservation.status === 'CONFIRMED' || reservation.status === 'DELIVERED') && (
+          <ProgressSteps
+            steps={RESERVATION_STEPS}
+            currentIndex={reservation.status === 'DELIVERED' ? RESERVATION_STEPS.length : 2}
+            label="Progreso de tu reserva"
+          />
+        )}
 
-        {/* Explicación contextual del estado */}
-        <div className="mt-4 space-y-2">
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-ink-900">
+          <ClockIcon className="h-4 w-4 shrink-0 text-ink-500" />
+          {formatEcuadorSaleSchedule(reservation.sale.starts_at, reservation.sale.ends_at)}
+        </p>
+
+        {reservation.status !== 'CONFIRMED' && reservation.status !== 'DELIVERED' && (
           <Alert
             variant={
-              reservation.status === 'DELIVERED'
-                ? 'success'
-                : reservation.status === 'NO_SHOW'
-                  ? 'error'
-                  : reservation.status === 'CANCELLED_BY_SELLER'
-                    ? 'warning'
-                    : 'info'
+              reservation.status === 'NO_SHOW'
+                ? 'error'
+                : reservation.status === 'CANCELLED_BY_SELLER'
+                  ? 'warning'
+                  : 'info'
             }
           >
             <p>{statusDisplay.description}</p>
@@ -225,208 +300,186 @@ export function ReservationDetailPage() {
                 Motivo indicado por el vendedor: {statusDisplay.reasonText}
               </p>
             )}
-            {reservation.delivered_at && (
-              <p className="mt-1 text-xs">
-                Entregada el {formatEcuadorDateTime(reservation.delivered_at)} (hora Ecuador).
-              </p>
-            )}
-            {reservation.cancelled_at && (
-              <p className="mt-1 text-xs">
-                Cancelada el {formatEcuadorDateTime(reservation.cancelled_at)} (hora Ecuador).
-              </p>
-            )}
           </Alert>
-        </div>
-
-        {/* Cuentas regresivas sincronizadas con server_time */}
-        {reservation.status === 'CONFIRMED' && (
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-            {saleCountdownMeta && (
-              <div className="rounded-xl border border-line bg-canvas p-3">
-                <p className="text-xs font-bold uppercase tracking-wide text-ink-500">
-                  Estado de la venta
-                </p>
-                <p className="mt-1 text-sm font-bold text-brand-700">
-                  <Countdown
-                    targetIso={saleCountdownMeta.targetIso}
-                    serverTimeIso={reservation.server_time}
-                    prefix={saleCountdownMeta.prefix}
-                    expiredLabel={saleCountdownMeta.expiredLabel}
-                    onExpire={() => void reservationQuery.refetch()}
-                  />
-                </p>
-              </div>
-            )}
-
-            <div className="rounded-xl border border-line bg-canvas p-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-ink-500">
-                Cancelación libre (0 strikes)
-              </p>
-              <p className="mt-1 text-sm font-bold text-ink-900">
-                <Countdown
-                  targetIso={reservation.cancel_deadline_at}
-                  serverTimeIso={reservation.server_time}
-                  prefix="Disponible por "
-                  expiredLabel="Plazo cerrado"
-                  onExpire={() => void reservationQuery.refetch()}
-                />
-              </p>
-            </div>
-          </div>
         )}
       </section>
 
-      {reservation.status === 'NO_SHOW' && (
-        <NoShowDisputeCard strikeId={strikeId} />
-      )}
-
       {reservation.status === 'DELIVERED' && (
-        <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-          <h2 className="text-base font-bold text-ink-900">Reseña del emprendimiento</h2>
-          {reservation.can_review ? (
+        <section className="success-pop rounded-2xl border border-line bg-surface p-5 text-center shadow-xs">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-500 text-white">
+            <CheckIcon className="h-7 w-7" />
+          </span>
+          <h2 className="mt-3 font-display text-xl font-semibold text-ink-900">Pedido entregado</h2>
+          {reservation.delivered_at && (
+            <p className="mt-0.5 text-sm text-ink-500">
+              {formatEcuadorDateTime(reservation.delivered_at)}
+            </p>
+          )}
+
+          {reviewSubmitted ? (
+            <p className="mt-4 text-sm font-semibold text-feedback-success">Gracias, tu reseña ya está publicada.</p>
+          ) : reservation.can_review ? (
             <>
-              <p className="mt-1 text-sm text-ink-700">
-                Cuéntale a otras personas cómo fue tu experiencia con {reservation.seller.venture_name}.
-              </p>
-              <Button
-                type="button"
-                className="mt-4"
-                disabled={reviewSubmitted}
-                onClick={() => setReviewModalOpen(true)}
-              >
-                {reviewSubmitted ? 'Reseña enviada' : 'Calificar experiencia'}
-              </Button>
+              <p className="mt-4 text-sm text-ink-700">¿Cómo te fue con {reservation.seller.venture_name}?</p>
+              <div className="mt-2 flex justify-center gap-1" role="group" aria-label="Calificar con estrellas">
+                {[1, 2, 3, 4, 5].map((stars) => (
+                  <button
+                    key={stars}
+                    type="button"
+                    aria-label={`${stars} ${stars === 1 ? 'estrella' : 'estrellas'}`}
+                    onClick={() => {
+                      setPendingRating(stars)
+                      setReviewModalOpen(true)
+                    }}
+                    className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-line transition-colors hover:text-accent-500"
+                  >
+                    <StarIcon className="h-8 w-8 fill-current" />
+                  </button>
+                ))}
+              </div>
             </>
           ) : (
-            <p className="mt-1 text-sm text-ink-700">{reviewIneligibilityMessage}</p>
+            <p className="mt-4 text-sm text-ink-700">{reviewIneligibilityMessage}</p>
           )}
+
+          <Link
+            to="/"
+            className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-700 px-5 text-base font-semibold text-white transition-colors hover:bg-brand-900"
+          >
+            Volver al inicio
+          </Link>
         </section>
       )}
 
-      {/* Resumen de líneas del pedido */}
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-        <h2 className="text-base font-bold text-ink-900">Productos reservados</h2>
+      {reservation.status === 'NO_SHOW' && <NoShowDisputeCard strikeId={strikeId} />}
 
+      {reservation.status === 'CONFIRMED' && (
+        <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
+          <h2 className="text-sm font-semibold text-ink-700">Tu código de retiro</h2>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+            <p className="rounded-lg border-2 border-ink-900 bg-ink-900 px-3 py-1.5 font-mono text-2xl font-bold tracking-widest text-white tabular-nums">
+              {reservation.public_code}
+            </p>
+            <button
+              type="button"
+              onClick={() => void handleCopyCode()}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
+            >
+              {codeCopied ? <CheckIcon className="h-4 w-4" /> : <CopyIcon className="h-4 w-4" />}
+              {codeCopied ? 'Copiado' : 'Copiar'}
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-ink-500">Muéstralo o enséñale el QR a quien vende al retirar.</p>
+          <ReservationQrCard
+            reservationId={reservation.id}
+            status={reservation.status}
+            fallbackPublicCode={reservation.public_code}
+          />
+        </section>
+      )}
+
+      <section className="rounded-2xl border border-line bg-surface p-4 shadow-xs">
+        <div className="flex items-center gap-3">
+          <Link to={`/sellers/${reservation.seller.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+            <SellerAvatar ventureName={reservation.seller.venture_name} logoUrl={null} size="md" />
+            <span className="min-w-0">
+              <span className="block truncate font-semibold text-ink-900">{reservation.seller.venture_name}</span>
+              <span className="block truncate text-xs text-ink-500">{reservation.sale.title}</span>
+            </span>
+          </Link>
+          {visibleContactPhone && (
+            <div className="flex shrink-0 gap-2">
+              <a
+                href={formatWhatsAppHref(visibleContactPhone)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Escribir por WhatsApp a ${reservation.seller.venture_name}`}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-700 transition-colors hover:bg-brand-100"
+              >
+                <MessageCircleIcon className="h-5 w-5" />
+              </a>
+              <a
+                href={formatTelHref(visibleContactPhone)}
+                aria-label={`Llamar a ${reservation.seller.venture_name}`}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand-700 text-white transition-colors hover:bg-brand-900"
+              >
+                <PhoneIcon className="h-5 w-5" />
+              </a>
+            </div>
+          )}
+        </div>
+        {visibleContactPhone && (
+          <p className="mt-3 border-t border-line pt-3 text-xs text-ink-500">
+            Por privacidad (LOPDP), el contacto solo se muestra mientras tu reserva está activa.
+          </p>
+        )}
+      </section>
+
+      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
+        <h2 className="text-base font-semibold text-ink-900">Historial</h2>
+        <ol className="mt-3">
+          {timeline.map((event, index) => (
+            <li key={event.label} className="relative flex gap-3 pb-4 last:pb-0">
+              {index < timeline.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className={[
+                    'absolute left-[7px] top-4 h-full w-0.5',
+                    event.done ? 'bg-brand-500' : 'bg-line',
+                  ].join(' ')}
+                />
+              )}
+              <span
+                aria-hidden="true"
+                className={[
+                  'relative z-10 mt-0.5 h-4 w-4 shrink-0 rounded-full border-2',
+                  event.done ? 'border-brand-500 bg-brand-500' : 'border-line bg-surface',
+                  event.tone === 'error' ? 'border-feedback-error bg-feedback-error' : '',
+                ].join(' ')}
+              />
+              <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+                <p className={['text-sm', event.done ? 'font-semibold text-ink-900' : 'text-ink-500'].join(' ')}>
+                  {event.label}
+                </p>
+                {event.at && (
+                  <p className="shrink-0 text-xs text-ink-500 tabular-nums">{formatEventTime(event.at)}</p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
+        <h2 className="text-base font-semibold text-ink-900">Lo que reservaste</h2>
         <ul className="mt-3 divide-y divide-line">
           {reservation.items.map((line) => (
-            <li
-              key={line.id}
-              className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-ink-900">{line.item_name_snapshot}</p>
-                <p className="mt-0.5 text-xs text-ink-500 tabular-nums">
-                  {line.quantity} {line.quantity === 1 ? 'unidad' : 'unidades'} ×{' '}
-                  {formatUSD(line.unit_price_snapshot)}
-                </p>
-              </div>
-              <p className="shrink-0 text-sm font-extrabold text-ink-900 tabular-nums">
+            <li key={line.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+              <p className="min-w-0 text-sm text-ink-900">
+                <span className="font-semibold text-brand-700 tabular-nums">{line.quantity}×</span>{' '}
+                {line.item_name_snapshot}
+              </p>
+              <p className="shrink-0 text-sm font-semibold text-ink-900 tabular-nums">
                 {formatUSD(calculateLineSubtotal(line.unit_price_snapshot, line.quantity))}
               </p>
             </li>
           ))}
         </ul>
-
-        <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
+        <div className="mt-3 flex items-end justify-between gap-3 border-t border-line pt-3">
           <div>
-            <p className="text-sm font-bold text-ink-900">Total acordado</p>
-            <p className="text-xs text-ink-500">Se paga presencialmente al retirar</p>
-          </div>
-          <p className="text-xl font-extrabold text-brand-700 tabular-nums">
-            {formatUSD(reservation.total_amount_snapshot)}
-          </p>
-        </div>
-      </section>
-
-      {/* Venta, ubicación, métodos de pago y contacto LOPDP */}
-      <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-ink-900">{reservation.sale.title}</h2>
-            <Link
-              to={`/sellers/${reservation.seller.id}`}
-              className="mt-0.5 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline underline-offset-4 hover:text-brand-900"
-            >
-              {reservation.seller.venture_name}
-            </Link>
-          </div>
-        </div>
-
-        <dl className="space-y-2.5 rounded-xl bg-canvas p-3.5 text-sm">
-          <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-ink-500">
-              Horario de retiro (Ecuador)
-            </dt>
-            <dd className="mt-0.5 font-semibold text-ink-900">
-              {formatEcuadorSaleSchedule(reservation.sale.starts_at, reservation.sale.ends_at)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-ink-500">
-              Ubicación presencial
-            </dt>
-            <dd className="mt-0.5 font-semibold text-ink-900">{reservation.sale.location_text}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-ink-500">
-              Métodos de pago aceptados
-            </dt>
-            <dd className="mt-1.5 flex flex-wrap gap-1.5">
+            <p className="text-xs text-ink-500">Pagas al retirar con</p>
+            <div className="mt-1 flex flex-wrap gap-1.5">
               {reservation.sale.accepted_payment_methods.map((method) => (
                 <Badge key={method} variant="neutral">
                   {getPaymentMethodLabel(method)}
                 </Badge>
               ))}
-            </dd>
-          </div>
-        </dl>
-
-        <p className="rounded-xl border border-brand-100 bg-brand-50 px-3.5 py-2.5 text-xs leading-relaxed text-brand-900">
-          <strong>Pago 100% fuera de U-Trade:</strong> realiza el pago directamente al vendedor al
-          recibir tu pedido.
-        </p>
-
-        {/* Privacidad LOPDP: teléfono del vendedor solo si status === CONFIRMED y no es null */}
-        {visibleContactPhone && (
-          <div className="rounded-xl border border-line bg-canvas p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-ink-500">
-                  Contacto del vendedor
-                </p>
-                <p className="mt-0.5 text-sm font-bold text-ink-900 tabular-nums">
-                  {visibleContactPhone}
-                </p>
-              </div>
-              <Badge variant="info">Solo en reserva activa</Badge>
             </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <a
-                href={formatTelHref(visibleContactPhone)}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink-900 transition-colors hover:bg-slate-100"
-              >
-                Llamar
-              </a>
-              <a
-                href={formatWhatsAppHref(visibleContactPhone)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-700 px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-900"
-              >
-                WhatsApp
-              </a>
-            </div>
-            <p className="mt-2 text-xs text-ink-500">
-              Por privacidad (LOPDP), este teléfono se oculta automáticamente al finalizar o
-              cancelar el pedido.
-            </p>
           </div>
-        )}
-
-        <p className="text-xs text-ink-500">
-          Reserva registrada el {formatEcuadorDateTime(reservation.created_at)} (hora Ecuador).
-        </p>
+          <p className="font-display text-xl font-semibold text-brand-700 tabular-nums">
+            {formatUSD(reservation.total_amount_snapshot)}
+          </p>
+        </div>
       </section>
 
       {/* Acción de cancelación del comprador */}
@@ -438,6 +491,17 @@ export function ReservationDetailPage() {
               ? 'Puedes cancelar libremente hasta 30 minutos antes del fin de la venta sin recibir strikes.'
               : 'El plazo de cancelación libre cerró 30 minutos antes del fin de la venta.'}
           </p>
+          {isCancelWindowOpen && (
+            <p className="mt-1 text-sm font-semibold text-ink-900">
+              <Countdown
+                targetIso={reservation.cancel_deadline_at}
+                serverTimeIso={reservation.server_time}
+                prefix="Te quedan "
+                expiredLabel="Plazo cerrado"
+                onExpire={() => void reservationQuery.refetch()}
+              />
+            </p>
+          )}
 
           <div className="mt-4">
             <Button
@@ -511,7 +575,8 @@ export function ReservationDetailPage() {
       </Modal>
 
       <ReviewFormModal
-        key={reservation.id}
+        key={`${reservation.id}-${pendingRating}`}
+        initialRating={pendingRating}
         open={reviewModalOpen}
         onClose={() => setReviewModalOpen(false)}
         reservationId={reservation.id}

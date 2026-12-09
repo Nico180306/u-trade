@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Alert, Button, Countdown, Skeleton } from '../../../shared/components'
+import { Alert, Button, Countdown, EmptyState, Skeleton } from '../../../shared/components'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorSaleSchedule } from '../../../shared/utils/format'
 import { useHealth } from '../../auth/hooks'
@@ -177,35 +177,33 @@ export function SellerSalesPage() {
 
       {/* Lista vacía */}
       {!salesQuery.isPending && !salesQuery.isError && filteredSales.length === 0 && (
-        <section className="rounded-2xl border border-dashed border-line bg-surface p-6 text-center">
-          <h2 className="text-base font-bold text-ink-900">
-            {sales.length === 0
+        <EmptyState
+          title={
+            sales.length === 0
               ? 'Todavía no tienes ventas programadas'
-              : 'No hay ventas en esta categoría'}
-          </h2>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-ink-700">
-            {sales.length === 0
+              : 'No hay ventas en esta categoría'
+          }
+          description={
+            sales.length === 0
               ? 'Crea tu primer borrador, agrega tus productos con foto y publícalo para recibir reservas en campus.'
-              : 'Prueba otro filtro o crea una nueva venta para tu siguiente jornada.'}
-          </p>
-          <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
-            {activeFilter !== 'ALL' && (
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setActiveFilter('ALL')}
+              : 'Prueba otro filtro o crea una nueva venta para tu siguiente jornada.'
+          }
+          actions={
+            <>
+              {activeFilter !== 'ALL' && (
+                <Button type="button" variant="secondary" onClick={() => setActiveFilter('ALL')}>
+                  Ver todas las ventas
+                </Button>
+              )}
+              <Link
+                to="/seller/sales/new"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white transition-colors hover:bg-brand-900"
               >
-                Ver todas las ventas
-              </Button>
-            )}
-            <Link
-              to="/seller/sales/new"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white transition-colors hover:bg-brand-900"
-            >
-              + Crear venta
-            </Link>
-          </div>
-        </section>
+                + Crear venta
+              </Link>
+            </>
+          }
+        />
       )}
 
       {/* Tarjetas de ventas */}
