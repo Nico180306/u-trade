@@ -1,0 +1,261 @@
+name: Daily backup
+
+# Respaldo diario de la base de producción (Neon, PostgreSQL 16) a Cloudflare R2, cifrado con age.
+# - Política de privacidad §8: copia diaria CIFRADA con retención de 14 días. La retención la aplica
+#   la regla de ciclo de vida de R2 sobre postgres/ (ver docs/ops/backup-restore.md).
+# - Cero secretos en logs: sin set -x, sin echo de URLs, valores derivados con ::add-mask:: y
+#   credenciales solo por variables de entorno de cada paso.
+# - El dump en claro solo existe en el runner entre pg_dump y el cifrado; se borra con shred.
+on:
+  schedule:
+    - cron: "0 8 * * *" # 03:00 en Ecuador (UTC-5)
+  workflow_dispatch: # pruebas manuales y backups pre-release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: pg_dump → age → R2
+    # Versión fija del runner: la disponibilidad de postgresql-client-16 no cambia con ubuntu-latest.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PG_BIN: /usr/lib/postgresql/16/bin
+      BACKUP_PREFIX: postgres
+    steps:
+      - name: Validar secretos
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+
+          missing=0
+          for name in BACKUP_DATABASE_URL BACKUP_AGE_RECIPIENT R2_ENDPOINT R2_BUCKET R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Falta el secreto ${name} en GitHub Actions."
+              missing=1
+            fi
+          done
+          [ "${missing}" -eq 0 ] || exit 1
+
+          # Host de la base: se extrae y se enmascara antes de cualquier salida.
+          case "${BACKUP_DATABASE_URL}" in
+            postgres://*|postgresql://*) ;;
+            *) echo "::error::BACKUP_DATABASE_URL debe ser una URL postgres:// o postgresql://."; exit 1 ;;
+          esac
+          db_rest="${BACKUP_DATABASE_URL#*://}"
+          db_authority="${db_rest%%[/?]*}"
+          db_hostport="${db_authority##*@}"
+          db_host="${db_hostport%%:*}"
+          if [ -z "${db_host}" ]; then
+            echo "::error::No se pudo leer el host de BACKUP_DATABASE_URL."
+            exit 1
+          fi
+          echo "::add-mask::${db_host}"
+          # pg_dump no funciona bien a través de PgBouncer: exigir la conexión directa de Neon.
+          case "${db_host}" in
+            *-pooler*)
+              echo "::error::BACKUP_DATABASE_URL usa el pooler de Neon (-pooler). Usa la conexión directa."
+              exit 1 ;;
+          esac
+
+          case "${R2_ENDPOINT}" in
+            https://*) ;;
+            *) echo "::error::R2_ENDPOINT debe empezar por https://."; exit 1 ;;
+          esac
+          r2_rest="${R2_ENDPOINT#https://}"
+          r2_host="${r2_rest%%[/:?]*}"
+          if [ -n "${r2_host}" ]; then
+            echo "::add-mask::${r2_host}"
+          fi
+
+          case "${BACKUP_AGE_RECIPIENT}" in
+            age1*) ;;
+            *) echo "::error::BACKUP_AGE_RECIPIENT debe ser una clave pública age (age1...)."; exit 1 ;;
+          esac
+
+          echo "Secretos presentes y con formato válido."
+
+      - name: Instalar postgresql-client-16 y age
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends age
+
+          if [ ! -x "${PG_BIN}/pg_dump" ]; then
+            # Repositorio oficial PGDG, solo si la imagen no trae ya el cliente 16 ni el repositorio.
+            if ! grep -rqs "apt.postgresql.org" /etc/apt/sources.list /etc/apt/sources.list.d; then
+              sudo install -d -m 0755 /usr/share/postgresql-common/pgdg
+              sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+                https://www.postgresql.org/media/keys/ACCC4CF8.asc
+              . /etc/os-release
+              echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
+                | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+              sudo apt-get update -qq
+            fi
+            sudo apt-get install -y -qq --no-install-recommends postgresql-client-16
+          fi
+
+          pg_dump_version="$("${PG_BIN}/pg_dump" --version)"
+          if ! printf '%s\n' "${pg_dump_version}" | grep -Eq '^pg_dump \(PostgreSQL\) 16\.'; then
+            echo "::error::Se esperaba pg_dump 16.x (igual que Neon) y se obtuvo: ${pg_dump_version}"
+            exit 1
+          fi
+          echo "${pg_dump_version}"
+          "${PG_BIN}/pg_restore" --version
+          age --version
+
+      - name: pg_dump, validar y cifrar
+        id: dump
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          PGSSLMODE: require
+          PGCONNECT_TIMEOUT: "30"
+        run: |
+          set -euo pipefail
+          umask 077
+
+          timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          work_dir="${RUNNER_TEMP}/backup"
+          mkdir -p "${work_dir}"
+          dump_file="${work_dir}/utrade-${timestamp}.dump"
+          enc_name="utrade-${timestamp}.dump.age"
+          enc_file="${work_dir}/${enc_name}"
+
+          "${PG_BIN}/pg_dump" --dbname="${BACKUP_DATABASE_URL}" \
+            --format=custom --compress=9 --no-owner --no-privileges \
+            --file "${dump_file}"
+
+          # Validación del dump en claro antes de cifrar.
+          if [ ! -s "${dump_file}" ]; then
+            echo "::error::El dump está vacío."
+            exit 1
+          fi
+          "${PG_BIN}/pg_restore" --list "${dump_file}" > "${work_dir}/toc.txt"
+          if ! grep -Eq 'TABLE DATA public accounts_user( |$)' "${work_dir}/toc.txt"; then
+            echo "::error::El índice del dump no contiene los datos de accounts_user."
+            exit 1
+          fi
+          toc_entries="$(grep -cv '^;' "${work_dir}/toc.txt" || true)"
+          rm -f "${work_dir}/toc.txt"
+
+          # Cifrado con la clave pública; el dump en claro se borra apenas se cifra.
+          age --encrypt --recipient "${BACKUP_AGE_RECIPIENT}" --output "${enc_file}" "${dump_file}"
+          shred -u "${dump_file}"
+          if [ "$(head -c 21 "${enc_file}")" != "age-encryption.org/v1" ]; then
+            echo "::error::El archivo cifrado no tiene la cabecera de age."
+            exit 1
+          fi
+
+          (
+            cd "${work_dir}"
+            sha256sum "${enc_name}" > "${enc_name}.sha256"
+            sha256sum --check --quiet "${enc_name}.sha256"
+          )
+
+          enc_size="$(stat -c %s "${enc_file}")"
+          enc_sha="$(cut -d ' ' -f 1 "${enc_file}.sha256")"
+          {
+            echo "file=${enc_name}"
+            echo "dir=${work_dir}"
+          } >> "${GITHUB_OUTPUT}"
+          {
+            echo "### Respaldo diario"
+            echo ""
+            echo "| Dato | Valor |"
+            echo "|---|---|"
+            echo "| Archivo | \`${enc_name}\` |"
+            echo "| Tamaño (cifrado) | ${enc_size} bytes |"
+            echo "| SHA-256 (cifrado) | \`${enc_sha}\` |"
+            echo "| Entradas en el índice | ${toc_entries} |"
+            echo "| Cliente | $("${PG_BIN}/pg_dump" --version) |"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Subir a R2
+        env:
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: "true"
+          # Precaución de compatibilidad con R2: AWS CLI >= 2.23 añade por defecto cabeceras de
+          # checksum que R2 rechazó en algunas versiones; solo se envían cuando son obligatorias.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          ENC_NAME: ${{ steps.dump.outputs.file }}
+          WORK_DIR: ${{ steps.dump.outputs.dir }}
+        run: |
+          set -euo pipefail
+          key="${BACKUP_PREFIX}/${ENC_NAME}"
+
+          aws s3 cp "${WORK_DIR}/${ENC_NAME}" "s3://${R2_BUCKET}/${key}" \
+            --endpoint-url "${R2_ENDPOINT}" --only-show-errors --no-progress
+          aws s3 cp "${WORK_DIR}/${ENC_NAME}.sha256" "s3://${R2_BUCKET}/${key}.sha256" \
+            --endpoint-url "${R2_ENDPOINT}" --only-show-errors --no-progress
+
+          local_size="$(stat -c %s "${WORK_DIR}/${ENC_NAME}")"
+          remote_size="$(aws s3api head-object --bucket "${R2_BUCKET}" --key "${key}" \
+            --endpoint-url "${R2_ENDPOINT}" --query ContentLength --output text)"
+          if [ "${local_size}" != "${remote_size}" ]; then
+            echo "::error::Tamaño remoto (${remote_size}) distinto del local (${local_size})."
+            exit 1
+          fi
+          echo "Subido ${key} (${local_size} bytes) y su .sha256."
+
+      - name: Comprobar retención de 14 días
+        # Solo lectura y no bloqueante: la regla de ciclo de vida se crea en el dashboard de R2
+        # (el token de Object Read & Write no puede crearla). Avisa si encuentra objetos de más de
+        # 15 días (14 de retención más el margen con que R2 aplica la regla).
+        continue-on-error: true
+        env:
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: "true"
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          set -euo pipefail
+          cutoff="$(date -u -d '15 days ago' +%s)"
+          stale=0
+          total=0
+          # Se captura antes del bucle para que un fallo de aws termine el paso (set -e).
+          listing="$(aws s3api list-objects-v2 --bucket "${R2_BUCKET}" \
+            --prefix "${BACKUP_PREFIX}/" --endpoint-url "${R2_ENDPOINT}" \
+            --query 'Contents[].LastModified' --output text)"
+          for modified in ${listing}; do
+            [ "${modified}" = "None" ] && continue
+            total=$((total + 1))
+            if [ "$(date -u -d "${modified}" +%s)" -lt "${cutoff}" ]; then
+              stale=$((stale + 1))
+            fi
+          done
+          echo "Objetos bajo ${BACKUP_PREFIX}/: ${total}."
+          if [ "${stale}" -gt 0 ]; then
+            echo "::warning::${stale} objeto(s) con más de 15 días en ${BACKUP_PREFIX}/: revisa la regla de ciclo de vida de 14 días en R2 (política de privacidad §8)."
+          fi
+
+      - name: Limpiar archivos temporales
+        if: always()
+        run: |
+          set -euo pipefail
+          work_dir="${RUNNER_TEMP}/backup"
+          if [ -d "${work_dir}" ]; then
+            find "${work_dir}" -type f -exec shred -u {} +
+            rm -rf "${work_dir}"
+          fi
+          echo "Directorio temporal eliminado."

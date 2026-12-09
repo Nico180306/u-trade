@@ -1107,6 +1107,8 @@ export interface components {
             readonly created_at: string;
             readonly buyer_display_name: string;
             readonly is_uisek_verified_buyer: boolean;
+            /** @description True solo si la reseña pertenece al usuario autenticado actual (sin exponer IDs). */
+            readonly is_own: boolean;
         };
         PublicSaleDetail: {
             /** Format: uuid */

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { clearOfflineTicketsCache } from '../reservations/offlineCache'
 import {
   changePassword,
   confirmPasswordReset,
@@ -18,19 +19,30 @@ import {
   type PasswordResetRequest,
   type ProfileUpdateRequest,
   type RegisterRequest,
+  type UserMe,
 } from './api'
+import { clearKnownSession, saveKnownSession } from './sessionCache'
 
 export const AUTH_QUERY_KEYS = {
   me: ['auth', 'me'] as const,
   health: ['core', 'health'] as const,
 }
 
+function persistAuthenticatedUser(user: UserMe) {
+  const { userChanged } = saveKnownSession(user)
+  if (userChanged) {
+    clearOfflineTicketsCache()
+  }
+}
+
 export function useCurrentUser() {
   return useQuery({
     queryKey: AUTH_QUERY_KEYS.me,
     queryFn: ({ signal }) => getCurrentUser(signal),
+    networkMode: 'always',
     retry: false,
     staleTime: 60_000,
+    refetchOnReconnect: true,
   })
 }
 
@@ -47,7 +59,9 @@ export function useLogin() {
   return useMutation({
     mutationFn: (payload: LoginRequest) => login(payload),
     onSuccess: (user) => {
+      persistAuthenticatedUser(user)
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, user)
+      void queryClient.invalidateQueries({ queryKey: ['reviews'] })
     },
   })
 }
@@ -57,7 +71,9 @@ export function useRegister() {
   return useMutation({
     mutationFn: (payload: RegisterRequest) => register(payload),
     onSuccess: (user) => {
+      persistAuthenticatedUser(user)
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, user)
+      void queryClient.invalidateQueries({ queryKey: ['reviews'] })
     },
   })
 }
@@ -67,7 +83,11 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => logout(),
     onSuccess: () => {
+      clearKnownSession()
+      clearOfflineTicketsCache()
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, null)
+      queryClient.removeQueries({ queryKey: ['reservations'] })
+      void queryClient.invalidateQueries({ queryKey: ['reviews'] })
       void fetchCsrfCookie().catch(() => undefined)
     },
   })
@@ -78,6 +98,7 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: (payload: ProfileUpdateRequest) => updateProfile(payload),
     onSuccess: (user) => {
+      persistAuthenticatedUser(user)
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, user)
     },
   })
@@ -110,7 +131,11 @@ export function useDeleteAccount() {
   return useMutation({
     mutationFn: (payload: AccountDeleteRequest) => deleteAccount(payload),
     onSuccess: () => {
+      clearKnownSession()
+      clearOfflineTicketsCache()
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, null)
+      queryClient.removeQueries({ queryKey: ['reservations'] })
+      void queryClient.invalidateQueries({ queryKey: ['reviews'] })
       void fetchCsrfCookie().catch(() => undefined)
     },
   })

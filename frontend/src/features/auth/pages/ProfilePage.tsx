@@ -161,9 +161,11 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
           {user.is_staff && <Badge variant="neutral">Admin</Badge>}
         </div>
 
-        <p className="mt-3 text-xs text-ink-500">
-          Cuenta creada el {formatEcuadorDateTime(user.created_at)} (hora Ecuador)
-        </p>
+        {user.created_at && (
+          <p className="mt-3 text-xs text-ink-500">
+            Cuenta creada el {formatEcuadorDateTime(user.created_at)} (hora Ecuador)
+          </p>
+        )}
 
         {logoutMutation.isError && (
           <Alert variant="error" className="mt-3">

@@ -73,6 +73,7 @@ export function PublicSaleDetailPage() {
           src={sale.cover_image_url}
           alt={`Portada de ${sale.title}`}
           className="h-52 w-full rounded-2xl border border-line object-cover"
+          decoding="async"
         />
       ) : (
         <div className="flex h-40 items-center justify-center rounded-2xl border border-line bg-brand-50">
@@ -139,11 +140,12 @@ export function PublicSaleDetailPage() {
           </span>
           <span aria-hidden="true" className="shrink-0 text-lg text-brand-700">›</span>
         </Link>
-        <div className="flex justify-end">
+        <div className="flex justify-end empty:hidden">
           <ReportActionButton
             targetType="SALE"
             targetId={sale.id}
             targetLabel="esta venta"
+            targetSellerProfileId={sale.seller.id}
           />
         </div>
       </header>
@@ -169,6 +171,7 @@ export function PublicSaleDetailPage() {
                     alt={item.name}
                     className="h-24 w-24 shrink-0 rounded-xl border border-line object-cover"
                     loading="lazy"
+                    decoding="async"
                   />
                 ) : (
                   <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl bg-canvas text-xs font-semibold text-ink-500">

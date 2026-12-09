@@ -25,6 +25,7 @@ export function PublicSaleCard({ sale, serverTime }: PublicSaleCardProps) {
           alt={`Portada de ${sale.title}`}
           className="h-44 w-full object-cover"
           loading="lazy"
+          decoding="async"
         />
       ) : (
         <div className="flex h-32 items-center justify-center bg-brand-50 px-5 text-center">

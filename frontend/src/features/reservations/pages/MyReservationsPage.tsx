@@ -1,10 +1,17 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Badge, Button, Countdown, EmptyState, Skeleton } from '../../../shared/components'
+import { useOnlineStatus } from '../../../shared/hooks/useOnlineStatus'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
-import { formatEcuadorSaleSchedule, formatUSD } from '../../../shared/utils/format'
+import {
+  formatEcuadorDateTime,
+  formatEcuadorSaleSchedule,
+  formatUSD,
+} from '../../../shared/utils/format'
+import { useCurrentUser } from '../../auth/hooks'
 import { useMyReservations, type Reservation } from '../api'
 import { ReservationStatusBadge } from '../components/ReservationStatusBadge'
+import { hasOfflineQrTicket } from '../offlineCache'
 import { getReviewIneligibilityMessage } from '../../reviews/utils'
 import {
   getReservationSaleCountdownMeta,
@@ -30,7 +37,11 @@ function summarizeItems(reservation: Reservation): string {
 
 export function MyReservationsPage() {
   const [activeTab, setActiveTab] = useState<ReservationsTab>('active')
+  const isOnline = useOnlineStatus()
+  const { data: user } = useCurrentUser()
   const reservationsQuery = useMyReservations()
+  const isShowingOfflineCache = Boolean(reservationsQuery.data?.offlineCached)
+  const offlineCachedAt = reservationsQuery.data?.offlineCachedAt ?? null
 
   const { activeList, historyList } = useMemo(() => {
     const all = reservationsQuery.data?.results ?? []
@@ -108,14 +119,33 @@ export function MyReservationsPage() {
         </div>
       </header>
 
+      {isShowingOfflineCache && (
+        <Alert variant="warning" title="Modo sin conexión · Copia local">
+          <p>
+            Mostrando tus reservas activas guardadas en este dispositivo para que puedas abrir tu
+            ticket QR sin internet.
+            {offlineCachedAt && (
+              <> Última sincronización: {formatEcuadorDateTime(offlineCachedAt)} (hora Ecuador).</>
+            )}
+          </p>
+        </Alert>
+      )}
+
       {reservationsQuery.isPending ? (
         <div className="space-y-3">
           <Skeleton className="h-44 w-full rounded-2xl" />
           <Skeleton className="h-44 w-full rounded-2xl" />
         </div>
       ) : reservationsQuery.isError ? (
-        <Alert variant="error" title="No pudimos cargar tus pedidos">
-          <p>{getErrorMessage(reservationsQuery.error)}</p>
+        <Alert
+          variant={isOnline ? 'error' : 'warning'}
+          title={isOnline ? 'No pudimos cargar tus pedidos' : 'Sin conexión y sin tickets guardados'}
+        >
+          <p>
+            {isOnline
+              ? getErrorMessage(reservationsQuery.error)
+              : 'No encontramos reservas activas guardadas en este dispositivo. Cuando recuperes conexión a internet, abre tu reserva para guardar el QR localmente.'}
+          </p>
           <div className="mt-3">
             <Button
               type="button"
@@ -168,6 +198,9 @@ export function MyReservationsPage() {
                 reservation.status === 'CONFIRMED'
                   ? getReservationSaleCountdownMeta(reservation.sale)
                   : null
+              const hasCachedQr =
+                reservation.status === 'CONFIRMED' &&
+                Boolean(user?.id && hasOfflineQrTicket(user.id, reservation.id))
 
               return (
                 <article
@@ -178,11 +211,16 @@ export function MyReservationsPage() {
                     <span className="inline-flex items-center rounded-lg bg-ink-900 px-2.5 py-1 font-mono text-sm font-extrabold tracking-wider text-white tabular-nums">
                       {reservation.public_code}
                     </span>
-                    <ReservationStatusBadge
-                      status={reservation.status}
-                      cancellationReason={reservation.cancellation_reason}
-                      audience="buyer"
-                    />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {hasCachedQr && (
+                        <Badge variant="info">QR disponible sin conexión</Badge>
+                      )}
+                      <ReservationStatusBadge
+                        status={reservation.status}
+                        cancellationReason={reservation.cancellation_reason}
+                        audience="buyer"
+                      />
+                    </div>
                   </div>
 
                   <div className="mt-3">

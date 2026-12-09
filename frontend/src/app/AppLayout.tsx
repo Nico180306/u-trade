@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import { AuthModal, type AuthModalTab } from '../features/auth/components/AuthModal'
 import { useCurrentUser } from '../features/auth/hooks'
 import { SuspensionBanner } from '../features/penalties/components'
-import { Alert, Button, Skeleton } from '../shared/components'
+import { Button, OfflineBanner, Skeleton } from '../shared/components'
 import { useOnlineStatus } from '../shared/hooks/useOnlineStatus'
 import { AuthModalContext } from './authModalContext'
 import { MobileTabBar } from './MobileTabBar'
@@ -102,15 +102,9 @@ export function AppLayout() {
           </div>
         </header>
 
-        <SuspensionBanner enabled={Boolean(user)} />
+        <SuspensionBanner enabled={Boolean(user) && isOnline} />
 
-        {!isOnline && (
-          <div className="mx-auto max-w-2xl px-4 pt-3">
-            <Alert variant="warning">
-              Sin conexión a internet. Algunas acciones requieren conexión con el servidor.
-            </Alert>
-          </div>
-        )}
+        <OfflineBanner hasAuthenticatedSession={Boolean(user)} />
 
         <main className="mx-auto max-w-2xl px-4 pb-28 pt-6 sm:pb-6">
           <Outlet />
