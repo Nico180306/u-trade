@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../../api/client'
 import { Alert, Countdown, Skeleton } from '../../../shared/components'
 import { ClockIcon, MapPinIcon } from '../../../shared/components/icons'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorFriendlyRange } from '../../../shared/utils/format'
@@ -17,7 +18,8 @@ const CLOCK_REFRESH_MS = 60_000
 
 function SaleDetailSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Cargando venta">
+    <div className="space-y-6" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">Cargando detalle de la venta…</span>
       <Skeleton className="-mx-4 -mt-6 aspect-[16/10] rounded-none rounded-b-[2rem] sm:mx-0 sm:mt-0 sm:rounded-3xl" />
       <div className="relative -mt-12 space-y-3 rounded-3xl bg-surface p-5 shadow-soft">
         <Skeleton className="h-7 w-3/4" />
@@ -38,6 +40,7 @@ export function PublicSaleDetailPage() {
   const { id } = useParams<{ id: string }>()
   const saleQuery = usePublicSaleDetail(id)
   const { nowMs } = useServerClock(saleQuery.data?.server_time ?? null, CLOCK_REFRESH_MS)
+  usePageTitle(saleQuery.data ? saleQuery.data.title : saleQuery.isError ? 'Venta no disponible' : 'Detalle de venta')
 
   if (saleQuery.isPending) {
     return <SaleDetailSkeleton />
@@ -73,7 +76,7 @@ export function PublicSaleDetailPage() {
         <button
           type="button"
           onClick={() => void saleQuery.refetch()}
-          className="mt-3 min-h-11 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink-900"
+          className="mt-3 min-h-11 cursor-pointer rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-ink-900 hover:bg-canvas"
         >
           Reintentar
         </button>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Alert, Button, EmptyState, Skeleton } from '../../../shared/components'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useHealth } from '../../auth/hooks'
 import { useMySellerProfile } from '../../seller-onboarding/api'
@@ -26,7 +27,8 @@ const GROUP_ORDER: SaleGroup[] = ['LIVE', 'DRAFT', 'ARCHIVED']
 
 function SalesSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Cargando tus ventas" className="space-y-4">
+    <div role="status" aria-live="polite" aria-busy="true" className="space-y-4">
+      <span className="sr-only">Cargando tus ventas…</span>
       <div className="grid grid-cols-3 gap-2">
         <Skeleton className="h-24 rounded-2xl" />
         <Skeleton className="h-24 rounded-2xl" />
@@ -41,6 +43,7 @@ function SalesSkeleton() {
 }
 
 export function SellerSalesPage() {
+  usePageTitle('Mis ventas')
   const navigate = useNavigate()
   const [activeFilter, setActiveFilter] = useState<SalesFilterKey>('ALL')
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null)

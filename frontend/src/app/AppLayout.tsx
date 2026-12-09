@@ -26,13 +26,25 @@ export function AppLayout() {
   return (
     <AuthModalContext.Provider value={contextValue}>
       <div className="min-h-dvh bg-canvas text-ink-900">
+        {/* Accesibilidad (v1.0.1): saltar la cabecera con el teclado. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-xl focus:bg-ink-900 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+        >
+          Saltar al contenido principal
+        </a>
+
         <AppHeader user={user} isPending={isPending} onRequireAuth={openAuthModal} />
 
         <SuspensionBanner enabled={Boolean(user) && isOnline} />
 
         <OfflineBanner hasAuthenticatedSession={Boolean(user)} />
 
-        <main className="mx-auto max-w-2xl px-4 pt-4 pb-[calc(4rem+env(safe-area-inset-bottom)+1.5rem)] sm:pb-6">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto max-w-2xl px-4 pt-4 pb-[calc(4rem+env(safe-area-inset-bottom)+1.5rem)] sm:pb-6"
+        >
           <Outlet />
         </main>
 

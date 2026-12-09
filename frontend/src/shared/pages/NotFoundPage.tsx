@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 export function NotFoundPage() {
+  usePageTitle('Página no encontrada')
   return (
     <section className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
       <h1 className="text-xl font-bold tracking-tight text-slate-900">Página no encontrada</h1>

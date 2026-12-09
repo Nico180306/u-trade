@@ -15,7 +15,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
     'bg-brand-700 text-white hover:bg-brand-900 active:bg-brand-900 disabled:bg-line disabled:text-ink-500',
   secondary:
-    'border border-line bg-surface text-ink-900 hover:bg-canvas active:bg-brand-50 disabled:bg-canvas disabled:text-ink-500',
+    'border border-line-strong bg-surface text-ink-900 hover:bg-canvas active:bg-brand-50 disabled:bg-canvas disabled:text-ink-500',
   ghost:
     'bg-transparent text-ink-700 hover:bg-canvas active:bg-brand-50 disabled:text-ink-500',
   danger:
@@ -45,7 +45,7 @@ export function Button({
       aria-busy={loading || undefined}
       className={[
         'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition duration-150 active:scale-[0.98] disabled:active:scale-100',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
         'cursor-pointer disabled:cursor-not-allowed',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],

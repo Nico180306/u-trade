@@ -23,7 +23,8 @@ export function StickyCheckoutBar({
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 rounded-t-3xl bg-surface/90 pb-[env(safe-area-inset-bottom)] shadow-bar backdrop-blur-md">
       <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3.5">
-        <div className="min-w-0">
+        {/* v1.0.1: el total y las unidades se anuncian al cambiar la cantidad. */}
+        <div role="status" aria-live="polite" aria-atomic="true" className="min-w-0">
           <p key={totalAmount} className="total-change font-display text-2xl font-semibold leading-tight text-ink-900 tabular-nums">
             {formatUSD(totalAmount)}
           </p>

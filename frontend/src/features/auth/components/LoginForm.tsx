@@ -30,6 +30,7 @@ export function LoginForm({
     const nextErrors = { email: validateEmail(email), password: validateRequiredPassword(password) }
     setClientFieldErrors(nextErrors)
     if (nextErrors.email || nextErrors.password) {
+      if (loginMutation.isError) loginMutation.reset()
       const firstInvalidField = nextErrors.email ? emailRef.current : passwordRef.current
       firstInvalidField?.focus()
       return
@@ -46,7 +47,8 @@ export function LoginForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      {loginMutation.isError && (
+      {/* Errores por campo van junto al campo; el aviso general solo si no hay ninguno (v1.0.1). */}
+      {loginMutation.isError && !fieldErrors.email && !fieldErrors.password && (
         <Alert variant="error">{getErrorMessage(loginMutation.error)}</Alert>
       )}
 
@@ -64,6 +66,8 @@ export function LoginForm({
           if (clientFieldErrors.email) {
             setClientFieldErrors((prev) => ({ ...prev, email: validateEmail(event.target.value) }))
           }
+          // v1.0.1: el error del servidor desaparece en cuanto la persona corrige.
+          if (loginMutation.isError) loginMutation.reset()
         }}
         onBlur={() => {
           if (email) setClientFieldErrors((prev) => ({ ...prev, email: validateEmail(email) }))
@@ -87,6 +91,7 @@ export function LoginForm({
               password: validateRequiredPassword(event.target.value),
             }))
           }
+          if (loginMutation.isError) loginMutation.reset()
         }}
         error={clientFieldErrors.password ?? fieldErrors.password}
         required
@@ -96,7 +101,7 @@ export function LoginForm({
         <Link
           to="/forgot-password"
           onClick={onNavigateAway}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-ink-700 underline underline-offset-4 hover:text-ink-900"
+          className="inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-medium text-ink-700 underline underline-offset-4 hover:text-ink-900"
         >
           ¿Olvidaste tu contraseña?
         </Link>

@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, Button, PasswordInput } from '../../../shared/components'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { PasswordRequirements } from '../components/PasswordRequirements'
 import { usePasswordResetConfirm } from '../hooks'
 import { validatePasswordClient } from '../utils/passwordValidation'
 
 export function ResetPasswordPage() {
+  usePageTitle('Nueva contraseña')
   const [searchParams] = useSearchParams()
   const uid = searchParams.get('uid')?.trim() ?? ''
   const token = searchParams.get('token')?.trim() ?? ''

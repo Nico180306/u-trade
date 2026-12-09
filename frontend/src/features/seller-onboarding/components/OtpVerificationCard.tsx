@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../../../api/client'
 import { Alert, Badge, Button } from '../../../shared/components'
 import { CodeInput } from '../../../shared/components/CodeInput'
@@ -67,6 +67,8 @@ export function OtpVerificationCard({
   const codeLabelId = useId()
   const codeMessageId = useId()
   const [code, setCode] = useState('')
+  const [codeClientError, setCodeClientError] = useState<string | null>(null)
+  const codeBoxesRef = useRef<HTMLDivElement>(null)
   const [shakeKey, setShakeKey] = useState(0)
   const [otpMeta, setOtpMeta] = useState<OTPRequestResponse | null>(initialOtpMeta)
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(() =>
@@ -133,9 +135,14 @@ export function OtpVerificationCard({
 
   async function handleVerifySubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (code.length !== CODE_LENGTH || isOtpLocked) {
+    if (isOtpLocked) return
+    // v1.0.1: el botón no se deshabilita; si falta algo se explica y se enfoca la primera casilla vacía.
+    if (code.length !== CODE_LENGTH) {
+      setCodeClientError('Ingresa los 6 dígitos del código enviado a tu correo.')
+      codeBoxesRef.current?.querySelectorAll('input')[code.length]?.focus()
       return
     }
+    setCodeClientError(null)
     try {
       const updatedUser = await onVerifyOtp(code)
       setVerifiedUser(updatedUser)
@@ -261,7 +268,7 @@ export function OtpVerificationCard({
             </div>
           ) : (
             <>
-              <div className="space-y-2">
+              <div ref={codeBoxesRef} className="space-y-2">
                 <p id={codeLabelId} className="sr-only">
                   Código de verificación de 6 dígitos
                 </p>
@@ -269,19 +276,22 @@ export function OtpVerificationCard({
                   value={code}
                   onChange={(nextCode) => {
                     setCode(nextCode)
+                    if (codeClientError) setCodeClientError(null)
                     if (hasVerifyError) {
                       onClearErrors?.()
                     }
                   }}
                   length={CODE_LENGTH}
-                  invalid={hasVerifyError}
+                  invalid={hasVerifyError || Boolean(codeClientError)}
                   shakeKey={shakeKey}
                   disabled={isVerifying}
                   labelId={codeLabelId}
                   describedBy={codeMessageId}
                 />
                 <div id={codeMessageId} aria-live="polite">
-                  {hasVerifyError ? (
+                  {codeClientError ? (
+                    <p className="text-[13px] font-medium text-feedback-error">{codeClientError}</p>
+                  ) : hasVerifyError ? (
                     <p className="text-[13px] font-medium text-feedback-error">
                       {isOtpInvalid ? 'Código incorrecto. Inténtalo de nuevo.' : getErrorMessage(verifyError)}
                       {attemptsRemaining !== null &&
@@ -305,7 +315,6 @@ export function OtpVerificationCard({
                 size="lg"
                 className={PRIMARY_BUTTON_CLASS}
                 loading={isVerifying}
-                disabled={code.length !== CODE_LENGTH}
               >
                 {isVerifying ? 'Verificando...' : 'Verificar código'}
               </Button>

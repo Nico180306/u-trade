@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Alert, Badge, Button, Input, Modal } from '../../../shared/components'
+import { useRovingTabs } from '../../../shared/hooks/useRovingTabIndex'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime, formatUSD } from '../../../shared/utils/format'
 import { useValidatePickup, type SellerReservationDetail } from '../api'
@@ -11,6 +12,7 @@ import {
 import { isUtradeQrPayload, normalizeManualPublicCode } from '../utils/qrSvg'
 
 type ScannerTab = 'scan' | 'manual'
+const SCANNER_TABS: readonly ScannerTab[] = ['scan', 'manual']
 
 export interface PickupQrScannerModalProps {
   open: boolean
@@ -25,6 +27,11 @@ interface PickupQrScannerBodyProps {
 
 function PickupQrScannerBody({ saleId, onClose }: PickupQrScannerBodyProps) {
   const [activeTab, setActiveTab] = useState<ScannerTab>('scan')
+  const tabsBaseId = useId()
+  const scanTabId = `${tabsBaseId}-tab-scan`
+  const manualTabId = `${tabsBaseId}-tab-manual`
+  const scanPanelId = `${tabsBaseId}-panel-scan`
+  const manualPanelId = `${tabsBaseId}-panel-manual`
   const [deliveredReservation, setDeliveredReservation] =
     useState<SellerReservationDetail | null>(null)
   const [nonUtradeNotice, setNonUtradeNotice] = useState<string | null>(null)
@@ -126,22 +133,27 @@ function PickupQrScannerBody({ saleId, onClose }: PickupQrScannerBodyProps) {
     }
   }, [activeTab, deliveredReservation, startCamera, stopCamera])
 
-  function handleTabChange(nextTab: ScannerTab) {
-    if (nextTab === activeTab) {
-      return
-    }
-    if (nextTab === 'manual') {
-      stopCamera('stopped')
-    } else {
-      clearCameraError()
-    }
-    setNonUtradeNotice(null)
-    setScanErrorMessage(null)
-    setManualValidationError(null)
-    validateMutation.reset()
-    inFlightGuardRef.current = false
-    setActiveTab(nextTab)
-  }
+  const handleTabChange = useCallback(
+    (nextTab: ScannerTab) => {
+      if (nextTab === activeTab) {
+        return
+      }
+      if (nextTab === 'manual') {
+        stopCamera('stopped')
+      } else {
+        clearCameraError()
+      }
+      setNonUtradeNotice(null)
+      setScanErrorMessage(null)
+      setManualValidationError(null)
+      validateMutation.reset()
+      inFlightGuardRef.current = false
+      setActiveTab(nextTab)
+    },
+    [activeTab, clearCameraError, stopCamera, validateMutation],
+  )
+
+  const { setTabRef, handleTabKeyDown } = useRovingTabs(SCANNER_TABS, activeTab, handleTabChange)
 
   function handleCloseModal() {
     stopCamera('stopped')
@@ -271,32 +283,42 @@ function PickupQrScannerBody({ saleId, onClose }: PickupQrScannerBodyProps) {
       <div
         role="tablist"
         aria-label="Modo de validación de entrega"
-        className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1"
+        className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-300 bg-slate-100 p-1"
       >
         <button
+          ref={setTabRef('scan')}
+          id={scanTabId}
           type="button"
           role="tab"
           aria-selected={activeTab === 'scan'}
+          aria-controls={scanPanelId}
+          tabIndex={activeTab === 'scan' ? 0 : -1}
           onClick={() => handleTabChange('scan')}
+          onKeyDown={handleTabKeyDown}
           className={[
-            'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors',
+            'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
             activeTab === 'scan'
               ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900',
+              : 'text-slate-700 hover:text-slate-950',
           ].join(' ')}
         >
           Escanear QR
         </button>
         <button
+          ref={setTabRef('manual')}
+          id={manualTabId}
           type="button"
           role="tab"
           aria-selected={activeTab === 'manual'}
+          aria-controls={manualPanelId}
+          tabIndex={activeTab === 'manual' ? 0 : -1}
           onClick={() => handleTabChange('manual')}
+          onKeyDown={handleTabKeyDown}
           className={[
-            'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors',
+            'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
             activeTab === 'manual'
               ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900',
+              : 'text-slate-700 hover:text-slate-950',
           ].join(' ')}
         >
           Código manual
@@ -304,7 +326,13 @@ function PickupQrScannerBody({ saleId, onClose }: PickupQrScannerBodyProps) {
       </div>
 
       {activeTab === 'scan' ? (
-        <div role="tabpanel" className="space-y-3">
+        <div
+          id={scanPanelId}
+          role="tabpanel"
+          aria-labelledby={scanTabId}
+          tabIndex={0}
+          className="space-y-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+        >
           {cameraError && <Alert variant="warning">{cameraError.message}</Alert>}
 
           {nonUtradeNotice && <Alert variant="warning">{nonUtradeNotice}</Alert>}
@@ -385,7 +413,13 @@ function PickupQrScannerBody({ saleId, onClose }: PickupQrScannerBodyProps) {
           </p>
         </div>
       ) : (
-        <div role="tabpanel" className="space-y-3">
+        <div
+          id={manualPanelId}
+          role="tabpanel"
+          aria-labelledby={manualTabId}
+          tabIndex={0}
+          className="space-y-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+        >
           {cameraFallbackNotice && (
             <Alert variant="warning" title="Cámara no disponible">
               <p>{cameraFallbackNotice.message}</p>

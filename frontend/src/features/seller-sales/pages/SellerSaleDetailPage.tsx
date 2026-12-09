@@ -5,6 +5,7 @@ import { Alert, BottomSheet, Countdown, ProgressSteps, Skeleton } from '../../..
 import { BackButton } from '../../../shared/components/BackButton'
 import { Toast } from '../../../shared/components/Toast'
 import { AlertTriangleIcon } from '../../../shared/components/icons'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useHealth } from '../../auth/hooks'
@@ -59,7 +60,8 @@ function SaleStatusPill({ sale }: { sale: Pick<Sale, 'status' | 'phase'> }) {
 
 function DetailSkeleton() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Cargando la venta">
+    <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">Cargando gestión de venta…</span>
       <Skeleton className="h-11 w-36 rounded-full" />
       <div className="space-y-2">
         <Skeleton className="h-1 w-full rounded-full" />
@@ -98,6 +100,7 @@ export function SellerSaleDetailPage() {
   const healthQuery = useHealth()
   // Hora del servidor (no la del teléfono) para saber si el cierre ya pasó.
   const { nowMs } = useServerClock(healthQuery.data?.server_time ?? null, 30_000)
+  usePageTitle(saleQuery.data ? `${saleQuery.data.title} · Gestionar venta` : 'Gestionar venta')
 
   const updateSaleMutation = useUpdateSellerSale(saleId ?? '')
   const publishMutation = usePublishSellerSale()

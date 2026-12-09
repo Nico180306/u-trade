@@ -1,3 +1,5 @@
+import { useRovingTabs } from '../hooks/useRovingTabIndex'
+
 export interface SegmentedTab<T extends string> {
   value: T
   label: string
@@ -16,6 +18,9 @@ export interface SegmentedTabsProps<T extends string> {
 
 /** Control segmentado de 44 px con un fondo blanco que se desliza a la pestaña activa (200 ms). */
 export function SegmentedTabs<T extends string>({ tabs, value, onChange, ariaLabel, panelId }: SegmentedTabsProps<T>) {
+  // Flechas, Inicio y Fin cambian de pestaña; solo la activa entra en el orden de Tab (v1.0.1).
+  const values = tabs.map((tab) => tab.value)
+  const { setTabRef, handleTabKeyDown } = useRovingTabs(values, value, onChange)
   const activeIndex = Math.max(
     0,
     tabs.findIndex((tab) => tab.value === value),
@@ -36,12 +41,15 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange, ariaLab
         return (
           <button
             key={tab.value}
+            ref={setTabRef(tab.value)}
             id={tab.id}
             type="button"
             role="tab"
             aria-selected={isActive}
             aria-controls={panelId}
+            tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(tab.value)}
+            onKeyDown={handleTabKeyDown}
             className={[
               'relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full text-sm transition-colors duration-200',
               'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500',

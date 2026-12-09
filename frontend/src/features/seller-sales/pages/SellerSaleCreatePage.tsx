@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ProgressSteps } from '../../../shared/components'
 import { BackButton } from '../../../shared/components/BackButton'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useCreateSellerSale, useSellerSales, type SaleCreateRequest } from '../api'
 import { SaleForm } from '../components/SaleForm'
 import { SALE_CREATION_STEPS } from '../saleSteps'
@@ -10,6 +11,7 @@ import { SALE_CREATION_STEPS } from '../saleSteps'
 const NEW_SALE_DRAFT_KEY = 'utrade:new-sale-form'
 
 export function SellerSaleCreatePage() {
+  usePageTitle('Nueva venta')
   const navigate = useNavigate()
   const createMutation = useCreateSellerSale()
   // Misma consulta que "Mis ventas" (ya en caché): solo se usa para sugerir lugares usados antes.

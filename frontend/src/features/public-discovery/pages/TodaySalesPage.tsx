@@ -5,6 +5,7 @@ import { useCurrentUser } from '../../auth/hooks'
 import { Alert, Button, EmptyState } from '../../../shared/components'
 import { SearchIcon, XIcon } from '../../../shared/components/icons'
 import { useHideOnScroll } from '../../../shared/hooks/useHideOnScroll'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { usePublicSales } from '../api'
 import { PAYMENT_LABELS } from '../paymentLabels'
@@ -50,6 +51,7 @@ function pluralizeSales(count: number): string {
 }
 
 export function TodaySalesPage() {
+  usePageTitle('Catálogo')
   const [phaseFilter, setPhaseFilter] = useState<PhaseFilter>('ALL')
   const [searchText, setSearchText] = useState('')
   const [paymentFilter, setPaymentFilter] = useState<PublicPaymentMethod[]>([])
@@ -151,7 +153,7 @@ export function TodaySalesPage() {
           <h1 className="font-display text-[22px] leading-tight font-bold tracking-tight text-ink-900">
             Ventas activas
           </h1>
-          <p className="mt-0.5 text-sm text-ink-500" aria-live="polite">
+          <p className="mt-0.5 text-sm text-ink-500" role="status" aria-live="polite">
             {subtitle}
           </p>
         </div>

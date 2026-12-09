@@ -19,6 +19,7 @@ import { NoticeBanner } from '../../../shared/components/NoticeBanner'
 import { StatusNotice, type StatusNoticeTone } from '../../../shared/components/StatusNotice'
 import { useCurrentUser } from '../../auth/hooks'
 import { useOnlineStatus } from '../../../shared/hooks/useOnlineStatus'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useMyPenalties } from '../../penalties/api'
@@ -147,6 +148,7 @@ export function ReservationDetailPage() {
   )
   const cancelMutation = useCancelMyReservation()
   const { nowMs } = useServerClock(reservationQuery.data?.server_time ?? null)
+  usePageTitle(reservationQuery.data ? `Reserva ${reservationQuery.data.public_code}` : 'Detalle de reserva')
 
   // "Ver QR" desde Mis pedidos llega con #codigo-retiro: bajar directo al código cuando cargue.
   const hasReservationData = Boolean(reservationQuery.data)
@@ -182,7 +184,8 @@ export function ReservationDetailPage() {
 
   if (reservationQuery.isPending) {
     return (
-      <div className="space-y-4" aria-busy="true" aria-label="Cargando tu pedido">
+      <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Cargando detalle de tu reserva…</span>
         <div className="flex items-center gap-2">
           <Skeleton className="h-10 w-10 rounded-full" />
           <Skeleton className="h-4 w-24" />

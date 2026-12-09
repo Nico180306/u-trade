@@ -13,6 +13,7 @@ import {
   UserIcon,
 } from '../../../shared/components/icons'
 import { Toast } from '../../../shared/components/Toast'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { normalizeEcuadorMobile, validateEcuadorMobile } from '../../../shared/utils/phone'
 import { useMyPenalties } from '../../penalties/api'
@@ -418,7 +419,8 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
 
 function ProfileSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Cargando tu perfil" className="space-y-4">
+    <div role="status" aria-live="polite" aria-busy="true" className="space-y-4">
+      <span className="sr-only">Cargando tu perfil…</span>
       <div className="flex items-center gap-4 pt-2">
         <Skeleton className="h-[72px] w-[72px] rounded-full" />
         <div className="flex-1 space-y-2">
@@ -439,6 +441,7 @@ function ProfileSkeleton() {
 }
 
 export function ProfilePage() {
+  usePageTitle('Mi perfil')
   const { openAuthModal } = useAuthModal()
   const { data: user, isPending, isError, error } = useCurrentUser()
 

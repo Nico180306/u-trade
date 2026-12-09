@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Alert, Button, EmptyState } from '../../../shared/components'
 import { SegmentedTabs } from '../../../shared/components/SegmentedTabs'
 import { useOnlineStatus } from '../../../shared/hooks/useOnlineStatus'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
@@ -20,6 +21,7 @@ type ReservationsTab = 'active' | 'history'
 const PANEL_ID = 'panel-reservations'
 
 export function MyReservationsPage() {
+  usePageTitle('Mis pedidos')
   const [activeTab, setActiveTab] = useState<ReservationsTab>('active')
   const isOnline = useOnlineStatus()
   const { data: user } = useCurrentUser()
@@ -54,6 +56,17 @@ export function MyReservationsPage() {
   const isActiveTab = activeTab === 'active'
   const visibleList = isActiveTab ? sortedActiveList : historyList
 
+  // v1.0.1: anuncio para lectores de pantalla al cargar o cambiar de pestaña.
+  const statusAnnouncement = reservationsQuery.isPending
+    ? 'Cargando tus pedidos…'
+    : reservationsQuery.isError
+      ? ''
+      : visibleList.length === 0
+        ? isActiveTab
+          ? 'No tienes reservas activas.'
+          : 'No tienes pedidos en tu historial.'
+        : `${visibleList.length} ${visibleList.length === 1 ? 'pedido' : 'pedidos'} en ${isActiveTab ? 'activas' : 'historial'}.`
+
   return (
     <div className="space-y-4">
       <OrdersHeader title="Mis pedidos" subtitle="Horarios en hora de Ecuador (UTC-5)" />
@@ -70,6 +83,10 @@ export function MyReservationsPage() {
           ]}
         />
       </div>
+
+      <p role="status" aria-live="polite" className="sr-only">
+        {statusAnnouncement}
+      </p>
 
       {isShowingOfflineCache && (
         <Alert variant="warning" title="Modo sin conexión · Copia local">
@@ -113,6 +130,7 @@ export function MyReservationsPage() {
         <section
           id={PANEL_ID}
           role="tabpanel"
+          tabIndex={0}
           aria-labelledby={isActiveTab ? 'tab-active-reservations' : 'tab-history-reservations'}
         >
           {visibleList.length === 0 ? (

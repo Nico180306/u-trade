@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Modal } from '../../../shared/components'
+import { useRovingTabs } from '../../../shared/hooks/useRovingTabIndex'
 import { AuthMascot } from './AuthMascot'
 import { LoginForm } from './LoginForm'
 import { RegisterForm } from './RegisterForm'
 import { useAuthMascot } from './useAuthMascot'
 
 export type AuthModalTab = 'login' | 'register'
+
+const AUTH_TABS: readonly AuthModalTab[] = ['login', 'register']
 
 export interface AuthModalProps {
   open: boolean
@@ -23,6 +26,11 @@ interface AuthModalBodyProps {
 function AuthModalBody({ initialTab, onClose, onAuthenticated }: AuthModalBodyProps) {
   const [activeTab, setActiveTab] = useState<AuthModalTab>(initialTab)
   const { mascot, areaRef: formAreaRef, areaHandlers } = useAuthMascot()
+  // Pestañas accesibles (v1.0.1): flechas, Inicio y Fin; tabindex móvil.
+  const baseId = useId()
+  const tabId = (tab: AuthModalTab) => `${baseId}-tab-${tab}`
+  const panelId = (tab: AuthModalTab) => `${baseId}-panel-${tab}`
+  const { setTabRef, handleTabKeyDown } = useRovingTabs(AUTH_TABS, activeTab, setActiveTab)
 
   function handleSuccess() {
     onAuthenticated?.()
@@ -53,10 +61,15 @@ function AuthModalBody({ initialTab, onClose, onAuthenticated }: AuthModalBodyPr
           ].join(' ')}
         />
         <button
+          ref={setTabRef('login')}
+          id={tabId('login')}
           type="button"
           role="tab"
           aria-selected={activeTab === 'login'}
+          aria-controls={panelId('login')}
+          tabIndex={activeTab === 'login' ? 0 : -1}
           onClick={() => setActiveTab('login')}
+          onKeyDown={handleTabKeyDown}
           className={[
             'relative min-h-11 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors',
             activeTab === 'login' ? 'text-ink-900' : 'text-ink-700 hover:text-ink-900',
@@ -65,10 +78,15 @@ function AuthModalBody({ initialTab, onClose, onAuthenticated }: AuthModalBodyPr
           Iniciar sesión
         </button>
         <button
+          ref={setTabRef('register')}
+          id={tabId('register')}
           type="button"
           role="tab"
           aria-selected={activeTab === 'register'}
+          aria-controls={panelId('register')}
+          tabIndex={activeTab === 'register' ? 0 : -1}
           onClick={() => setActiveTab('register')}
+          onKeyDown={handleTabKeyDown}
           className={[
             'relative min-h-11 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors',
             activeTab === 'register' ? 'text-ink-900' : 'text-ink-700 hover:text-ink-900',
@@ -81,6 +99,10 @@ function AuthModalBody({ initialTab, onClose, onAuthenticated }: AuthModalBodyPr
       <div
         ref={formAreaRef}
         key={activeTab}
+        id={panelId(activeTab)}
+        role="tabpanel"
+        aria-labelledby={tabId(activeTab)}
+        tabIndex={0}
         className="auth-form-enter"
         {...areaHandlers}
       >

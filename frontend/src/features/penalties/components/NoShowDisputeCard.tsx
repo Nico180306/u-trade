@@ -20,7 +20,12 @@ export function NoShowDisputeCard({ strikeId }: NoShowDisputeCardProps) {
   const [modalOpen, setModalOpen] = useState(false)
 
   if (penaltiesQuery.isPending) {
-    return <Skeleton className="h-32 w-full rounded-2xl" />
+    return (
+      <div role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Comprobando plazo de disputa…</span>
+        <Skeleton className="h-32 w-full rounded-2xl" />
+      </div>
+    )
   }
 
   if (penaltiesQuery.isError) {

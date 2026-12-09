@@ -118,24 +118,8 @@ export function RegisterForm({
 
     if (Object.keys(nextFieldErrors).length > 0) {
       setClientFieldErrors(nextFieldErrors)
-      if (
-        nextFieldErrors.full_name ||
-        nextFieldErrors.email ||
-        nextFieldErrors.phone_number ||
-        nextFieldErrors.password
-      ) {
-        setClientError(
-          nextFieldErrors.full_name ??
-            nextFieldErrors.email ??
-            nextFieldErrors.phone_number ??
-            nextFieldErrors.password ??
-            'Revisa los requisitos del formulario antes de continuar.',
-        )
-      } else {
-        setClientError(
-          'Debes aceptar los Términos de Uso y la Política de Privacidad (LOPDP) para crear tu cuenta.',
-        )
-      }
+      // v1.0.1: cada error se anuncia junto a su campo; no se repite arriba.
+      setClientError(null)
 
       const firstInvalidField = nextFieldErrors.full_name
         ? fullNameRef.current
@@ -176,6 +160,15 @@ export function RegisterForm({
     )
   }
 
+  const hasServerFieldErrors = Boolean(
+    serverFieldErrors.full_name ||
+      serverFieldErrors.email ||
+      serverFieldErrors.phone_number ||
+      serverFieldErrors.password ||
+      serverFieldErrors.accept_terms ||
+      serverFieldErrors.accept_privacy,
+  )
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       {wasRestored && (
@@ -184,7 +177,7 @@ export function RegisterForm({
         </p>
       )}
 
-      {(clientError || registerMutation.isError) && (
+      {(clientError || (registerMutation.isError && !hasServerFieldErrors)) && (
         <Alert variant="error">
           {clientError ?? getErrorMessage(registerMutation.error)}
         </Alert>
@@ -351,7 +344,7 @@ export function RegisterForm({
             </span>
           </label>
           {termsError && (
-            <p id={termsErrorId} role="alert" className="px-1 text-xs font-medium text-feedback-error">
+            <p id={termsErrorId} className="px-1 text-xs font-medium text-feedback-error">
               {termsError}
             </p>
           )}
@@ -397,7 +390,7 @@ export function RegisterForm({
             </span>
           </label>
           {privacyError && (
-            <p id={privacyErrorId} role="alert" className="px-1 text-xs font-medium text-feedback-error">
+            <p id={privacyErrorId} className="px-1 text-xs font-medium text-feedback-error">
               {privacyError}
             </p>
           )}

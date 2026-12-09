@@ -20,7 +20,8 @@ export function PublicReviewsSection({ sellerId }: PublicReviewsSectionProps) {
       <h2 className="text-lg font-extrabold text-ink-900">Reseñas</h2>
 
       {reviewsQuery.isPending ? (
-        <div className="mt-4 space-y-3">
+        <div className="mt-4 space-y-3" role="status" aria-live="polite" aria-busy="true">
+          <span className="sr-only">Cargando reseñas…</span>
           <Skeleton className="h-28 w-full rounded-xl" />
           <Skeleton className="h-28 w-full rounded-xl" />
         </div>
@@ -53,7 +54,7 @@ export function PublicReviewsSection({ sellerId }: PublicReviewsSectionProps) {
                     )}
                   </div>
                   <span
-                    className="text-sm font-bold text-amber-600"
+                    className="text-sm font-bold text-accent-800"
                     aria-label={`Calificación: ${review.rating} de 5`}
                   >
                     {'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}

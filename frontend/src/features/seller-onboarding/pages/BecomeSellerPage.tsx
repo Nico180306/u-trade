@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ApiError } from '../../../api/client'
 import { Alert, Badge, Button, Input, ProgressSteps, Skeleton, Textarea } from '../../../shared/components'
 import { ArrowRightIcon, ClockIcon, ShieldCheckIcon } from '../../../shared/components/icons'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import {
   formatWaitDuration,
   getErrorMessage,
@@ -435,6 +436,7 @@ function SellerApplicationForm({
 }
 
 export function BecomeSellerPage() {
+  usePageTitle('Quiero vender')
   const userQuery = useCurrentUser()
   const user = userQuery.data
 
@@ -442,7 +444,8 @@ export function BecomeSellerPage() {
 
   if (userQuery.isPending || (user && !user.is_seller && applicationsQuery.isPending)) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Cargando estado de solicitud para vender…</span>
         <Skeleton className="h-24 w-full rounded-2xl" />
         <Skeleton className="h-64 w-full rounded-2xl" />
       </div>
@@ -486,7 +489,7 @@ export function BecomeSellerPage() {
           {user.seller_profile_id && (
             <Link
               to={`/sellers/${user.seller_profile_id}`}
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-line bg-surface px-5 text-base font-semibold text-ink-900 transition-colors hover:bg-canvas"
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-ink-500 bg-surface px-5 text-base font-semibold text-ink-900 transition-colors hover:bg-canvas"
             >
               Ver perfil público
             </Link>
@@ -582,7 +585,7 @@ export function BecomeSellerPage() {
           </Button>
           <Link
             to="/profile"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink-900 hover:bg-canvas"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-ink-500 bg-surface px-4 text-sm font-semibold text-ink-900 hover:bg-canvas"
           >
             Volver a mi perfil
           </Link>

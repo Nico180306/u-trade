@@ -1,4 +1,5 @@
-import { useEffect, useId, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 import { XIcon } from './icons'
 
 export interface ModalProps {
@@ -12,6 +13,12 @@ export interface ModalProps {
 export function Modal({ open, onClose, title, description, children }: ModalProps) {
   const titleId = useId()
   const descriptionId = useId()
+  const dialogRef = useRef<HTMLDivElement>(null)
+
+  useFocusTrap(dialogRef, {
+    active: open,
+    onEscape: onClose,
+  })
 
   useEffect(() => {
     if (!open) return
@@ -19,18 +26,10 @@ export function Modal({ open, onClose, title, description, children }: ModalProp
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
 
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        onClose()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
     return () => {
       document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) {
     return null
@@ -42,12 +41,14 @@ export function Modal({ open, onClose, title, description, children }: ModalProp
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        className="modal-sheet-in max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-2xl sm:rounded-2xl"
+        className="modal-sheet-in max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -64,7 +65,7 @@ export function Modal({ open, onClose, title, description, children }: ModalProp
             type="button"
             onClick={onClose}
             aria-label="Cerrar ventana"
-            className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-ink-500 transition-colors hover:bg-canvas hover:text-ink-900"
+            className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-ink-500 transition-colors hover:bg-canvas hover:text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
           >
             <XIcon className="h-5 w-5" />
           </button>
