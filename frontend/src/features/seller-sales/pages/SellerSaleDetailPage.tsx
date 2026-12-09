@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Countdown, Modal, Skeleton } from '../../../shared/components'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorSaleSchedule } from '../../../shared/utils/format'
 import { useHealth } from '../../auth/hooks'
@@ -72,6 +73,10 @@ export function SellerSaleDetailPage() {
     return [...items].sort((a, b) => a.display_order - b.display_order)
   }, [saleQuery.data?.items])
 
+  usePageTitle(
+    saleQuery.data ? `${saleQuery.data.title} · Gestionar venta` : 'Gestionar venta',
+  )
+
   if (!saleId) {
     return (
       <Alert variant="error" title="Venta no especificada">
@@ -82,7 +87,8 @@ export function SellerSaleDetailPage() {
 
   if (saleQuery.isPending) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Cargando gestión de venta…</span>
         <Skeleton className="h-10 w-40 rounded-xl" />
         <Skeleton className="h-48 w-full rounded-2xl" />
         <Skeleton className="h-64 w-full rounded-2xl" />

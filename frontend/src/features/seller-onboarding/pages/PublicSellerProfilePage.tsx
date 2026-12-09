@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../../api/client'
 import { Alert, Badge, Skeleton } from '../../../shared/components'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
 import { usePublicSellerProfile } from '../api'
@@ -15,9 +16,18 @@ export function PublicSellerProfilePage() {
   const profileQuery = usePublicSellerProfile(id)
   const salesQuery = usePublicSales({ scope: 'today', sellerId: id })
 
+  usePageTitle(
+    profileQuery.data
+      ? profileQuery.data.venture_name
+      : profileQuery.isError
+        ? 'Emprendimiento no disponible'
+        : 'Perfil de emprendimiento',
+  )
+
   if (profileQuery.isPending) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Cargando perfil del emprendimiento…</span>
         <Skeleton className="h-44 w-full rounded-2xl" />
         <Skeleton className="h-28 w-full rounded-2xl" />
       </div>
@@ -100,7 +110,8 @@ export function PublicSellerProfilePage() {
         <h2 className="text-lg font-extrabold text-ink-900">Ventas de hoy / próximas</h2>
 
         {salesQuery.isPending ? (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-3" role="status" aria-live="polite" aria-busy="true">
+            <span className="sr-only">Cargando ventas del emprendimiento…</span>
             <Skeleton className="h-52 w-full rounded-2xl" />
           </div>
         ) : salesQuery.isError ? (

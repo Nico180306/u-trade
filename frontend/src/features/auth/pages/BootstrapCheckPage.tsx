@@ -4,12 +4,14 @@ import { getCsrfToken } from '../../../api/client'
 import { useAuthModal } from '../../../app/authModalContext'
 import { Alert, Badge, Button, Skeleton } from '../../../shared/components'
 import { useOnlineStatus } from '../../../shared/hooks/useOnlineStatus'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTimeWithSeconds } from '../../../shared/utils/format'
 import { fetchCsrfCookie } from '../api'
 import { useCurrentUser, useHealth, useLogout } from '../hooks'
 
 export function BootstrapCheckPage() {
+  usePageTitle('Estado del sistema')
   const { openAuthModal } = useAuthModal()
   const isOnline = useOnlineStatus()
   const healthQuery = useHealth()
@@ -37,7 +39,7 @@ export function BootstrapCheckPage() {
 
   return (
     <div className="space-y-5">
-      <header className="space-y-1">
+      <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-bold tracking-tight text-slate-950">
             Verificación de Bootstrap
@@ -50,7 +52,7 @@ export function BootstrapCheckPage() {
           Diagnóstico de salud del backend, hora del servidor en Ecuador, cookie CSRF y
           persistencia de sesión Django.
         </p>
-      </header>
+      </div>
 
       {/* Health check */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
@@ -68,7 +70,8 @@ export function BootstrapCheckPage() {
 
         <div className="mt-3">
           {healthQuery.isPending ? (
-            <div className="space-y-2">
+            <div className="space-y-2" role="status" aria-live="polite" aria-busy="true">
+              <span className="sr-only">Consultando salud de la API…</span>
               <Skeleton className="h-5 w-40" />
               <Skeleton className="h-5 w-64" />
             </div>

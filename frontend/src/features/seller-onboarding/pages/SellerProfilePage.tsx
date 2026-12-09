@@ -9,6 +9,7 @@ import {
   Skeleton,
   Textarea,
 } from '../../../shared/components'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
 import {
@@ -224,10 +225,16 @@ function SellerProfileEditForm({ profile }: SellerProfileFormProps) {
 
 export function SellerProfilePage() {
   const sellerProfileQuery = useMySellerProfile()
+  usePageTitle(
+    sellerProfileQuery.data
+      ? `${sellerProfileQuery.data.venture_name} · Mi emprendimiento`
+      : 'Mi emprendimiento',
+  )
 
   if (sellerProfileQuery.isPending) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Cargando perfil de emprendimiento…</span>
         <Skeleton className="h-36 w-full rounded-2xl" />
         <Skeleton className="h-28 w-full rounded-2xl" />
         <Skeleton className="h-72 w-full rounded-2xl" />
@@ -280,13 +287,13 @@ export function SellerProfilePage() {
           </Link>
           <Link
             to={`/sellers/${profile.id}`}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-ink-500 bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
           >
             Ver mi perfil público
           </Link>
           <Link
             to="/profile"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-ink-500 bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
           >
             Mi cuenta personal
           </Link>

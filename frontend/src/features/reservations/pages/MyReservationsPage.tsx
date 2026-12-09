@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Badge, Button, Countdown, Skeleton } from '../../../shared/components'
 import { useOnlineStatus } from '../../../shared/hooks/useOnlineStatus'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
+import { useRovingTabs } from '../../../shared/hooks/useRovingTabIndex'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import {
   formatEcuadorDateTime,
@@ -20,6 +22,7 @@ import {
 } from '../constants'
 
 type ReservationsTab = 'active' | 'history'
+const RESERVATIONS_TABS: readonly ReservationsTab[] = ['active', 'history']
 
 function summarizeItems(reservation: Reservation): string {
   if (reservation.items.length === 0) {
@@ -36,7 +39,13 @@ function summarizeItems(reservation: Reservation): string {
 }
 
 export function MyReservationsPage() {
+  usePageTitle('Mis pedidos')
   const [activeTab, setActiveTab] = useState<ReservationsTab>('active')
+  const { setTabRef, handleTabKeyDown } = useRovingTabs(
+    RESERVATIONS_TABS,
+    activeTab,
+    setActiveTab,
+  )
   const isOnline = useOnlineStatus()
   const { data: user } = useCurrentUser()
   const reservationsQuery = useMyReservations()
@@ -59,10 +68,19 @@ export function MyReservationsPage() {
 
   const visibleList = activeTab === 'active' ? activeList : historyList
   const serverTimeIso = reservationsQuery.data?.server_time ?? null
+  const statusAnnouncement = reservationsQuery.isPending
+    ? 'Cargando tus pedidos…'
+    : reservationsQuery.isError
+      ? ''
+      : visibleList.length === 0
+        ? activeTab === 'active'
+          ? 'No tienes reservas activas.'
+          : 'No tienes pedidos en tu historial.'
+        : `${visibleList.length} ${visibleList.length === 1 ? 'pedido' : 'pedidos'} en ${activeTab === 'active' ? 'activas' : 'historial'}.`
 
   return (
     <div className="space-y-5">
-      <header className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
+      <div className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h1 className="text-xl font-extrabold tracking-tight text-ink-900">Mis pedidos</h1>
@@ -82,17 +100,20 @@ export function MyReservationsPage() {
         <div
           role="tablist"
           aria-label="Filtrar mis pedidos"
-          className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl bg-canvas p-1"
+          className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl border border-slate-300 bg-canvas p-1"
         >
           <button
+            ref={setTabRef('active')}
             type="button"
             role="tab"
             id="tab-active-reservations"
             aria-selected={activeTab === 'active'}
             aria-controls="panel-reservations"
+            tabIndex={activeTab === 'active' ? 0 : -1}
             onClick={() => setActiveTab('active')}
+            onKeyDown={handleTabKeyDown}
             className={[
-              'min-h-11 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors',
+              'min-h-11 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
               activeTab === 'active'
                 ? 'bg-surface text-ink-900 shadow-xs'
                 : 'text-ink-700 hover:text-ink-900',
@@ -101,14 +122,17 @@ export function MyReservationsPage() {
             Activas ({activeList.length})
           </button>
           <button
+            ref={setTabRef('history')}
             type="button"
             role="tab"
             id="tab-history-reservations"
             aria-selected={activeTab === 'history'}
             aria-controls="panel-reservations"
+            tabIndex={activeTab === 'history' ? 0 : -1}
             onClick={() => setActiveTab('history')}
+            onKeyDown={handleTabKeyDown}
             className={[
-              'min-h-11 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors',
+              'min-h-11 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
               activeTab === 'history'
                 ? 'bg-surface text-ink-900 shadow-xs'
                 : 'text-ink-700 hover:text-ink-900',
@@ -117,7 +141,11 @@ export function MyReservationsPage() {
             Historial ({historyList.length})
           </button>
         </div>
-      </header>
+      </div>
+
+      <p role="status" aria-live="polite" className="sr-only">
+        {statusAnnouncement}
+      </p>
 
       {isShowingOfflineCache && (
         <Alert variant="warning" title="Modo sin conexión · Copia local">
@@ -132,7 +160,7 @@ export function MyReservationsPage() {
       )}
 
       {reservationsQuery.isPending ? (
-        <div className="space-y-3">
+        <div className="space-y-3" aria-busy="true" aria-label="Cargando pedidos">
           <Skeleton className="h-44 w-full rounded-2xl" />
           <Skeleton className="h-44 w-full rounded-2xl" />
         </div>
@@ -164,7 +192,8 @@ export function MyReservationsPage() {
           aria-labelledby={
             activeTab === 'active' ? 'tab-active-reservations' : 'tab-history-reservations'
           }
-          className="space-y-3"
+          tabIndex={0}
+          className="space-y-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
         >
           {visibleList.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-line bg-surface p-6 text-center shadow-xs">
@@ -295,7 +324,7 @@ export function MyReservationsPage() {
 
                     <Link
                       to={`/my-reservations/${reservation.id}`}
-                      className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
+                      className="inline-flex min-h-11 items-center justify-center rounded-xl border border-ink-500 bg-surface px-4 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
                     >
                       Ver detalle
                     </Link>

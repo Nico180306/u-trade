@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuthModal } from '../../../app/authModalContext'
 import { useCurrentUser } from '../../auth/hooks'
 import { Alert, Button, Skeleton } from '../../../shared/components'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { usePublicSales } from '../api'
 import { PublicSaleCard } from '../components/PublicSaleCard'
@@ -17,6 +18,7 @@ const FILTERS: Array<{ value: FilterValue; label: string }> = [
 ]
 
 export function TodaySalesPage() {
+  usePageTitle('Catálogo')
   const [filter, setFilter] = useState<FilterValue>('ALL')
   const { openAuthModal } = useAuthModal()
   const { data: user } = useCurrentUser()
@@ -25,9 +27,17 @@ export function TodaySalesPage() {
     phase: filter === 'ALL' ? undefined : filter,
   })
 
+  const salesStatusMessage = salesQuery.isPending
+    ? 'Cargando ventas de hoy…'
+    : salesQuery.isError
+      ? ''
+      : salesQuery.data.results.length === 0
+        ? 'No hay ventas activas o próximas para hoy.'
+        : `${salesQuery.data.results.length} ${salesQuery.data.results.length === 1 ? 'venta disponible' : 'ventas disponibles'}.`
+
   return (
     <div className="space-y-5">
-      <header className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Hoy en el campus</p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink-900">Ventas de hoy</h1>
@@ -43,7 +53,7 @@ export function TodaySalesPage() {
         {user ? (
           <Link
             to={user.is_seller ? '/seller/sales' : '/profile'}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink-900"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-ink-500 bg-surface px-3 text-sm font-semibold text-ink-900 transition-colors hover:bg-canvas"
           >
             {user.is_seller ? 'Mis ventas' : 'Mi perfil'}
           </Link>
@@ -52,7 +62,7 @@ export function TodaySalesPage() {
             Iniciar sesión
           </Button>
         )}
-      </header>
+      </div>
 
       <div className="grid grid-cols-3 gap-2" role="group" aria-label="Filtrar ventas por fase">
         {FILTERS.map((option) => {
@@ -64,10 +74,10 @@ export function TodaySalesPage() {
               aria-pressed={isSelected}
               onClick={() => setFilter(option.value)}
               className={[
-                'min-h-11 rounded-xl border px-2 text-sm font-semibold transition-colors',
+                'min-h-11 cursor-pointer rounded-xl border px-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
                 isSelected
                   ? 'border-brand-700 bg-brand-700 text-white'
-                  : 'border-line bg-surface text-ink-700 hover:bg-canvas',
+                  : 'border-ink-500 bg-surface text-ink-700 hover:bg-canvas',
               ].join(' ')}
             >
               {option.label}
@@ -76,8 +86,12 @@ export function TodaySalesPage() {
         })}
       </div>
 
+      <p role="status" aria-live="polite" className="sr-only">
+        {salesStatusMessage}
+      </p>
+
       {salesQuery.isPending ? (
-        <div className="space-y-4" aria-label="Cargando ventas">
+        <div className="space-y-4" aria-busy="true" aria-label="Cargando ventas">
           <Skeleton className="h-72 w-full rounded-2xl" />
           <Skeleton className="h-72 w-full rounded-2xl" />
         </div>

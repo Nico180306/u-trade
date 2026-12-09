@@ -85,18 +85,7 @@ export function RegisterForm({
 
     if (Object.keys(nextFieldErrors).length > 0) {
       setClientFieldErrors(nextFieldErrors)
-      if (nextFieldErrors.full_name || nextFieldErrors.email || nextFieldErrors.password) {
-        setClientError(
-          nextFieldErrors.full_name ??
-            nextFieldErrors.email ??
-            nextFieldErrors.password ??
-            'Revisa los requisitos del formulario antes de continuar.',
-        )
-      } else {
-        setClientError(
-          'Debes aceptar los Términos de Uso y la Política de Privacidad (LOPDP) para crear tu cuenta.',
-        )
-      }
+      setClientError(null)
 
       const firstInvalidField = nextFieldErrors.full_name
         ? fullNameRef.current
@@ -134,9 +123,18 @@ export function RegisterForm({
     )
   }
 
+  const hasServerFieldErrors = Boolean(
+    serverFieldErrors.full_name ||
+      serverFieldErrors.email ||
+      serverFieldErrors.phone_number ||
+      serverFieldErrors.password ||
+      serverFieldErrors.accept_terms ||
+      serverFieldErrors.accept_privacy,
+  )
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      {(clientError || registerMutation.isError) && (
+      {(clientError || (registerMutation.isError && !hasServerFieldErrors)) && (
         <Alert variant="error">
           {clientError ?? getErrorMessage(registerMutation.error)}
         </Alert>
@@ -262,10 +260,10 @@ export function RegisterForm({
                 if (clientError) setClientError(null)
               }}
               className={[
-                'mt-0.5 h-5 w-5 shrink-0 rounded text-slate-900 accent-slate-900 focus:outline-none focus:ring-2',
+                'mt-0.5 h-5 w-5 shrink-0 rounded text-slate-900 accent-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2',
                 termsError
-                  ? 'border-rose-500 ring-2 ring-rose-200 focus:ring-rose-300'
-                  : 'border-slate-300 focus:ring-slate-300',
+                  ? 'border-feedback-error focus-visible:outline-feedback-error'
+                  : 'border-slate-500 focus-visible:outline-brand-700',
               ].join(' ')}
               required
             />
@@ -275,7 +273,7 @@ export function RegisterForm({
             </span>
           </label>
           {termsError && (
-            <p id={termsErrorId} role="alert" className="px-1 text-xs font-medium text-rose-600">
+            <p id={termsErrorId} className="px-1 text-xs font-medium text-feedback-error">
               {termsError}
             </p>
           )}
@@ -308,10 +306,10 @@ export function RegisterForm({
                 if (clientError) setClientError(null)
               }}
               className={[
-                'mt-0.5 h-5 w-5 shrink-0 rounded text-slate-900 accent-slate-900 focus:outline-none focus:ring-2',
+                'mt-0.5 h-5 w-5 shrink-0 rounded text-slate-900 accent-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2',
                 privacyError
-                  ? 'border-rose-500 ring-2 ring-rose-200 focus:ring-rose-300'
-                  : 'border-slate-300 focus:ring-slate-300',
+                  ? 'border-feedback-error focus-visible:outline-feedback-error'
+                  : 'border-slate-500 focus-visible:outline-brand-700',
               ].join(' ')}
               required
             />
@@ -321,7 +319,7 @@ export function RegisterForm({
             </span>
           </label>
           {privacyError && (
-            <p id={privacyErrorId} role="alert" className="px-1 text-xs font-medium text-rose-600">
+            <p id={privacyErrorId} className="px-1 text-xs font-medium text-feedback-error">
               {privacyError}
             </p>
           )}

@@ -29,9 +29,13 @@ export function BuyerPenaltiesSection() {
   if (penaltiesQuery.isPending) {
     return (
       <section
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
         aria-label="Cargando strikes y disputas"
         className="space-y-3 rounded-2xl border border-line bg-surface p-5 shadow-xs"
       >
+        <span className="sr-only">Cargando historial de strikes y disputas…</span>
         <Skeleton className="h-7 w-48 rounded-lg" />
         <Skeleton className="h-20 w-full rounded-xl" />
         <Skeleton className="h-36 w-full rounded-xl" />

@@ -1,20 +1,41 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Button, Input } from '../../../shared/components'
+import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { usePasswordResetRequest } from '../hooks'
+import { isValidEmailFormat } from '../utils/passwordValidation'
 
 export function ForgotPasswordPage() {
+  usePageTitle('Recuperar contraseña')
   const [email, setEmail] = useState('')
+  const [clientEmailError, setClientEmailError] = useState<string | undefined>()
   const [submitted, setSubmitted] = useState(false)
+  const emailRef = useRef<HTMLInputElement>(null)
 
   const resetRequestMutation = usePasswordResetRequest()
   const fieldErrors = getFieldErrors(resetRequestMutation.error)
+  const emailError = clientEmailError ?? fieldErrors.email
+  const showGeneralServerAlert = resetRequestMutation.isError && !fieldErrors.email
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail) {
+      setClientEmailError('Ingresa tu correo electrónico registrado para continuar.')
+      emailRef.current?.focus()
+      return
+    }
+    if (!isValidEmailFormat(trimmedEmail)) {
+      setClientEmailError('Ingresa un correo electrónico válido con formato usuario@dominio.com.')
+      emailRef.current?.focus()
+      return
+    }
+
+    setClientEmailError(undefined)
     resetRequestMutation.mutate(
-      { email: email.trim() },
+      { email: trimmedEmail },
       {
         onSuccess: () => {
           setSubmitted(true)
@@ -38,18 +59,19 @@ export function ForgotPasswordPage() {
           </Alert>
           <Link
             to="/login"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-500 bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50"
           >
             Volver a iniciar sesión
           </Link>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
-          {resetRequestMutation.isError && (
+          {showGeneralServerAlert && (
             <Alert variant="error">{getErrorMessage(resetRequestMutation.error)}</Alert>
           )}
 
           <Input
+            ref={emailRef}
             label="Correo electrónico"
             type="email"
             name="email"
@@ -57,8 +79,12 @@ export function ForgotPasswordPage() {
             inputMode="email"
             placeholder="tu.correo@ejemplo.com"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            error={fieldErrors.email}
+            onChange={(event) => {
+              setEmail(event.target.value)
+              if (clientEmailError) setClientEmailError(undefined)
+              if (resetRequestMutation.isError) resetRequestMutation.reset()
+            }}
+            error={emailError}
             required
           />
 

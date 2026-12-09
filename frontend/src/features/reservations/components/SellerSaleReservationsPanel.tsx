@@ -221,7 +221,7 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
                 'inline-flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-xs font-semibold transition-colors',
                 isActive
                   ? 'bg-brand-700 text-white'
-                  : 'border border-line bg-canvas text-ink-700 hover:bg-slate-100 hover:text-ink-900',
+                  : 'border border-ink-500 bg-canvas text-ink-700 hover:bg-slate-100 hover:text-ink-900',
               ].join(' ')}
             >
               {option.label} ({option.count})
@@ -231,7 +231,8 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
       </div>
 
       {reservationsQuery.isPending ? (
-        <div className="space-y-3">
+        <div className="space-y-3" role="status" aria-live="polite" aria-busy="true">
+          <span className="sr-only">Cargando reservas de la venta…</span>
           <Skeleton className="h-32 w-full rounded-xl" />
           <Skeleton className="h-32 w-full rounded-xl" />
         </div>
