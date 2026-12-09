@@ -36,8 +36,8 @@ export function Textarea({
           'min-h-24 w-full rounded-xl border bg-surface px-3.5 py-2.5 text-base text-ink-900 placeholder:text-ink-500',
           'transition-colors focus:outline-none focus:ring-2',
           error
-            ? 'border-feedback-error focus:border-feedback-error focus:ring-rose-200'
-            : 'border-line focus:border-brand-700 focus:ring-brand-100',
+            ? 'border-feedback-error focus:border-feedback-error focus:ring-feedback-error'
+            : 'border-line-strong focus:border-brand-700 focus:ring-brand-500',
           'disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-500',
           className,
         ]

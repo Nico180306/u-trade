@@ -17,7 +17,7 @@ export function PasswordInput(props: PasswordInputProps) {
           onClick={() => setIsVisible((visible) => !visible)}
           aria-label={isVisible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
           aria-pressed={isVisible}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink-500 transition-colors hover:text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-100"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink-500 transition-colors hover:text-ink-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
         >
           {isVisible ? <EyeOffIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
         </button>

@@ -3,9 +3,38 @@ export interface ProgressStepsProps {
   /** Índice del paso actual; con steps.length todos quedan completados. */
   currentIndex: number
   label: string
+  variant?: 'full' | 'compact'
 }
 
-export function ProgressSteps({ steps, currentIndex, label }: ProgressStepsProps) {
+export function ProgressSteps({ steps, currentIndex, label, variant = 'full' }: ProgressStepsProps) {
+  if (variant === 'compact') {
+    const stepNumber = Math.min(currentIndex + 1, steps.length)
+    const currentLabel = steps[Math.min(currentIndex, steps.length - 1)]
+    return (
+      <div>
+        <p className="text-xs text-ink-500">
+          Paso {stepNumber} de {steps.length} · <span className="font-semibold text-ink-700">{currentLabel}</span>
+        </p>
+        <div
+          role="progressbar"
+          aria-label={label}
+          aria-valuemin={1}
+          aria-valuemax={steps.length}
+          aria-valuenow={stepNumber}
+          aria-valuetext={`Paso ${stepNumber} de ${steps.length}: ${currentLabel}`}
+          className="mt-1.5 flex gap-1"
+        >
+          {steps.map((step, index) => (
+            <span
+              key={step}
+              className={`h-1 flex-1 rounded-full transition-colors duration-300 ${index < stepNumber ? 'bg-brand-500' : 'bg-line'}`}
+            />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <ol aria-label={label} className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
       {steps.map((step, index) => {

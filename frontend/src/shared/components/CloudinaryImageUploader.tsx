@@ -5,6 +5,7 @@ import { getErrorMessage } from '../utils/errorMessages'
 import { Alert } from './Alert'
 import { Badge } from './Badge'
 import { Button } from './Button'
+import { AlertCircleIcon, CameraIcon, ImagePlusIcon, TrashIcon } from './icons'
 
 export type CloudinaryUploadPurpose = components['schemas']['UploadPurposeEnum']
 export type CloudinaryUploadSignatureResponse = components['schemas']['UploadSignature']
@@ -33,6 +34,12 @@ export interface CloudinaryImageUploaderProps {
   hint?: string
   id?: string
   className?: string
+  /**
+   * default: miniatura + botones (logos y otros usos).
+   * tile: zona 4:3 tocable con "Añadir foto"; con imagen, botones Cambiar y Quitar encima.
+   * Solo cambia la presentación: la validación y la subida son las mismas.
+   */
+  variant?: 'default' | 'tile'
 }
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
@@ -75,6 +82,7 @@ export function CloudinaryImageUploader({
   hint = 'Formatos permitidos: JPG, PNG o WebP. Tamaño máximo: 3 MB.',
   id,
   className = '',
+  variant = 'default',
 }: CloudinaryImageUploaderProps) {
   const generatedId = useId()
   const inputId = id ?? generatedId
@@ -273,6 +281,101 @@ export function CloudinaryImageUploader({
     label ?? (isLogo ? 'Logo del emprendimiento' : 'Foto del producto')
   const previewSrc = localPreviewUrl ?? uploadedUrl ?? currentImageUrl ?? null
 
+  function clearImage() {
+    replaceLocalPreview(null)
+    setUploadedUrl(null)
+    setErrorMessage(null)
+    setStatusMessage(null)
+    onClear?.()
+  }
+
+  if (variant === 'tile') {
+    const pickDisabled = disabled || isUploading
+    const circleButton =
+      'flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-surface/95 text-ink-900 shadow-soft backdrop-blur-sm transition duration-150 hover:bg-surface active:scale-95 disabled:cursor-not-allowed disabled:opacity-60'
+
+    return (
+      <div className={['flex flex-col gap-1.5', className].filter(Boolean).join(' ')}>
+        <input
+          ref={fileInputRef}
+          id={inputId}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={pickDisabled}
+          aria-describedby={messageId}
+          aria-invalid={errorMessage ? true : undefined}
+          aria-label={label ?? 'Foto del producto (opcional)'}
+          onChange={(event) => void handleFileChange(event)}
+          className="sr-only"
+        />
+
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-brand-50/60">
+          {previewSrc ? (
+            <>
+              <img src={previewSrc} alt={effectiveLabel} className="h-full w-full object-cover" />
+              {!isUploading && (
+                <div className="absolute right-3 bottom-3 flex gap-2">
+                  <button
+                    type="button"
+                    aria-label="Cambiar foto"
+                    disabled={pickDisabled}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={circleButton}
+                  >
+                    <CameraIcon aria-hidden="true" className="h-5 w-5" />
+                  </button>
+                  {onClear && (
+                    <button
+                      type="button"
+                      aria-label="Quitar foto"
+                      disabled={pickDisabled}
+                      onClick={clearImage}
+                      className={`${circleButton} text-feedback-error`}
+                    >
+                      <TrashIcon aria-hidden="true" className="h-5 w-5" />
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={pickDisabled}
+              onClick={() => fileInputRef.current?.click()}
+              className={[
+                'flex h-full w-full cursor-pointer flex-col items-center justify-center gap-2 text-brand-700 transition duration-150 hover:bg-brand-50 active:scale-[0.99] disabled:cursor-not-allowed',
+                errorMessage ? 'ring-2 ring-feedback-error ring-inset' : 'ring-1 ring-line-strong ring-inset',
+                'rounded-2xl',
+              ].join(' ')}
+            >
+              <ImagePlusIcon aria-hidden="true" className="h-8 w-8" />
+              <span className="text-sm font-semibold">Añadir foto (opcional)</span>
+            </button>
+          )}
+
+          {isUploading && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink-900/50 text-sm font-semibold text-white">
+              <span aria-hidden="true" className="h-7 w-7 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              Subiendo foto…
+            </div>
+          )}
+        </div>
+
+        <p id={messageId} aria-live="polite" className="text-[13px]">
+          {errorMessage ? (
+            <span className="flex items-start gap-1.5 font-medium text-feedback-error">
+              <AlertCircleIcon aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              {errorMessage}
+            </span>
+          ) : (
+            <span className="text-ink-500">{hint}</span>
+          )}
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className={['flex flex-col gap-2', className].filter(Boolean).join(' ')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -347,13 +450,7 @@ export function CloudinaryImageUploader({
                   variant="ghost"
                   size="md"
                   disabled={disabled}
-                  onClick={() => {
-                    replaceLocalPreview(null)
-                    setUploadedUrl(null)
-                    setErrorMessage(null)
-                    setStatusMessage(null)
-                    onClear()
-                  }}
+                  onClick={clearImage}
                 >
                   Quitar
                 </Button>

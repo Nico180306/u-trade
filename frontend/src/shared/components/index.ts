@@ -1,5 +1,6 @@
 export { Alert, type AlertProps, type AlertVariant } from './Alert'
 export { Badge, type BadgeProps, type BadgeVariant } from './Badge'
+export { BottomSheet, type BottomSheetProps } from './BottomSheet'
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button'
 export {
   CloudinaryImageUploader,

@@ -38,11 +38,11 @@ export function Input({
           aria-invalid={error ? true : undefined}
           aria-describedby={error || hint ? messageId : undefined}
           className={[
-            'min-h-11 w-full rounded-xl border bg-surface px-3.5 text-base text-ink-900 placeholder:text-ink-500/70',
+            'min-h-11 w-full rounded-xl border bg-surface px-3.5 text-base text-ink-900 placeholder:text-ink-500',
             'transition-colors focus:outline-none focus:ring-2',
             error
-              ? 'border-feedback-error focus:border-feedback-error focus:ring-feedback-error-bg'
-              : 'border-line focus:border-brand-500 focus:ring-brand-100',
+              ? 'border-feedback-error focus:border-feedback-error focus:ring-feedback-error'
+              : 'border-line-strong focus:border-brand-500 focus:ring-brand-500',
             'disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-500',
             endAdornment ? 'pr-12' : '',
             className,

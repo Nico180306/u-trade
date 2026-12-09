@@ -19,6 +19,10 @@
   --color-surface: #ffffff;
   --color-canvas: #f4f7f5;
   --color-line: #d9e2dd;
+  /* Bordes de campos (inputs, casillas): 3.5:1 sobre blanco, cumple el mínimo de 3:1. */
+  --color-line-strong: #7d8b87;
+  /* Estrellas de calificación: 3.5:1 sobre blanco (accent-500 solo llega a 2.1:1). */
+  --color-star: #c27803;
 
   --color-stock-available: #18794e;
   --color-stock-low: #8a5200;
@@ -31,6 +35,9 @@
   --color-feedback-error-bg: #fef3f2;
   --color-feedback-success: #067647;
   --color-feedback-success-bg: #ecfdf3;
+
+  --shadow-soft: 0 4px 24px rgba(15, 92, 69, 0.08);
+  --shadow-bar: 0 -8px 24px rgba(15, 92, 69, 0.1);
 
   --font-sans: "Atkinson Hyperlegible", "Trebuchet MS", sans-serif;
   --font-display: "Outfit", "Atkinson Hyperlegible", sans-serif;
@@ -144,6 +151,106 @@
   animation: modal-sheet-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Bottom sheet: entra desde abajo (250 ms) sobre un overlay que aparece. */
+@keyframes sheet-slide-up {
+  from { transform: translateY(100%); }
+}
+
+.sheet-backdrop-in {
+  animation: modal-backdrop-fade 200ms ease-out;
+}
+
+.sheet-slide-up {
+  animation: sheet-slide-up 250ms ease-out;
+}
+
+@media (min-width: 640px) {
+  .sheet-slide-up {
+    animation: modal-sheet-rise 250ms ease-out;
+  }
+}
+
+/* Casilla sin marcar al intentar confirmar. */
+@keyframes consent-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+.consent-shake {
+  animation: consent-shake 360ms ease-in-out;
+}
+
+/* Tarjetas del feed: aparición escalonada (el retraso lo pone cada <li>). */
+@keyframes card-enter-up {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.card-enter {
+  animation: card-enter-up 250ms ease-out both;
+}
+
+/* Corazón de favoritos al guardar. */
+@keyframes heart-pop-scale {
+  50% { transform: scale(1.25); }
+}
+
+.heart-pop {
+  animation: heart-pop-scale 200ms ease-out;
+}
+
+/* Éxito de reserva: check que aparece (0 → 1.15 → 1) y confeti breve (una sola vez). */
+@keyframes badge-pop-in {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+.badge-pop {
+  animation: badge-pop-in 300ms ease-out 150ms both;
+}
+
+/* Foto de perfil recién cambiada: rebote breve. */
+@keyframes avatar-pop-scale {
+  50% { transform: scale(1.06); }
+}
+
+.avatar-pop {
+  animation: avatar-pop-scale 200ms ease-out;
+}
+
+@keyframes confetti-fall {
+  0% { opacity: 0; transform: translateY(-12px); }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(210px) rotate(260deg); }
+}
+
+.confetti-piece {
+  opacity: 0;
+  animation: confetti-fall 1500ms ease-in both;
+}
+
+/* Cambio de paso en un flujo (correo → código): entra deslizándose desde la derecha. */
+@keyframes step-slide-in-x {
+  from { opacity: 0; transform: translateX(16px); }
+}
+
+.step-slide-in {
+  animation: step-slide-in-x 200ms ease-out;
+}
+
+/* Check que aparece al marcar. */
+@keyframes check-pop-in {
+  from { transform: scale(0.4); opacity: 0; }
+}
+
+.check-pop {
+  animation: check-pop-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 @keyframes auth-form-swap {
   from { opacity: 0; transform: translateY(8px); }
 }
@@ -255,6 +362,14 @@
   animation: progress-breathe 1.6s ease-in-out infinite;
 }
 
+@keyframes total-change {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+.total-change {
+  animation: total-change 180ms ease-out;
+}
+
 @keyframes mascot-blink {
   0%, 92%, 100% { transform: scaleY(1); }
   95% { transform: scaleY(0.1); }
@@ -277,12 +392,22 @@
 
   .modal-backdrop-in,
   .modal-sheet-in,
+  .sheet-backdrop-in,
+  .sheet-slide-up,
+  .consent-shake,
+  .check-pop,
+  .card-enter,
+  .heart-pop,
+  .step-slide-in,
+  .badge-pop,
+  .avatar-pop,
   .auth-form-enter,
   .auth-mascot .mascot-eyes,
   .walker-wave,
   .auth-mascot .mascot-wave,
   .success-pop,
-  .progress-current {
+  .progress-current,
+  .total-change {
     animation: none;
   }
 
@@ -291,5 +416,72 @@
   .walker-swing,
   .walker-swing-reverse {
     animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti-piece {
+    display: none;
+  }
+}
+
+/* Alto de la barra superior (56 px + zona segura): lo usan los bloques fijos bajo el header. */
+:root {
+  --header-h: calc(3.5rem + env(safe-area-inset-top));
+}
+
+/* Foco visible por defecto en todo lo interactivo: brand-500 da 4.9:1 sobre blanco (mínimo 3:1). */
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+}
+
+/* Barra inferior: "pop" del contador de Mis pedidos. */
+/* Indicador verde compartido: se desliza a la pestaña activa con un leve sobrepaso (rebote). */
+.nav-indicator {
+  transition:
+    transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 200ms ease-out;
+}
+
+/* Rebote al activar: la píldora (o el círculo de Vender) se aplasta, crece un poco y se asienta. */
+@keyframes nav-bounce-pop {
+  0% { transform: scale(0.85); }
+  55% { transform: scale(1.08) translateY(-2px); }
+  100% { transform: scale(1); }
+}
+
+.nav-bounce {
+  animation: nav-bounce-pop 250ms ease-out;
+}
+
+/* Saltito del ícono que se activa, sincronizado con la píldora. */
+@keyframes nav-icon-hop-up {
+  40% { transform: translateY(-3px); }
+}
+
+.nav-icon-hop {
+  animation: nav-icon-hop-up 250ms ease-out;
+}
+
+@keyframes badge-bump-scale {
+  50% { transform: scale(1.2); }
+}
+
+.badge-bump {
+  animation: badge-bump-scale 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-bounce,
+  .nav-icon-hop,
+  .badge-bump {
+    animation: none;
+  }
+
+  .nav-indicator {
+    transition: opacity 150ms linear;
   }
 }
