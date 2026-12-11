@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../../api/client'
-import { Alert, Badge, Button, Input, ProgressSteps, Skeleton, Textarea } from '../../../shared/components'
+import { Alert, Badge, Button, Input, PageHero, ProgressSteps, Skeleton, Textarea } from '../../../shared/components'
 import { ArrowRightIcon, ClockIcon, ShieldCheckIcon } from '../../../shared/components/icons'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import {
@@ -112,7 +112,7 @@ function StepUisekVerification({ defaultEmail }: StepUisekVerificationProps) {
   const step = sentOtpMeta ? 1 : 0
 
   return (
-    <div className="flex min-h-[calc(100dvh-13rem)] flex-col justify-center gap-5 pb-2">
+    <div className="flex min-h-[calc(100dvh-19rem)] flex-col justify-center gap-5 pb-2">
       <section
         key={step}
         aria-labelledby="uisek-step-title"
@@ -435,7 +435,17 @@ function SellerApplicationForm({
   )
 }
 
+/** Cabecera de marca común a todos los pasos. Cada paso conserva su propio h1. */
 export function BecomeSellerPage() {
+  return (
+    <div className="space-y-5">
+      <PageHero titleAs="p" title="Quiero vender" subtitle="Tu emprendimiento en el campus UISEK" />
+      <BecomeSellerContent />
+    </div>
+  )
+}
+
+function BecomeSellerContent() {
   usePageTitle('Quiero vender')
   const userQuery = useCurrentUser()
   const user = userQuery.data

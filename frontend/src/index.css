@@ -81,11 +81,19 @@
   --color-brand-100: #d7eee4;
   --color-brand-500: #16805f;
   --color-brand-700: #0b5b45;
+  --color-brand-800: #145744;
   --color-brand-900: #12392f;
+  /* "Negro premium" de la marca: base del degradado del hero del Inicio (brand-950 → brand-800). */
+  --color-brand-950: #0f3d2e;
   /* Menta = "en vivo / disponible". Solo decorativo: nunca texto sobre blanco ni fondos grandes. */
   --color-brand-mint: #47d599;
   /* Naranja del logo = destacado / celebración. Solo decorativo (estrellas, confeti), nunca texto. */
   --color-brand-spark: #f89344;
+
+  /* Fondos de estados vacíos por pantalla. ink-900/ink-700 sobre cualquiera de ellos ≥ 6.5:1. */
+  --color-empty-mint: #e3f8ee;
+  --color-empty-peach: #fff0e4;
+  --color-empty-green: #dff0e8;
 
   --color-accent-100: #fff1d2;
   --color-accent-500: #e8a526;
@@ -116,6 +124,8 @@
 
   --shadow-soft: 0 4px 24px rgba(15, 92, 69, 0.08);
   --shadow-bar: 0 -8px 24px rgba(15, 92, 69, 0.1);
+  /* Elementos que "flotan" sobre el hero (foto decorativa, CTA blanco). */
+  --shadow-lift: 0 14px 32px -10px rgb(15 61 46 / 0.45);
 
   --font-sans: "Atkinson Hyperlegible", "Trebuchet MS", sans-serif;
   --font-display: "Outfit", "Atkinson Hyperlegible", sans-serif;
@@ -523,6 +533,40 @@
   }
 }
 
+/* Hero del Inicio: entra subiendo 12 px; el resplandor menta "respira" muy lento. */
+@keyframes hero-enter-up {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@keyframes hero-fade-in {
+  from { opacity: 0; }
+}
+
+.hero-enter {
+  animation: hero-enter-up 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hero-glow-breathe {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.8; }
+}
+
+.hero-glow {
+  opacity: 0.5;
+  animation: hero-glow-breathe 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-enter {
+    animation: hero-fade-in 100ms linear both;
+  }
+
+  .hero-glow {
+    opacity: 0.6;
+    animation: none;
+  }
+}
+
 /* Alto de la barra superior (56 px + zona segura): lo usan los bloques fijos bajo el header. */
 :root {
   --header-h: calc(3.5rem + env(safe-area-inset-top));
@@ -581,5 +625,20 @@
   :where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--color-brand-700);
     outline-offset: 2px;
+  }
+}
+
+/* Saludo del Inicio: cada línea entra con fade + 8 px, escalonada con animation-delay en línea. */
+@keyframes greeting-enter-up {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.greeting-enter {
+  animation: greeting-enter-up 250ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .greeting-enter {
+    animation: hero-fade-in 100ms linear both;
   }
 }

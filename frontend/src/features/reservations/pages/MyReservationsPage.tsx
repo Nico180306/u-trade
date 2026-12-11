@@ -136,10 +136,11 @@ export function MyReservationsPage() {
         >
           {visibleList.length === 0 ? (
             <EmptyState
-              title={isActiveTab ? 'Aún no tienes pedidos activos' : 'Todavía no tienes historial'}
+              tone="peach"
+              title={isActiveTab ? 'Aún no tienes pedidos' : 'Tu historial está vacío'}
               description={
                 isActiveTab
-                  ? 'Cuando reserves en una venta del campus, tu código de retiro aparecerá aquí.'
+                  ? 'Reserva en una venta del campus y aquí tendrás tu código de retiro.'
                   : 'Aquí verás tus pedidos entregados, cancelados o no retirados.'
               }
               actions={

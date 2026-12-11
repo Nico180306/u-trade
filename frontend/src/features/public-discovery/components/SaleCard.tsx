@@ -1,18 +1,31 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ClockIcon, MapPinIcon, StoreIcon } from '../../../shared/components/icons'
+import {
+  ArrowUpRightIcon,
+  ClockIcon,
+  FlameIcon,
+  MapPinIcon,
+  PackageIcon,
+  StoreIcon,
+} from '../../../shared/components/icons'
+import { m, tapSpring } from '../../../shared/lib/motion'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { formatUSD } from '../../../shared/utils/format'
 import type { PublicSaleSummary } from '../api'
-import { getSaleTiming } from '../saleTiming'
+import { getSaleTiming, getShortTiming } from '../saleTiming'
 import { FavoriteButton } from './FavoriteButton'
 import { MetaLine, type MetaLineItem } from './MetaLine'
 import { SellerMini } from './SellerMini'
 import { StatusChip } from './StatusChip'
+import { TimeChip } from './TimeChip'
 
 export interface SaleCardProps {
   sale: PublicSaleSummary
   serverTime: string
+  /** `featured`: tarjeta de 260 px del carrusel "Destacadas" del Inicio. */
+  variant?: 'default' | 'featured'
+  /** Solo la primera imagen visible se carga sin lazy. */
+  eagerImage?: boolean
 }
 
 /** Umbral para avisar "Quedan N" en la tarjeta. */
@@ -23,7 +36,7 @@ function shortLocation(locationText: string): string {
   return locationText.split(/\s[·|–-]\s|,/)[0].trim() || locationText
 }
 
-function CoverImage({ url, alt, muted }: { url: string | null; alt: string; muted: boolean }) {
+function CoverImage({ url, alt, muted, eager = false }: { url: string | null; alt: string; muted: boolean; eager?: boolean }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
 
   if (!url || failedUrl === url) {
@@ -38,7 +51,7 @@ function CoverImage({ url, alt, muted }: { url: string | null; alt: string; mute
     <img
       src={url}
       alt={alt}
-      loading="lazy"
+      loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       onError={() => setFailedUrl(url)}
       className={`h-full w-full object-cover transition duration-200 ${muted ? 'grayscale' : ''}`}
@@ -46,7 +59,12 @@ function CoverImage({ url, alt, muted }: { url: string | null; alt: string; mute
   )
 }
 
-export function SaleCard({ sale, serverTime }: SaleCardProps) {
+export function SaleCard({ sale, serverTime, variant = 'default', eagerImage = false }: SaleCardProps) {
+  if (variant === 'featured') return <FeaturedSaleCard sale={sale} serverTime={serverTime} eagerImage={eagerImage} />
+  return <DefaultSaleCard sale={sale} serverTime={serverTime} />
+}
+
+function DefaultSaleCard({ sale, serverTime }: Pick<SaleCardProps, 'sale' | 'serverTime'>) {
   const { nowMs } = useServerClock(serverTime, 1000)
   const timing = getSaleTiming(sale.phase, sale.starts_at, sale.ends_at, nowMs)
 
@@ -128,5 +146,79 @@ export function SaleCard({ sale, serverTime }: SaleCardProps) {
       {/* Hermano del enlace (no dentro): un botón dentro de un <a> no es válido y rompería la navegación. */}
       <FavoriteButton saleId={sale.id} saleTitle={sale.title} className="absolute top-3 right-3" />
     </div>
+  )
+}
+
+/**
+ * Tarjeta destacada (carrusel del Inicio): 260 px, foto 4:3, UN chip con prioridad
+ * "Cierra pronto" > "Pocas unidades" > estado, ring menta sutil y botón circular de 40 px.
+ */
+function FeaturedSaleCard({ sale, serverTime, eagerImage }: Pick<SaleCardProps, 'sale' | 'serverTime' | 'eagerImage'>) {
+  const { nowMs } = useServerClock(serverTime, 30_000)
+  const timing = getShortTiming(sale.phase, sale.starts_at, sale.ends_at, nowMs)
+  const stock = sale.total_available_stock
+  const isSoldOut = stock <= 0
+  const isLowStock = !isSoldOut && stock <= LOW_STOCK_THRESHOLD
+
+  const override = timing.closingSoon
+    ? { label: 'Cierra pronto', icon: FlameIcon, iconClassName: 'text-brand-spark' }
+    : isLowStock
+      ? { label: 'Pocas unidades', icon: PackageIcon, iconClassName: 'text-accent-500' }
+      : undefined
+
+  return (
+    <m.div {...tapSpring} className="relative h-full">
+      <Link
+        to={`/sales/${sale.id}`}
+        aria-label={`Ver venta ${sale.title} de ${sale.seller.venture_name}`}
+        className={[
+          'flex h-full flex-col rounded-3xl bg-surface p-2 shadow-[0_10px_28px_-12px_rgba(15,61,46,0.35)] ring-1 ring-brand-mint/50',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
+          isSoldOut ? 'opacity-75' : '',
+        ].join(' ')}
+      >
+        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-brand-50">
+          <CoverImage url={sale.cover_image_url} alt="" muted={isSoldOut} eager={eagerImage} />
+          <TimeChip
+            timing={timing}
+            override={override}
+            className="absolute top-2.5 left-2.5 max-w-[calc(100%-4rem)]"
+          />
+        </div>
+
+        <div className="flex flex-1 flex-col px-1.5 pt-3 pb-1">
+          <h3 className="truncate font-display text-base font-semibold text-ink-900">{sale.title}</h3>
+          <div className="mt-1.5">
+            <SellerMini
+              ventureName={sale.seller.venture_name}
+              logoUrl={sale.seller.logo_url}
+              avgRating={sale.seller.avg_rating}
+              reviewsCount={sale.seller.reviews_count}
+            />
+          </div>
+          <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+            {sale.min_unit_price !== null ? (
+              <p className="leading-none">
+                <span className="block text-[10px] font-semibold tracking-wide text-ink-500 uppercase">Desde</span>
+                <span className="mt-1 block font-display text-lg font-bold text-ink-900 tabular-nums">
+                  {formatUSD(sale.min_unit_price)}
+                </span>
+              </p>
+            ) : (
+              <p className="text-xs font-medium text-ink-700">
+                {sale.items_count} {sale.items_count === 1 ? 'producto' : 'productos'}
+              </p>
+            )}
+            <span
+              aria-hidden="true"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white"
+            >
+              <ArrowUpRightIcon className="h-4 w-4" />
+            </span>
+          </div>
+        </div>
+      </Link>
+      <FavoriteButton saleId={sale.id} saleTitle={sale.title} className="absolute top-2.5 right-2.5" />
+    </m.div>
   )
 }

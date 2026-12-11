@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Alert, Button, EmptyState, Skeleton } from '../../../shared/components'
+import { Alert, Button, EmptyState, PageHero, Skeleton } from '../../../shared/components'
 import { AnimatedList } from '../../../shared/components/AnimatedList'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
@@ -110,7 +110,11 @@ export function SellerSalesPage() {
 
   return (
     <div className="space-y-5 pb-16">
-      {profile && <SellerHeader ventureName={profile.venture_name} logoUrl={profile.logo_url} />}
+      {profile ? (
+        <SellerHeader ventureName={profile.venture_name} logoUrl={profile.logo_url} />
+      ) : (
+        <PageHero title="Mis ventas" />
+      )}
 
       {salesQuery.isPending ? (
         <SalesSkeleton />
@@ -125,10 +129,9 @@ export function SellerSalesPage() {
         <>
           {sales.length > 0 && <SalesMetrics {...metrics} />}
 
-          <h1 className="font-display text-[22px] leading-tight font-bold tracking-tight text-ink-900">Mis ventas</h1>
           {/* Hermano directo de la lista (no dentro de otro bloque): así queda fijo bajo el header al bajar. */}
           {sales.length > 0 && (
-            <div className="sticky top-[var(--header-h)] z-20 -mx-4 -mt-3 bg-canvas/85 px-4 py-2 backdrop-blur-md">
+            <div className="sticky top-[var(--header-h)] z-20 -mx-4 bg-canvas/85 px-4 py-2 backdrop-blur-md">
               <SalesFilterChips value={activeFilter} counts={filterCounts} onChange={setActiveFilter} />
             </div>
           )}
@@ -137,11 +140,12 @@ export function SellerSalesPage() {
 
           {filteredSales.length === 0 ? (
             <EmptyState
-              title={sales.length === 0 ? 'Todavía no tienes ventas' : 'Aún no tienes ventas aquí'}
+              tone="green"
+              title={sales.length === 0 ? 'Tu primera venta te espera' : 'Nada en este filtro'}
               description={
                 sales.length === 0
-                  ? 'Crea tu primera venta, agrega tus productos con foto y publícala para recibir reservas en el campus.'
-                  : 'Prueba otro filtro o crea una venta para tu siguiente jornada.'
+                  ? 'Crea una venta, súbele fotos y empieza a recibir reservas en el campus.'
+                  : 'Prueba otro filtro o crea una venta para tu próxima jornada.'
               }
               actions={
                 <>

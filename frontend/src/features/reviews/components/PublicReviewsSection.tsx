@@ -4,6 +4,7 @@ import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
 import { ReportActionButton } from '../../reports/components/ReportActionButton'
 import { usePublicSellerReviews } from '../api/hooks'
+import { StarIcon } from '../../../shared/components/icons'
 
 interface PublicReviewsSectionProps {
   sellerId: string
@@ -54,10 +55,17 @@ export function PublicReviewsSection({ sellerId }: PublicReviewsSectionProps) {
                     )}
                   </div>
                   <span
-                    className="text-sm font-bold text-accent-800"
+                    role="img"
+                    className="flex shrink-0 items-center gap-0.5"
                     aria-label={`Calificación: ${review.rating} de 5`}
                   >
-                    {'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}
+                    {[1, 2, 3, 4, 5].map((value) => (
+                      <StarIcon
+                        key={value}
+                        aria-hidden="true"
+                        className={`h-3.5 w-3.5 ${value <= review.rating ? 'fill-star text-star' : 'text-line-strong'}`}
+                      />
+                    ))}
                   </span>
                 </div>
                 {review.comment && (

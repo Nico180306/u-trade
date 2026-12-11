@@ -5,7 +5,7 @@
  */
 import type { Transition, Variants } from 'motion/react'
 
-export { LazyMotion, m, MotionConfig, useReducedMotion } from 'motion/react'
+export { AnimatePresence, LazyMotion, m, MotionConfig, useReducedMotion } from 'motion/react'
 
 let featuresReady = false
 
