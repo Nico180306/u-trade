@@ -508,6 +508,13 @@
   .walker-swing-reverse {
     animation: none;
   }
+
+  /* Sheet (vaul): sus estilos se inyectan en runtime con más especificidad, de ahí !important. */
+  [data-vaul-drawer],
+  [data-vaul-overlay] {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

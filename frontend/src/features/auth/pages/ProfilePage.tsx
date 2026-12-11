@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuthModal } from '../../../app/authModalContext'
-import { Alert, BottomSheet, Button, Skeleton } from '../../../shared/components'
+import { Alert, BottomSheet, Button, Sheet, Skeleton } from '../../../shared/components'
 import {
   EyeIcon,
   LockIcon,
@@ -334,9 +334,9 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
         />
       </BottomSheet>
 
-      <BottomSheet open={openSheet === 'strikes'} onClose={() => setOpenSheet(null)} title="Strikes y disputas">
+      <Sheet open={openSheet === 'strikes'} onClose={() => setOpenSheet(null)} title="Strikes y disputas">
         <StrikesPanel />
-      </BottomSheet>
+      </Sheet>
 
       <BottomSheet
         open={openSheet === 'security'}
