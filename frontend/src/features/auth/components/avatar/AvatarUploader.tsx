@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useCallback, useRef, useState, type ChangeEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Avatar } from '../../../../shared/components/Avatar'
 import { CameraIcon } from '../../../../shared/components/icons'
-import { Toast, type ToastProps } from '../../../../shared/components/Toast'
+import { notify } from '../../../../shared/lib/notify'
 import { syncAuthenticatedUser } from '../../hooks'
 import { AvatarActionSheet } from './AvatarActionSheet'
 import { AvatarCropper } from './AvatarCropper'
@@ -17,8 +17,6 @@ export interface AvatarUploaderProps {
   avatarUrl?: string | null
 }
 
-type ToastState = Omit<ToastProps, 'message'> & { message: string }
-
 /** Avatar de 88 px del perfil: tocarlo abre las opciones para tomar, elegir o quitar la foto. */
 export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploaderProps) {
   const queryClient = useQueryClient()
@@ -27,16 +25,9 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
   const [cropTarget, setCropTarget] = useState<{ file: File; src: string } | null>(null)
   const [uploading, setUploading] = useState(false)
   const [popKey, setPopKey] = useState(0)
-  const [toast, setToast] = useState<ToastState | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), toast.tone === 'error' ? 6000 : 2600)
-    return () => window.clearTimeout(timer)
-  }, [toast])
 
   function pickFile(input: HTMLInputElement | null) {
     setSheetOpen(false)
@@ -50,7 +41,7 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
     if (!file) return
     const problem = validateAvatarFile(file)
     if (problem) {
-      setToast({ message: problem, tone: 'error' })
+      notify.error(problem)
       return
     }
     setCropTarget({ file, src: URL.createObjectURL(file) })
@@ -68,19 +59,17 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
     // Optimista: la foto nueva aparece ya en el perfil y en la cabecera.
     showProfilePhoto(userId, preview)
     setUploading(true)
-    setToast(null)
+    notify.dismiss()
     try {
       const updatedUser = await uploadAvatar(photoBlob)
       syncAuthenticatedUser(queryClient, updatedUser)
       clearProfilePhotoPreview(userId)
       setPopKey((key) => key + 1)
-      setToast({ message: 'Foto actualizada' })
+      notify.success('Foto actualizada')
     } catch (error) {
       clearProfilePhotoPreview(userId)
-      setToast({
-        message: error instanceof Error ? error.message : 'No pudimos guardar tu foto.',
-        tone: 'error',
-        action: { label: 'Reintentar', onClick: () => void upload(photoBlob) },
+      notify.error(error instanceof Error ? error.message : 'No pudimos guardar tu foto.', {
+        retry: () => void upload(photoBlob),
       })
     } finally {
       URL.revokeObjectURL(preview)
@@ -93,19 +82,16 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
     setSheetOpen(false)
     showProfilePhoto(userId, null)
     setUploading(true)
-    setToast(null)
+    notify.dismiss()
     try {
       const updatedUser = await removeAvatar()
       syncAuthenticatedUser(queryClient, updatedUser)
       clearProfilePhotoPreview(userId)
       setPopKey((key) => key + 1)
-      setToast({ message: 'Foto quitada' })
+      notify.success('Foto quitada')
     } catch (error) {
       clearProfilePhotoPreview(userId)
-      setToast({
-        message: error instanceof Error ? error.message : 'No pudimos quitar tu foto.',
-        tone: 'error',
-      })
+      notify.error(error instanceof Error ? error.message : 'No pudimos quitar tu foto.')
     } finally {
       setUploading(false)
     }
@@ -167,9 +153,6 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
           />,
           document.body,
         )}
-
-      {/* Portal: el perfil está dentro de un bloque animado que encerraría el aviso fijo. */}
-      {createPortal(<Toast message={toast?.message ?? null} tone={toast?.tone} action={toast?.action} />, document.body)}
     </>
   )
 }

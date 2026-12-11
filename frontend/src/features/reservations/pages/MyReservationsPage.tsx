@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Button, EmptyState } from '../../../shared/components'
 import { SegmentedTabs } from '../../../shared/components/SegmentedTabs'
+import { AnimatedList } from '../../../shared/components/AnimatedList'
 import { useOnlineStatus } from '../../../shared/hooks/useOnlineStatus'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
@@ -152,7 +153,7 @@ export function MyReservationsPage() {
             />
           ) : (
             // key por pestaña: al cambiar de pestaña las tarjetas vuelven a aparecer escalonadas.
-            <ul key={activeTab} className="space-y-4">
+            <AnimatedList key={activeTab} className="space-y-4">
               {visibleList.map((reservation, index) => (
                 <li
                   key={reservation.id}
@@ -171,7 +172,7 @@ export function MyReservationsPage() {
                   )}
                 </li>
               ))}
-            </ul>
+            </AnimatedList>
           )}
         </section>
       )}

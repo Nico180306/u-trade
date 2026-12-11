@@ -1,5 +1,6 @@
+import { AnimatedNumber } from '../../../shared/components/AnimatedNumber'
+import { FixedPortal } from '../../../shared/components/FixedLayer'
 import { ArrowRightIcon } from '../../../shared/components/icons'
-import { formatUSD } from '../../../shared/utils/format'
 
 export interface StickyCheckoutBarProps {
   totalAmount: number
@@ -21,12 +22,13 @@ export function StickyCheckoutBar({
   const hasSelection = totalUnits > 0
 
   return (
+    <FixedPortal>
     <div className="fixed inset-x-0 bottom-0 z-30 rounded-t-3xl bg-surface/90 pb-[env(safe-area-inset-bottom)] shadow-bar backdrop-blur-md">
       <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3.5">
         {/* v1.0.1: el total y las unidades se anuncian al cambiar la cantidad. */}
         <div role="status" aria-live="polite" aria-atomic="true" className="min-w-0">
-          <p key={totalAmount} className="total-change font-display text-2xl font-semibold leading-tight text-ink-900 tabular-nums">
-            {formatUSD(totalAmount)}
+          <p className="font-display text-2xl font-semibold leading-tight text-ink-900">
+            <AnimatedNumber value={totalAmount} format="usd" />
           </p>
           <p className="truncate text-xs text-ink-500">
             {hasSelection
@@ -49,5 +51,6 @@ export function StickyCheckoutBar({
         </button>
       </div>
     </div>
+    </FixedPortal>
   )
 }

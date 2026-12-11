@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Alert, Button, EmptyState, Skeleton } from '../../../shared/components'
+import { AnimatedList } from '../../../shared/components/AnimatedList'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useHealth } from '../../auth/hooks'
@@ -164,7 +165,7 @@ export function SellerSalesPage() {
                 <h2 id={`group-${group}`} className="text-[13px] font-semibold text-ink-500">
                   {GROUP_TITLES[group]}
                 </h2>
-                <ul className={group === 'LIVE' ? 'space-y-4' : 'space-y-2'}>
+                <AnimatedList className={group === 'LIVE' ? 'space-y-4' : 'space-y-2'}>
                   {groupSales.map((sale) => {
                     const isDuplicating = duplicatingId === sale.id && duplicateMutation.isPending
                     return (
@@ -188,7 +189,7 @@ export function SellerSalesPage() {
                       </li>
                     )
                   })}
-                </ul>
+                </AnimatedList>
               </section>
             ))
           )}

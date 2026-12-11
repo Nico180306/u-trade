@@ -1,5 +1,6 @@
-import type { ComponentType, SVGProps } from 'react'
+import type { ComponentType, ReactNode, SVGProps } from 'react'
 import { Link } from 'react-router-dom'
+import { AnimatedNumber } from '../../../../shared/components/AnimatedNumber'
 import { ShieldCheckIcon, ShoppingBagIcon, StoreIcon } from '../../../../shared/components/icons'
 
 export interface StatusSummaryProps {
@@ -14,7 +15,7 @@ export interface StatusSummaryProps {
 interface TileProps {
   icon: ComponentType<SVGProps<SVGSVGElement>>
   iconClass: string
-  value: string
+  value: ReactNode
   label: string
 }
 
@@ -49,7 +50,7 @@ export function StatusSummary({ strikes, strikeThreshold, activeOrders, isSeller
         <TileContent
           icon={ShieldCheckIcon}
           iconClass={strikeTone}
-          value={strikes === null ? '–' : String(strikes)}
+          value={strikes === null ? '–' : <AnimatedNumber value={strikes} />}
           label={strikes === 1 ? 'strike' : 'strikes'}
         />
       </button>
@@ -57,7 +58,7 @@ export function StatusSummary({ strikes, strikeThreshold, activeOrders, isSeller
         <TileContent
           icon={ShoppingBagIcon}
           iconClass="bg-brand-50 text-brand-700"
-          value={activeOrders === null ? '–' : String(activeOrders)}
+          value={activeOrders === null ? '–' : <AnimatedNumber value={activeOrders} />}
           label={activeOrders === 1 ? 'pedido activo' : 'pedidos activos'}
         />
       </Link>
