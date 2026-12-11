@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuthModal } from '../../../app/authModalContext'
-import { Alert, BottomSheet, Button, Skeleton } from '../../../shared/components'
+import { Alert, BottomSheet, Button, Sheet, Skeleton } from '../../../shared/components'
 import {
   EyeIcon,
   LockIcon,
@@ -12,7 +12,6 @@ import {
   TrashIcon,
   UserIcon,
 } from '../../../shared/components/icons'
-import { Toast } from '../../../shared/components/Toast'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { normalizeEcuadorMobile, validateEcuadorMobile } from '../../../shared/utils/phone'
@@ -24,7 +23,7 @@ import type { UserMe } from '../api'
 import { DeleteAccountSheet } from '../components/profile/DeleteAccountSheet'
 import { PasswordForm } from '../components/profile/PasswordForm'
 import { PersonalDataForm } from '../components/profile/PersonalDataForm'
-import { ProfileHeader } from '../components/profile/ProfileHeader'
+import { ProfileHero } from '../components/profile/ProfileHero'
 import { formatMonthYear } from '../components/profile/profileFormat'
 import { SellCtaCard } from '../components/profile/SellCtaCard'
 import { SettingsList, SettingsRow } from '../components/profile/SettingsList'
@@ -39,12 +38,12 @@ import {
 } from '../hooks'
 import { validatePasswordClient } from '../utils/passwordValidation'
 import { AvatarUploader } from '../components/avatar/AvatarUploader'
+import { notify } from '../../../shared/lib/notify'
 
 type ProfileSheet = 'personal' | 'strikes' | 'security' | 'verification' | null
 
 const PERSONAL_FORM_ID = 'profile-personal-form'
 const PASSWORD_FORM_ID = 'profile-password-form'
-const TOAST_MS = 2500
 
 const SHEET_PRIMARY =
   'flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-700 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100'
@@ -68,7 +67,6 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
   const reservationsQuery = useMyReservations(true)
 
   const [openSheet, setOpenSheet] = useState<ProfileSheet>(null)
-  const [toast, setToast] = useState<string | null>(null)
 
   const [fullName, setFullName] = useState(user.full_name)
   const [phoneNumber, setPhoneNumber] = useState(normalizeEcuadorMobile(user.phone_number))
@@ -92,11 +90,6 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
     confirmPassword: confirmNewPassword,
   })
 
-  useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), TOAST_MS)
-    return () => window.clearTimeout(timer)
-  }, [toast])
 
   // "Guardar cambios" se habilita solo con cambios reales y un teléfono válido.
   const personalDirty =
@@ -127,7 +120,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
           setFullName(updatedUser.full_name)
           setPhoneNumber(normalizeEcuadorMobile(updatedUser.phone_number))
           setOpenSheet(null)
-          setToast('Cambios guardados')
+          notify.success('Cambios guardados')
         },
       },
     )
@@ -164,7 +157,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
           setConfirmNewPassword('')
           setPasswordSubmittedAttempt(false)
           setOpenSheet(null)
-          setToast('Contraseña actualizada')
+          notify.success('Contraseña actualizada')
         },
       },
     )
@@ -200,7 +193,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
   return (
     <div className="space-y-4">
       <div className="card-enter pt-2 pb-1" style={stagger(0)}>
-        <ProfileHeader
+        <ProfileHero
           fullName={user.full_name}
           email={user.email}
           isEmailVerified={user.is_email_verified}
@@ -341,9 +334,9 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
         />
       </BottomSheet>
 
-      <BottomSheet open={openSheet === 'strikes'} onClose={() => setOpenSheet(null)} title="Strikes y disputas">
+      <Sheet open={openSheet === 'strikes'} onClose={() => setOpenSheet(null)} title="Strikes y disputas">
         <StrikesPanel />
-      </BottomSheet>
+      </Sheet>
 
       <BottomSheet
         open={openSheet === 'security'}
@@ -414,8 +407,6 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
         onClose={() => setVerifyEmailModalOpen(false)}
         userEmail={user.email}
       />
-
-      <Toast message={toast} />
     </div>
   )
 }

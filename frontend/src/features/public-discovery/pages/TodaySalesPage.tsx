@@ -1,17 +1,22 @@
-import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuthModal } from '../../../app/authModalContext'
 import { useCurrentUser } from '../../auth/hooks'
-import { Alert, Button, EmptyState } from '../../../shared/components'
-import { SearchIcon, XIcon } from '../../../shared/components/icons'
+import { Alert, Button, EmptyState, SectionHeading } from '../../../shared/components'
+import { XIcon } from '../../../shared/components/icons'
 import { useHideOnScroll } from '../../../shared/hooks/useHideOnScroll'
+import { useServerClock } from '../../../shared/hooks/useServerClock'
+import { useMyReservations } from '../../reservations'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { usePublicSales } from '../api'
 import { PAYMENT_LABELS } from '../paymentLabels'
 import { FilterChips, type FilterChipOption } from '../components/FilterChips'
-import { SaleCard } from '../components/SaleCard'
-import { SaleCardSkeleton } from '../components/SaleCardSkeleton'
+import { FeaturedCarousel, FeaturedCarouselSkeleton } from '../components/FeaturedCarousel'
+import { pickFeaturedSales } from '../featuredSales'
+import { HomeHero } from '../components/HomeHero'
+import { SaleTile, SaleTileSkeleton } from '../components/SaleTile'
+import { SearchBar } from '../components/SearchBar'
 import { SellCta } from '../components/SellCta'
 import type { PublicPaymentMethod, PublicSalePhase, PublicSaleSummary } from '../api'
 
@@ -43,9 +48,6 @@ function isClosingSoon(sale: PublicSaleSummary, serverNowMs: number): boolean {
   return sale.phase === 'ACTIVE' && Number.isFinite(endsMs) && endsMs - serverNowMs <= CLOSING_SOON_MS
 }
 
-/** Con esta cantidad de ventas o menos se muestra la invitación a vender bajo el feed. */
-const FEW_SALES_THRESHOLD = 2
-
 function pluralizeSales(count: number): string {
   return count === 1 ? '1 venta' : `${count} ventas`
 }
@@ -67,6 +69,21 @@ export function TodaySalesPage() {
     scope: 'today',
     phase: phaseFilter === 'ALL' ? undefined : phaseFilter,
   })
+  // Conteos y foto del hero: siempre sobre todas las ventas del día (misma consulta que "Todas", sin duplicar).
+  const overviewQuery = usePublicSales({ scope: 'today' })
+  const feedHeadingRef = useRef<HTMLDivElement>(null)
+
+  // Hero personal: conteos reales, el pedido con retiro próximo (si hay sesión) y la reloj del servidor.
+  const myReservationsQuery = useMyReservations(Boolean(user))
+  const { nowMs } = useServerClock(overviewQuery.data?.server_time, 60_000)
+  const greetingCounts = useMemo(() => {
+    const sales = overviewQuery.data?.results
+    if (!sales) return null
+    return {
+      active: sales.filter((sale) => sale.phase === 'ACTIVE').length,
+      upcoming: sales.filter((sale) => sale.phase === 'UPCOMING').length,
+    }
+  }, [overviewQuery.data])
 
   const normalizedQuery = normalizeForSearch(searchText.trim())
   const hasLocalFilters = Boolean(normalizedQuery) || paymentFilter.length > 0 || onlyInStock || onlyClosingSoon
@@ -140,82 +157,85 @@ export function TodaySalesPage() {
     navigate(user.is_seller ? '/seller/sales' : '/become-seller')
   }
 
-  const createSaleAction = (
-    <Button size="lg" className="rounded-2xl" onClick={goToCreateSale}>
-      Crear una venta
-    </Button>
-  )
+  // Destacadas: solo con "Todas", sin búsqueda ni filtros y con 3 o más ventas.
+  const featuredSales = useMemo(() => {
+    const data = salesQuery.data
+    if (!data || phaseFilter !== 'ALL' || hasLocalFilters || data.results.length < 3) return []
+    return pickFeaturedSales(data.results, Date.parse(data.server_time))
+  }, [salesQuery.data, phaseFilter, hasLocalFilters])
+  const showCarousel = featuredSales.length > 0
+
+  // El saludo ya dice cuántas ventas hay; el subtítulo del feed queda para filtros o errores.
+  const showFeedSubtitle = hasLocalFilters || overviewQuery.isError
 
   return (
-    <div className="space-y-5">
-      <header className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-[22px] leading-tight font-bold tracking-tight text-ink-900">
-            Ventas activas
-          </h1>
-          <p className="mt-0.5 text-sm text-ink-500" role="status" aria-live="polite">
-            {subtitle}
-          </p>
-        </div>
-        {hasLocalFilters ? (
-          <button
-            type="button"
-            onClick={clearLocalFilters}
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-xl px-2 text-sm font-semibold text-brand-700 hover:bg-brand-50"
-          >
-            <XIcon className="h-4 w-4" />
-            Limpiar
-          </button>
-        ) : (
-          user &&
-          !user.is_seller && (
-            <Link
-              to="/become-seller"
-              className="hidden min-h-11 shrink-0 items-center text-sm font-semibold text-brand-700 underline underline-offset-4 sm:inline-flex"
-            >
-              Quiero vender en U-Trade
-            </Link>
-          )
-        )}
-      </header>
+    <div className="space-y-3">
+      {/* 20 px hasta el buscador: 12 px del espacio + 8 px del bloque fijo. */}
+      <HomeHero
+        fullName={user ? (user.full_name ?? '') : null}
+        counts={greetingCounts}
+        reservations={user ? (myReservationsQuery.data?.results ?? []) : []}
+        nowMs={nowMs}
+        isLoading={overviewQuery.isPending}
+      />
 
       {/* Buscador + filtros fijos bajo el header. Al bajar, el bloque sube 56 px: el buscador
           queda detrás del header y los filtros siguen visibles. Solo transform (sin saltos de layout). */}
       <section
         aria-label="Buscar y filtrar"
         className={[
-          'sticky top-[var(--header-h)] z-20 -mx-4 bg-canvas/85 px-4 pt-2 pb-1 backdrop-blur-md',
-          'transition-transform duration-200 ease-out',
+          'sticky top-[var(--header-h)] z-30 -mx-4 px-4 pt-2 pb-2 backdrop-blur-md',
+          'transition-[transform,background-color,box-shadow] duration-200 ease-out',
+          scrolledDown ? 'bg-canvas/90 shadow-[0_8px_16px_-12px_rgba(15,61,46,0.25)]' : 'bg-canvas/70',
           hideSearch ? '-translate-y-14' : 'translate-y-0',
         ].join(' ')}
       >
-        <label
-          className={`relative block transition-opacity duration-200 ${hideSearch ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
-        >
-          <span className="sr-only">Buscar ventas</span>
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-ink-500" />
-          <input
-            type="search"
-            enterKeyHint="search"
-            value={searchText}
-            tabIndex={hideSearch ? -1 : undefined}
-            onChange={(event) => setSearchText(event.target.value)}
-            onFocus={() => setIsSearchFocused(true)}
-            onBlur={() => setIsSearchFocused(false)}
-            placeholder="Buscar comida, vendedor o lugar"
-            className="h-11 w-full rounded-2xl border border-line-strong bg-surface pr-4 pl-10 text-[15px] text-ink-900 shadow-soft placeholder:text-ink-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500 focus:outline-none"
-          />
-        </label>
+        <SearchBar value={searchText} onChange={setSearchText} onFocusChange={setIsSearchFocused} hidden={hideSearch} />
 
         <div className="mt-2">
           <FilterChips label="Filtrar ventas" options={filterOptions} />
         </div>
       </section>
 
+      {salesQuery.isPending && phaseFilter === 'ALL' ? (
+        <div className="pt-1">
+          <FeaturedCarouselSkeleton />
+        </div>
+      ) : (
+        showCarousel &&
+        salesQuery.data && (
+          <div id="destacadas" className="scroll-mt-[calc(var(--header-h)+7rem)] pt-1">
+            <FeaturedCarousel sales={featuredSales} serverTime={salesQuery.data.server_time} />
+          </div>
+        )
+      )}
+
+      <div ref={feedHeadingRef} className="scroll-mt-[calc(var(--header-h)+7rem)] pt-1">
+        <SectionHeading
+          eyebrow="Explora"
+          title={showCarousel ? 'Todas las ventas' : 'Ventas'}
+          mutedTitle={showCarousel ? undefined : 'de hoy'}
+          subtitle={showFeedSubtitle ? subtitle : undefined}
+          liveSubtitle
+          actions={
+            hasLocalFilters ? (
+              <button
+                type="button"
+                onClick={clearLocalFilters}
+                className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
+              >
+                <XIcon className="h-4 w-4" />
+                Limpiar
+              </button>
+            ) : undefined
+          }
+        />
+      </div>
+
       {salesQuery.isPending ? (
-        <div className="space-y-5" aria-busy="true" aria-label="Cargando ventas">
-          <SaleCardSkeleton />
-          <SaleCardSkeleton />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-busy="true" aria-label="Cargando ventas">
+          <SaleTileSkeleton />
+          <SaleTileSkeleton />
         </div>
       ) : salesQuery.isError ? (
         <Alert variant="error" title="No pudimos cargar las ventas">
@@ -226,9 +246,13 @@ export function TodaySalesPage() {
         </Alert>
       ) : salesQuery.data.results.length === 0 ? (
         <EmptyState
-          title="Aún no hay ventas activas"
-          description="Cuando alguien publique una venta para hoy, aparecerá aquí. ¿Tienes algo que ofrecer?"
-          actions={createSaleAction}
+          title="Aún no hay ventas hoy"
+          description="Cuando alguien publique una venta, aparecerá aquí."
+          actions={
+            <Button size="lg" className="rounded-2xl" onClick={goToCreateSale}>
+              Crear una venta
+            </Button>
+          }
         />
       ) : visibleSales.length === 0 ? (
         <EmptyState
@@ -242,14 +266,16 @@ export function TodaySalesPage() {
         />
       ) : (
         <>
-          <ul className="space-y-5">
+          <ul className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3">
             {visibleSales.map((sale, index) => (
               <li key={sale.id} className="card-enter" style={{ animationDelay: `${Math.min(index, 5) * 60}ms` }}>
-                <SaleCard sale={sale} serverTime={salesQuery.data.server_time} />
+                <SaleTile sale={sale} serverTime={salesQuery.data.server_time} />
               </li>
             ))}
           </ul>
-          {visibleSales.length <= FEW_SALES_THRESHOLD && <SellCta onCreateSale={goToCreateSale} />}
+          <div className="pt-3">
+            <SellCta onCreateSale={goToCreateSale} isSeller={Boolean(user?.is_seller)} />
+          </div>
         </>
       )}
     </div>

@@ -82,3 +82,70 @@ export function getSaleTiming(
 
   return { tone: 'ended', chipLabel: 'Finalizada', metaTime: null }
 }
+
+export interface ShortTiming {
+  tone: SaleTimingTone
+  /** Texto del chip ("Empieza 18:00", "Cierra en 3 h", "En curso"). Sin ceros ni segundos. */
+  label: string
+  /** Versión mínima para tarjetas angostas ("En 2 h", "Mañana", "3 h"). */
+  compactLabel: string
+  /** Frase completa para aria-label y tooltip ("Empieza hoy a las 18:00"). */
+  fullLabel: string
+  /** Faltan menos de 24 h para el cierre de una venta en curso. */
+  closingSoon: boolean
+}
+
+function hoursOrMinutes(ms: number): string {
+  if (ms < HOUR_MS) return `${Math.max(1, Math.ceil(ms / MINUTE_MS))} min`
+  return `${Math.floor(ms / HOUR_MS)} h`
+}
+
+/**
+ * Tiempo corto para los chips del Inicio: nunca "00h 00m" ni segundos, para que no se corte
+ * en tarjetas de ~150 px. `fullLabel` conserva la frase completa para lectores de pantalla.
+ */
+export function getShortTiming(
+  phase: PublicSalePhase,
+  startsAtIso: string,
+  endsAtIso: string,
+  nowMs: number,
+): ShortTiming {
+  const startsMs = Date.parse(startsAtIso)
+  const endsMs = Date.parse(endsAtIso)
+
+  if (phase === 'UPCOMING' && Number.isFinite(startsMs) && startsMs > nowMs) {
+    const untilStart = startsMs - nowMs
+    const moment = formatEcuadorFriendlyDayTime(startsAtIso, nowMs)
+    const day = moment?.day ?? ''
+    const time = moment?.time ?? ''
+    const isToday = day === 'Hoy'
+    const isTomorrow = day === 'Mañana'
+    const shortDay = isTomorrow ? 'mañana' : day.split(',')[0].toLowerCase()
+    const label = untilStart < HOUR_MS ? `Empieza en ${hoursOrMinutes(untilStart)}` : isToday ? `Empieza ${time}` : `Empieza ${shortDay}`
+    const compactLabel = untilStart < DAY_MS ? `En ${hoursOrMinutes(untilStart)}` : isTomorrow ? 'Mañana' : shortDay
+    const fullLabel = isToday
+      ? `Empieza hoy a las ${time}`
+      : isTomorrow
+        ? `Empieza mañana a las ${time}`
+        : `Empieza el ${day} a las ${time}`
+    return { tone: 'soon', label, compactLabel, fullLabel, closingSoon: false }
+  }
+
+  if ((phase === 'ACTIVE' || phase === 'UPCOMING') && Number.isFinite(endsMs) && endsMs > nowMs) {
+    const untilEnd = endsMs - nowMs
+    if (untilEnd < DAY_MS) {
+      const left = hoursOrMinutes(untilEnd)
+      const endTime = formatEcuadorFriendlyDayTime(endsAtIso, nowMs)?.time
+      return {
+        tone: 'urgent',
+        label: `Cierra en ${left}`,
+        compactLabel: `Cierra ${left}`,
+        fullLabel: endTime ? `En curso, cierra a las ${endTime} (en ${left})` : `En curso, cierra en ${left}`,
+        closingSoon: true,
+      }
+    }
+    return { tone: 'live', label: 'En curso', compactLabel: 'En curso', fullLabel: 'Venta en curso', closingSoon: false }
+  }
+
+  return { tone: 'ended', label: 'Finalizada', compactLabel: 'Finalizada', fullLabel: 'Venta finalizada', closingSoon: false }
+}
