@@ -19,7 +19,7 @@ export interface AvatarUploaderProps {
 
 type ToastState = Omit<ToastProps, 'message'> & { message: string }
 
-/** Avatar de 72 px del perfil: tocarlo abre las opciones para tomar, elegir o quitar la foto. */
+/** Avatar de 88 px del perfil: tocarlo abre las opciones para tomar, elegir o quitar la foto. */
 export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploaderProps) {
   const queryClient = useQueryClient()
   const photo = useProfilePhoto(userId, avatarUrl)
@@ -120,9 +120,9 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
         aria-busy={uploading || undefined}
         disabled={uploading}
         onClick={() => setSheetOpen(true)}
-        className="group relative h-[72px] w-[72px] shrink-0 cursor-pointer rounded-full transition duration-150 active:scale-95 disabled:cursor-wait"
+        className="group relative h-[88px] w-[88px] shrink-0 cursor-pointer rounded-full ring-4 ring-white transition duration-150 focus-visible:outline-white active:scale-95 disabled:cursor-wait"
       >
-        <Avatar key={popKey} src={photo} name={name} size="xl" loading="eager" className={popKey > 0 ? 'avatar-pop' : ''} />
+        <Avatar key={popKey} src={photo} name={name} size="2xl" loading="eager" className={popKey > 0 ? 'avatar-pop' : ''} />
 
         {uploading && (
           <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center rounded-full bg-ink-900/30">
@@ -130,12 +130,12 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
           </span>
         )}
 
-        {/* Insignia de cámara: el botón entero (72 px) es el área táctil. */}
+        {/* Insignia de cámara: el botón entero (88 px) es el área táctil. */}
         <span
           aria-hidden="true"
-          className="absolute -right-0.5 -bottom-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-brand-700 text-white shadow-xs transition group-hover:bg-brand-900"
+          className="absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-brand-700 bg-white text-brand-700 shadow-xs transition group-hover:bg-brand-50"
         >
-          <CameraIcon className="h-3.5 w-3.5" />
+          <CameraIcon className="h-4 w-4" />
         </span>
       </button>
 

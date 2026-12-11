@@ -24,7 +24,7 @@ import type { UserMe } from '../api'
 import { DeleteAccountSheet } from '../components/profile/DeleteAccountSheet'
 import { PasswordForm } from '../components/profile/PasswordForm'
 import { PersonalDataForm } from '../components/profile/PersonalDataForm'
-import { ProfileHeader } from '../components/profile/ProfileHeader'
+import { ProfileHero } from '../components/profile/ProfileHero'
 import { formatMonthYear } from '../components/profile/profileFormat'
 import { SellCtaCard } from '../components/profile/SellCtaCard'
 import { SettingsList, SettingsRow } from '../components/profile/SettingsList'
@@ -200,7 +200,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
   return (
     <div className="space-y-4">
       <div className="card-enter pt-2 pb-1" style={stagger(0)}>
-        <ProfileHeader
+        <ProfileHero
           fullName={user.full_name}
           email={user.email}
           isEmailVerified={user.is_email_verified}

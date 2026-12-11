@@ -1,5 +1,6 @@
 export { Alert, type AlertProps, type AlertVariant } from './Alert'
 export { Badge, type BadgeProps, type BadgeVariant } from './Badge'
+export { BrandPattern, type BrandPatternProps } from './BrandPattern'
 export { BottomSheet, type BottomSheetProps } from './BottomSheet'
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button'
 export {
@@ -12,6 +13,7 @@ export {
 export { Countdown, type CountdownProps } from './Countdown'
 export { EmptyState, type EmptyStateProps } from './EmptyState'
 export { ErrorBoundary } from './ErrorBoundary'
+export { Icon, type IconProps, type IconSize } from './Icon'
 export { Input, type InputProps } from './Input'
 export { Modal, type ModalProps } from './Modal'
 export { OfflineBanner } from './OfflineBanner'

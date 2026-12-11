@@ -82,7 +82,9 @@
   --color-brand-500: #16805f;
   --color-brand-700: #0b5b45;
   --color-brand-900: #12392f;
+  /* Menta = "en vivo / disponible". Solo decorativo: nunca texto sobre blanco ni fondos grandes. */
   --color-brand-mint: #47d599;
+  /* Naranja del logo = destacado / celebración. Solo decorativo (estrellas, confeti), nunca texto. */
   --color-brand-spark: #f89344;
 
   --color-accent-100: #fff1d2;
@@ -297,6 +299,18 @@
   animation: avatar-pop-scale 200ms ease-out;
 }
 
+/* Estrella de marca: destello lento y sutil (solo transform/opacity). */
+@keyframes brand-twinkle {
+  0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  50% { opacity: 0.75; transform: scale(0.88) rotate(12deg); }
+}
+
+.brand-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: brand-twinkle 3.2s ease-in-out infinite;
+}
+
 @keyframes confetti-fall {
   0% { opacity: 0; transform: translateY(-12px); }
   15% { opacity: 1; }
@@ -477,6 +491,7 @@
   .step-slide-in,
   .badge-pop,
   .avatar-pop,
+  .brand-twinkle,
   .auth-form-enter,
   .auth-mascot .mascot-eyes,
   .walker-wave,
