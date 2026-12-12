@@ -631,6 +631,12 @@
     outline: 2px solid var(--color-brand-700);
     outline-offset: 2px;
   }
+
+  /* El <main> recibe el foco al cambiar de pantalla (useRouteAnnouncer): es un contenedor, no un
+     control, así que sin anillo alrededor de toda la página. */
+  #main-content:focus-visible {
+    outline: none;
+  }
 }
 
 /* Saludo del Inicio: cada línea entra con fade + 8 px, escalonada con animation-delay en línea. */

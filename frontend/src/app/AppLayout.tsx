@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, ScrollRestoration } from 'react-router-dom'
 import { AuthModal, type AuthModalTab } from '../features/auth/components/AuthModal'
 import { useCurrentUser } from '../features/auth/hooks'
 import { SuspensionBanner } from '../features/penalties/components'
@@ -9,6 +9,7 @@ import { FixedLayerProvider, FixedLayerTarget } from '../shared/components/Fixed
 import { MotionProvider } from '../shared/components/MotionProvider'
 import { PageTransition } from '../shared/components/PageTransition'
 import { useOnlineStatus } from '../shared/hooks/useOnlineStatus'
+import { useRouteAnnouncer } from '../shared/hooks/useRouteAnnouncer'
 import { AppHeader } from './AppHeader'
 import { AuthModalContext } from './authModalContext'
 import { BottomNav } from './BottomNav'
@@ -19,6 +20,8 @@ export function AppLayout() {
   const [authModalTab, setAuthModalTab] = useState<AuthModalTab>('login')
 
   const isOnline = useOnlineStatus()
+  // Al cambiar de pantalla: foco en #main-content y título anunciado (región viva de abajo).
+  const routeAnnouncement = useRouteAnnouncer()
   const { data: user, isPending } = useCurrentUser()
 
   const openAuthModal = useCallback((tab: AuthModalTab = 'login') => {
@@ -67,6 +70,14 @@ export function AppLayout() {
           isSeller={Boolean(user?.is_seller)}
           onRequireAuth={openAuthModal}
         />
+
+        {/* Nueva entrada = arriba; volver = misma posición. La clave es la entrada del historial. */}
+        <ScrollRestoration getKey={(location) => location.key} />
+
+        {/* Anuncio del cambio de pantalla para lectores de pantalla (vacío en la carga inicial). */}
+        <p className="sr-only" aria-live="polite" aria-atomic="true">
+          {routeAnnouncement}
+        </p>
 
         {/* Avisos (sonner): uno solo para toda la app, fuera del contenido animado. */}
         <AppToaster />

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../../api/client'
 import { Alert, Badge, Skeleton } from '../../../shared/components'
+import { BackButton } from '../../../shared/components/BackButton'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
@@ -25,12 +26,17 @@ export function PublicSellerProfilePage() {
         : 'Perfil de emprendimiento',
   )
 
+  const backButton = <BackButton to="/" label="Ventas de hoy" ariaLabel="Volver a Ventas de hoy" />
+
   if (profileQuery.isPending) {
     return (
-      <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
-        <span className="sr-only">Cargando perfil del emprendimiento…</span>
-        <Skeleton className="h-44 w-full rounded-2xl" />
-        <Skeleton className="h-28 w-full rounded-2xl" />
+      <div className="space-y-4">
+        {backButton}
+        <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+          <span className="sr-only">Cargando perfil del emprendimiento…</span>
+          <Skeleton className="h-44 w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+        </div>
       </div>
     )
   }
@@ -63,9 +69,12 @@ export function PublicSellerProfilePage() {
     }
 
     return (
-      <Alert variant="error" title="No se pudo cargar el emprendimiento">
-        {getErrorMessage(profileQuery.error)}
-      </Alert>
+      <div className="space-y-4">
+        {backButton}
+        <Alert variant="error" title="No se pudo cargar el emprendimiento">
+          {getErrorMessage(profileQuery.error)}
+        </Alert>
+      </div>
     )
   }
 
@@ -75,6 +84,7 @@ export function PublicSellerProfilePage() {
 
   return (
     <div className="space-y-5">
+      {backButton}
       <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
         <div className="flex items-start gap-4">
           <SellerAvatar ventureName={seller.venture_name} logoUrl={seller.logo_url} size="lg" />

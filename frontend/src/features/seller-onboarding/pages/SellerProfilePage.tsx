@@ -9,6 +9,7 @@ import {
   Skeleton,
   Textarea,
 } from '../../../shared/components'
+import { BackButton } from '../../../shared/components/BackButton'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
@@ -231,22 +232,30 @@ export function SellerProfilePage() {
       : 'Mi emprendimiento',
   )
 
+  const backButton = <BackButton to="/profile" label="Mi perfil" ariaLabel="Volver a mi perfil" />
+
   if (sellerProfileQuery.isPending) {
     return (
-      <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
-        <span className="sr-only">Cargando perfil de emprendimiento…</span>
-        <Skeleton className="h-36 w-full rounded-2xl" />
-        <Skeleton className="h-28 w-full rounded-2xl" />
-        <Skeleton className="h-72 w-full rounded-2xl" />
+      <div className="space-y-4">
+        {backButton}
+        <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+          <span className="sr-only">Cargando perfil de emprendimiento…</span>
+          <Skeleton className="h-36 w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-72 w-full rounded-2xl" />
+        </div>
       </div>
     )
   }
 
   if (sellerProfileQuery.isError) {
     return (
-      <Alert variant="error" title="No se pudo cargar tu emprendimiento">
-        {getErrorMessage(sellerProfileQuery.error)}
-      </Alert>
+      <div className="space-y-4">
+        {backButton}
+        <Alert variant="error" title="No se pudo cargar tu emprendimiento">
+          {getErrorMessage(sellerProfileQuery.error)}
+        </Alert>
+      </div>
     )
   }
 
@@ -259,6 +268,7 @@ export function SellerProfilePage() {
 
   return (
     <div className="space-y-5">
+      {backButton}
       {/* Encabezado y enlace público */}
       <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
         <div className="flex items-start gap-4">

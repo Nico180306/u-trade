@@ -53,7 +53,7 @@ function pluralizeSales(count: number): string {
 }
 
 export function TodaySalesPage() {
-  usePageTitle('Catálogo')
+  usePageTitle('Ventas de hoy')
   const [phaseFilter, setPhaseFilter] = useState<PhaseFilter>('ALL')
   const [searchText, setSearchText] = useState('')
   const [paymentFilter, setPaymentFilter] = useState<PublicPaymentMethod[]>([])
