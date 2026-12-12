@@ -12,7 +12,7 @@ import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { usePublicSales } from '../api'
 import { PAYMENT_LABELS } from '../paymentLabels'
 import { FilterChips, type FilterChipOption } from '../components/FilterChips'
-import { FeaturedCarousel, FeaturedCarouselSkeleton } from '../components/FeaturedCarousel'
+import { FeaturedCarousel } from '../components/FeaturedCarousel'
 import { pickFeaturedSales } from '../featuredSales'
 import { HomeHero } from '../components/HomeHero'
 import { SaleTile, SaleTileSkeleton } from '../components/SaleTile'
@@ -32,6 +32,8 @@ const PAYMENT_FILTERS = Object.keys(PAYMENT_LABELS) as PublicPaymentMethod[]
 
 /** "Cierran pronto": ventas en curso que terminan dentro de este margen. */
 const CLOSING_SOON_MS = 2 * 60 * 60 * 1000
+/** Con menos ventas, "Destacadas" repetiría casi todo el feed. */
+const MIN_SALES_FOR_FEATURED = 6
 
 function normalizeForSearch(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -157,10 +159,11 @@ export function TodaySalesPage() {
     navigate(user.is_seller ? '/seller/sales' : '/become-seller')
   }
 
-  // Destacadas: solo con "Todas", sin búsqueda ni filtros y con 3 o más ventas.
+  // Destacadas: solo con "Todas", sin búsqueda ni filtros y con 6 o más ventas. Con menos, el
+  // carrusel repetiría casi todo el feed que va justo debajo.
   const featuredSales = useMemo(() => {
     const data = salesQuery.data
-    if (!data || phaseFilter !== 'ALL' || hasLocalFilters || data.results.length < 3) return []
+    if (!data || phaseFilter !== 'ALL' || hasLocalFilters || data.results.length < MIN_SALES_FOR_FEATURED) return []
     return pickFeaturedSales(data.results, Date.parse(data.server_time))
   }, [salesQuery.data, phaseFilter, hasLocalFilters])
   const showCarousel = featuredSales.length > 0
@@ -197,17 +200,12 @@ export function TodaySalesPage() {
         </div>
       </section>
 
-      {salesQuery.isPending && phaseFilter === 'ALL' ? (
-        <div className="pt-1">
-          <FeaturedCarouselSkeleton />
+      {/* Sin skeleton propio: mientras carga no se sabe si habrá 6 ventas, y uno que aparece y se
+          va movería el feed. La espera la cubre el skeleton del feed. */}
+      {showCarousel && salesQuery.data && (
+        <div id="destacadas" className="scroll-mt-[calc(var(--header-h)+7rem)] pt-1">
+          <FeaturedCarousel sales={featuredSales} serverTime={salesQuery.data.server_time} />
         </div>
-      ) : (
-        showCarousel &&
-        salesQuery.data && (
-          <div id="destacadas" className="scroll-mt-[calc(var(--header-h)+7rem)] pt-1">
-            <FeaturedCarousel sales={featuredSales} serverTime={salesQuery.data.server_time} />
-          </div>
-        )
       )}
 
       <div ref={feedHeadingRef} className="scroll-mt-[calc(var(--header-h)+7rem)] pt-1">

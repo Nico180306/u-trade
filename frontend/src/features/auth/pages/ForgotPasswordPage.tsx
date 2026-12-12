@@ -77,7 +77,7 @@ export function ForgotPasswordPage() {
             name="email"
             autoComplete="email"
             inputMode="email"
-            placeholder="tu.correo@ejemplo.com"
+            placeholder="tu@correo.com"
             value={email}
             onChange={(event) => {
               setEmail(event.target.value)
