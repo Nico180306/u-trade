@@ -184,7 +184,7 @@ export function OtpVerificationCard({
     <div className="space-y-5">
       {(title || description) && (
         <div>
-          {title && <h2 className="text-base font-bold text-ink-900">{title}</h2>}
+          {title && <h2 className="text-[17px] font-semibold text-ink-900">{title}</h2>}
           {description && <p className="mt-1 text-sm text-ink-700">{description}</p>}
         </div>
       )}

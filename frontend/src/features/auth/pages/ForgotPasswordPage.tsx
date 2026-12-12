@@ -5,6 +5,7 @@ import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { usePasswordResetRequest } from '../hooks'
 import { isValidEmailFormat } from '../utils/passwordValidation'
+import { buttonClassName } from '../../../shared/components/buttonClassName'
 
 export function ForgotPasswordPage() {
   usePageTitle('Recuperar contraseña')
@@ -45,9 +46,9 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <section className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-      <h1 className="text-xl font-bold tracking-tight text-slate-950">Recuperar contraseña</h1>
-      <p className="mt-1 text-sm text-slate-600">
+    <section className="mx-auto max-w-md rounded-3xl bg-surface p-5 shadow-soft">
+      <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">Recuperar contraseña</h1>
+      <p className="mt-1 text-sm text-ink-700">
         Ingresa tu correo electrónico y te enviaremos un enlace para elegir una nueva contraseña.
       </p>
 
@@ -59,7 +60,7 @@ export function ForgotPasswordPage() {
           </Alert>
           <Link
             to="/login"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-500 bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+            className={buttonClassName({ variant: 'secondary', fullWidth: true })}
           >
             Volver a iniciar sesión
           </Link>
@@ -77,7 +78,7 @@ export function ForgotPasswordPage() {
             name="email"
             autoComplete="email"
             inputMode="email"
-            placeholder="tu.correo@ejemplo.com"
+            placeholder="tu@correo.com"
             value={email}
             onChange={(event) => {
               setEmail(event.target.value)
@@ -95,10 +96,10 @@ export function ForgotPasswordPage() {
       )}
 
       {!submitted && (
-        <p className="mt-5 text-center text-sm text-slate-600">
+        <p className="mt-5 text-center text-sm text-ink-700">
           <Link
             to="/login"
-            className="inline-flex min-h-11 items-center font-semibold text-slate-900 underline underline-offset-4"
+            className="inline-flex min-h-11 items-center font-semibold text-ink-900 underline underline-offset-4"
           >
             Volver a iniciar sesión
           </Link>

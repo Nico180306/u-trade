@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import type { AuthModalTab } from '../features/auth/components/AuthModal'
 import { useProfilePhoto } from '../features/auth/components/avatar/profilePhotoStore'
 import { Button, Skeleton } from '../shared/components'
 import { Avatar } from '../shared/components/Avatar'
 import { HeaderAction } from './HeaderAction'
+import { StatusDot } from './StatusDot'
 
 export interface AppHeaderProps {
   user:
@@ -29,11 +30,17 @@ function useScrolledPastTop(threshold = 4): boolean {
   return scrolled
 }
 
+/** Pantallas que ya son el acceso: ahí el botón de la cabecera sería un segundo "Iniciar sesión". */
+const AUTH_PATHS = new Set(['/login', '/register', '/forgot-password', '/reset-password'])
+
 const DESKTOP_LINK =
   'inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl px-2.5 text-sm font-semibold transition-colors'
 
 export function AppHeader({ user, isPending, onRequireAuth }: AppHeaderProps) {
   const scrolled = useScrolledPastTop()
+  const { pathname } = useLocation()
+  // /profile sin sesión (user === null) ya muestra su tarjeta con "Iniciar sesión"; con error se deja.
+  const hideLoginButton = AUTH_PATHS.has(pathname) || (pathname === '/profile' && user === null)
   const displayName = user?.full_name?.trim() || user?.email?.split('@')[0] || 'Mi perfil'
   // Misma foto que el perfil: lee user.avatar_url del backend y comparte la vista previa optimista.
   const profilePhoto = useProfilePhoto(user?.id, user?.avatar_url)
@@ -64,12 +71,21 @@ export function AppHeader({ user, isPending, onRequireAuth }: AppHeaderProps) {
         </Link>
 
         <nav aria-label="Navegación principal" className="flex min-w-0 items-center gap-1 sm:gap-1.5">
-          <Link
-            to="/bootstrap-check"
-            className={`${DESKTOP_LINK} hidden text-xs text-ink-700 hover:bg-canvas hover:text-ink-900 sm:inline-flex`}
+          <StatusDot />
+
+          {/* Computadora: Favoritos también para invitados (se guardan en el dispositivo). */}
+          <NavLink
+            to="/favorites"
+            className={({ isActive }) =>
+              [
+                // Oculto en el celular: ahí Favoritos vive en la barra inferior.
+                DESKTOP_LINK.replace('inline-flex', 'hidden sm:inline-flex'),
+                isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-canvas hover:text-ink-900',
+              ].join(' ')
+            }
           >
-            Estado
-          </Link>
+            Favoritos
+          </NavLink>
 
           {isPending ? (
             <Skeleton className="h-10 w-10 rounded-full sm:h-11 sm:w-24 sm:rounded-xl" />
@@ -114,7 +130,7 @@ export function AppHeader({ user, isPending, onRequireAuth }: AppHeaderProps) {
                 </NavLink>
               </div>
             </>
-          ) : (
+          ) : hideLoginButton ? null : (
             <Button size="md" className="rounded-2xl" onClick={() => onRequireAuth('login')}>
               Iniciar sesión
             </Button>

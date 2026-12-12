@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../../../api/client'
 import { Alert, Countdown, Skeleton } from '../../../shared/components'
+import { BackButton } from '../../../shared/components/BackButton'
 import { ClockIcon, MapPinIcon } from '../../../shared/components/icons'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
@@ -16,11 +17,23 @@ import { SaleSummaryCard } from '../components/SaleSummaryCard'
 
 const CLOCK_REFRESH_MS = 60_000
 
+/** Sin historial (enlace directo) lleva a Ventas de hoy; con historial, a la pantalla anterior. */
+function SaleBackButton({ variant }: { variant?: 'default' | 'overlay' }) {
+  return <BackButton to="/" label="Ventas de hoy" ariaLabel="Volver a Ventas de hoy" variant={variant} />
+}
+
 function SaleDetailSkeleton() {
   return (
-    <div className="space-y-6" role="status" aria-live="polite" aria-busy="true">
-      <span className="sr-only">Cargando detalle de la venta…</span>
-      <Skeleton className="-mx-4 -mt-6 aspect-[16/10] rounded-none rounded-b-[2rem] sm:mx-0 sm:mt-0 sm:rounded-3xl" />
+    <div className="space-y-6" aria-busy="true">
+      <span role="status" className="sr-only">
+        Cargando detalle de la venta…
+      </span>
+      <div className="relative -mx-4 -mt-6 sm:mx-0 sm:mt-0">
+        <Skeleton className="aspect-[16/10] w-full rounded-none rounded-b-[2rem] sm:rounded-3xl" />
+        <div className="absolute top-5 left-4 sm:top-4">
+          <SaleBackButton variant="overlay" />
+        </div>
+      </div>
       <div className="relative -mt-12 space-y-3 rounded-3xl bg-surface p-5 shadow-soft">
         <Skeleton className="h-7 w-3/4" />
         <div className="flex items-center gap-3">
@@ -54,7 +67,7 @@ export function PublicSaleDetailPage() {
     if (isNotFound) {
       return (
         <section className="rounded-2xl border border-line bg-surface p-6 text-center">
-          <h1 className="text-xl font-extrabold text-ink-900">
+          <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
             Esta venta no existe o ya no está disponible
           </h1>
           <p className="mt-2 text-sm text-ink-700">
@@ -71,16 +84,19 @@ export function PublicSaleDetailPage() {
     }
 
     return (
-      <Alert variant="error" title="No se pudo cargar la venta">
-        <p>{getErrorMessage(saleQuery.error)}</p>
-        <button
-          type="button"
-          onClick={() => void saleQuery.refetch()}
-          className="mt-3 min-h-11 cursor-pointer rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-ink-900 hover:bg-canvas"
-        >
-          Reintentar
-        </button>
-      </Alert>
+      <div className="space-y-4">
+        <SaleBackButton />
+        <Alert variant="error" title="No se pudo cargar la venta">
+          <p>{getErrorMessage(saleQuery.error)}</p>
+          <button
+            type="button"
+            onClick={() => void saleQuery.refetch()}
+            className="mt-3 min-h-11 cursor-pointer rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold text-ink-900 hover:bg-canvas"
+          >
+            Reintentar
+          </button>
+        </Alert>
+      </div>
     )
   }
 
@@ -92,6 +108,7 @@ export function PublicSaleDetailPage() {
       <HeroGallery
         imageUrl={sale.cover_image_url}
         alt={`Portada de ${sale.title}`}
+        topLeft={<SaleBackButton variant="overlay" />}
         overlay={
           <span className="inline-flex min-h-9 items-center gap-2 rounded-full bg-surface/75 px-3 text-sm font-semibold text-ink-900 shadow-soft backdrop-blur-md">
             <span

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { CopyIcon, PackageIcon } from '../../../../shared/components/icons'
 import type { Sale } from '../../api'
 import { describeSaleDate, getSaleUnits } from './sellerSaleDisplay'
+import { Spinner } from '../../../../shared/components/Spinner'
 
 export interface ClosedSaleRowProps {
   sale: Sale
@@ -67,7 +68,7 @@ export function ClosedSaleRow({ sale, onDuplicate, duplicating, duplicateDisable
         className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-700 transition duration-150 hover:bg-canvas active:scale-95 disabled:cursor-not-allowed disabled:text-ink-500"
       >
         {duplicating ? (
-          <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          <Spinner size="sm" label={null} />
         ) : (
           <CopyIcon aria-hidden="true" className="h-5 w-5" />
         )}

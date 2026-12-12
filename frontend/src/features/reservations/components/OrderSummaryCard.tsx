@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AnimatedNumber } from '../../../shared/components/AnimatedNumber'
 import { ShoppingBagIcon } from '../../../shared/components/icons'
 import { formatUSD } from '../../../shared/utils/format'
 import type { PublicSaleItem } from '../api'
@@ -73,7 +74,7 @@ export function OrderSummaryCard({ lines, totalAmount }: OrderSummaryCardProps) 
 
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-dashed border-line pt-3">
         <span className="text-[15px] text-ink-700">Total a pagar al retirar</span>
-        <span className="font-display text-2xl font-bold text-brand-700 tabular-nums">{formatUSD(totalAmount)}</span>
+        <AnimatedNumber value={totalAmount} format="usd" className="font-display text-2xl font-bold text-brand-700" />
       </div>
     </section>
   )

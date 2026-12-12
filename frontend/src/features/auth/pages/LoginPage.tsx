@@ -21,8 +21,8 @@ export function LoginPage() {
   }
 
   return (
-    <section className="mx-auto max-w-md rounded-2xl border border-line bg-surface p-5 shadow-xs">
-      <h1 className="text-xl font-bold tracking-tight text-ink-900">Iniciar sesión</h1>
+    <section className="mx-auto max-w-md rounded-3xl bg-surface p-5 shadow-soft">
+      <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">Iniciar sesión</h1>
       <p className="mt-1 text-sm text-ink-700">
         Accede con tu correo registrado para gestionar tus reservas y tu perfil.
       </p>

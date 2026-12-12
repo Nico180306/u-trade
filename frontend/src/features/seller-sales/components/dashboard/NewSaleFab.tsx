@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { FixedPortal } from '../../../../shared/components/FixedLayer'
 import { PlusIcon } from '../../../../shared/components/icons'
 import { useHideOnScroll } from '../../../../shared/hooks/useHideOnScroll'
 
@@ -6,6 +7,7 @@ import { useHideOnScroll } from '../../../../shared/hooks/useHideOnScroll'
 export function NewSaleFab() {
   const compact = useHideOnScroll(160)
   return (
+    <FixedPortal>
     <Link
       to="/seller/sales/new"
       aria-label="Nueva venta"
@@ -18,5 +20,6 @@ export function NewSaleFab() {
       <PlusIcon aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={2.5} />
       <span className={compact ? 'sr-only' : ''}>Nueva venta</span>
     </Link>
+    </FixedPortal>
   )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../../api/client'
-import { Alert, Badge, Button, Input, ProgressSteps, Skeleton, Textarea } from '../../../shared/components'
+import { Alert, Badge, Button, Input, PageHero, ProgressSteps, Skeleton, Textarea } from '../../../shared/components'
 import { ArrowRightIcon, ClockIcon, ShieldCheckIcon } from '../../../shared/components/icons'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import {
@@ -28,6 +28,8 @@ import {
   normalizeEcuadorMobile,
   validateEcuadorMobile,
 } from '../../../shared/utils/phone'
+import { Spinner } from '../../../shared/components/Spinner'
+import { buttonClassName } from '../../../shared/components/buttonClassName'
 
 const UISEK_EMAIL_PATTERN = /^[^\s@]+@uisek\.edu\.ec$/i
 const INSTAGRAM_PATTERN = /^@?[A-Za-z0-9._]{1,30}$/
@@ -112,7 +114,7 @@ function StepUisekVerification({ defaultEmail }: StepUisekVerificationProps) {
   const step = sentOtpMeta ? 1 : 0
 
   return (
-    <div className="flex min-h-[calc(100dvh-13rem)] flex-col justify-center gap-5 pb-2">
+    <div className="flex min-h-[calc(100dvh-19rem)] flex-col justify-center gap-5 pb-2">
       <section
         key={step}
         aria-labelledby="uisek-step-title"
@@ -220,7 +222,7 @@ function StepUisekVerification({ defaultEmail }: StepUisekVerificationProps) {
             >
               {requestUisekOtpMutation.isPending ? (
                 <>
-                  <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  <Spinner size="sm" label={null} />
                   Enviando...
                 </>
               ) : isRateLimited ? (
@@ -304,7 +306,7 @@ function SellerApplicationForm({
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
+    <section className="space-y-4 rounded-3xl bg-surface p-5 shadow-soft">
       <ProgressSteps
         steps={SELLER_ONBOARDING_STEPS}
         currentIndex={2}
@@ -318,7 +320,7 @@ function SellerApplicationForm({
       )}
 
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-ink-900">
+        <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
           Solicitud de emprendimiento
         </h1>
         <p className="mt-1 text-sm text-ink-700">
@@ -435,7 +437,17 @@ function SellerApplicationForm({
   )
 }
 
+/** Cabecera de marca común a todos los pasos. Cada paso conserva su propio h1. */
 export function BecomeSellerPage() {
+  return (
+    <div className="space-y-5">
+      <PageHero titleAs="p" title="Quiero vender" subtitle="Tu emprendimiento en el campus UISEK" />
+      <BecomeSellerContent />
+    </div>
+  )
+}
+
+function BecomeSellerContent() {
   usePageTitle('Quiero vender')
   const userQuery = useCurrentUser()
   const user = userQuery.data
@@ -467,10 +479,10 @@ export function BecomeSellerPage() {
   // Caso A: ya es vendedor activo
   if (user.is_seller) {
     return (
-      <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
+      <section className="space-y-4 rounded-3xl bg-surface p-5 shadow-soft">
         <Badge variant="success">Vendedor activo</Badge>
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-ink-900">
+          <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
             Tu emprendimiento ya está aprobado
           </h1>
           <p className="mt-1 text-sm text-ink-700">
@@ -482,14 +494,14 @@ export function BecomeSellerPage() {
         <div className="flex flex-col gap-2.5 sm:flex-row">
           <Link
             to="/seller/profile"
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-700 px-5 text-base font-semibold text-white transition-colors hover:bg-brand-900"
+            className={buttonClassName({ variant: 'primary', size: 'lg', fullWidth: true })}
           >
             Ir a mi emprendimiento
           </Link>
           {user.seller_profile_id && (
             <Link
               to={`/sellers/${user.seller_profile_id}`}
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-ink-500 bg-surface px-5 text-base font-semibold text-ink-900 transition-colors hover:bg-canvas"
+              className={buttonClassName({ variant: 'secondary', size: 'lg', fullWidth: true })}
             >
               Ver perfil público
             </Link>
@@ -517,7 +529,7 @@ export function BecomeSellerPage() {
   // Caso D: tiene una solicitud PENDING en revisión
   if (latestApplication?.status === 'PENDING') {
     return (
-      <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
+      <section className="space-y-4 rounded-3xl bg-surface p-5 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge variant="warning">Solicitud en revisión</Badge>
           <span className="text-xs text-ink-500">
@@ -526,7 +538,7 @@ export function BecomeSellerPage() {
         </div>
 
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-ink-900">
+          <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
             Recibimos tu solicitud para vender
           </h1>
           <p className="mt-1 text-sm text-ink-700">
@@ -585,7 +597,7 @@ export function BecomeSellerPage() {
           </Button>
           <Link
             to="/profile"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-ink-500 bg-surface px-4 text-sm font-semibold text-ink-900 hover:bg-canvas"
+            className={buttonClassName({ variant: 'secondary', fullWidth: true })}
           >
             Volver a mi perfil
           </Link>

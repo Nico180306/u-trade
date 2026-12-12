@@ -7,10 +7,12 @@ export interface FavoriteButtonProps {
   saleId: string
   saleTitle: string
   className?: string
+  /** Si la venta está guardada, se llama en vez de quitarla directamente (p. ej. para ofrecer "Deshacer"). */
+  onRemove?: () => void
 }
 
 /** Corazón glass de 36 px con área táctil de 44 px. No navega: frena el clic de la tarjeta. */
-export function FavoriteButton({ saleId, saleTitle, className = '' }: FavoriteButtonProps) {
+export function FavoriteButton({ saleId, saleTitle, className = '', onRemove }: FavoriteButtonProps) {
   const { data: user } = useCurrentUser()
   const [isSaved, toggle] = useSavedSale(saleId, user?.id ?? null)
   const [popKey, setPopKey] = useState(0)
@@ -21,6 +23,10 @@ export function FavoriteButton({ saleId, saleTitle, className = '' }: FavoriteBu
     if (!isSaved) {
       setPopKey((value) => value + 1)
       navigator.vibrate?.(12)
+    }
+    if (isSaved && onRemove) {
+      onRemove()
+      return
     }
     toggle()
   }

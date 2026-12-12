@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Alert, BottomSheet, Countdown, ProgressSteps, Skeleton } from '../../../shared/components'
 import { BackButton } from '../../../shared/components/BackButton'
-import { Toast } from '../../../shared/components/Toast'
+import { PageHero, PageHeroChip } from '../../../shared/components/PageHero'
 import { AlertTriangleIcon } from '../../../shared/components/icons'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
@@ -42,8 +42,9 @@ import {
   isSaleStockAdjustable,
 } from '../constants'
 import { SALE_CREATION_STEPS } from '../saleSteps'
+import { notify } from '../../../shared/lib/notify'
+import { Spinner } from '../../../shared/components/Spinner'
 
-const TOAST_MS = 2600
 
 /** Aparición escalonada de las tarjetas (60 ms entre una y otra). */
 const stagger = (index: number) => ({ animationDelay: `${index * 60}ms` })
@@ -51,10 +52,15 @@ const stagger = (index: number) => ({ animationDelay: `${index * 60}ms` })
 function SaleStatusPill({ sale }: { sale: Pick<Sale, 'status' | 'phase'> }) {
   const meta = getSalePhaseBadgeMeta(sale)
   return (
-    <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-surface px-2.5 text-xs font-semibold text-ink-900 shadow-xs">
-      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${meta.dotClass}`} />
+    // Chip de la cabecera de marca; el anillo blanco deja ver el punto también en tonos oscuros.
+    <PageHeroChip>
+      {/* El verde de "en curso" no se distingue sobre el degradado: usa la menta de la marca. */}
+      <span
+        aria-hidden="true"
+        className={`h-2 w-2 rounded-full ring-1 ring-white/70 ${meta.dotClass === 'bg-phase-active' ? 'bg-brand-mint' : meta.dotClass}`}
+      />
       {meta.label}
-    </span>
+    </PageHeroChip>
   )
 }
 
@@ -63,11 +69,8 @@ function DetailSkeleton() {
     <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
       <span className="sr-only">Cargando gestión de venta…</span>
       <Skeleton className="h-11 w-36 rounded-full" />
-      <div className="space-y-2">
-        <Skeleton className="h-1 w-full rounded-full" />
-        <Skeleton className="h-8 w-3/4 rounded-xl" />
-        <Skeleton className="h-4 w-32 rounded-lg" />
-      </div>
+      {/* Misma caja que la cabecera de marca. */}
+      <Skeleton className="h-[116px] w-full rounded-2xl" />
       <div className="space-y-3 rounded-3xl bg-surface p-5 shadow-soft">
         <Skeleton className="h-5 w-40 rounded-lg" />
         <Skeleton className="h-1.5 w-full rounded-full" />
@@ -116,7 +119,6 @@ export function SellerSaleDetailPage() {
   const [productResetKey, setProductResetKey] = useState(0)
   const [editSheetOpen, setEditSheetOpen] = useState(false)
   const [cancelModalOpen, setCancelModalOpen] = useState(false)
-  const [toastMessage, setToastMessage] = useState<string | null>(null)
   const [adjustingTarget, setAdjustingTarget] = useState<{ itemId: string; delta: number } | null>(null)
   const [adjustErrorItemId, setAdjustErrorItemId] = useState<string | null>(null)
   const [deletingItemId, setDeletingItemId] = useState<string | null>(null)
@@ -129,11 +131,6 @@ export function SellerSaleDetailPage() {
     return [...items].sort((a, b) => a.display_order - b.display_order)
   }, [saleQuery.data?.items])
 
-  useEffect(() => {
-    if (!toastMessage) return
-    const timer = window.setTimeout(() => setToastMessage(null), TOAST_MS)
-    return () => window.clearTimeout(timer)
-  }, [toastMessage])
 
   if (!saleId) {
     return (
@@ -193,7 +190,7 @@ export function SellerSaleDetailPage() {
   ]
 
   function showToast(message: string) {
-    setToastMessage(message)
+    notify.success(message)
   }
 
   function clearUrlHints() {
@@ -361,40 +358,31 @@ export function SellerSaleDetailPage() {
         />
       </div>
 
-      <header className="space-y-3">
-        {isDraft && (
-          <ProgressSteps
-            steps={SALE_CREATION_STEPS}
-            currentIndex={1}
-            label="Pasos para crear tu venta"
-            variant="compact"
-          />
-        )}
-        <div>
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            <h1 className="font-display text-2xl leading-tight font-bold tracking-tight break-words text-ink-900">
-              {sale.title}
-            </h1>
-            <SaleStatusPill sale={sale} />
-          </div>
-          <p className="mt-1 text-[13px] text-ink-500">
-            {isDraft ? (
-              'Solo visible para ti'
-            ) : countdownMeta ? (
-              <span className="font-semibold text-brand-700">
-                <Countdown
-                  targetIso={countdownMeta.targetIso}
-                  serverTimeIso={serverTimeIso}
-                  prefix={countdownMeta.prefix}
-                  expiredLabel={countdownMeta.expiredLabel}
-                />
-              </span>
-            ) : (
-              phaseMeta.description
-            )}
-          </p>
-        </div>
-      </header>
+      {/* Cabecera de marca, como Nueva venta (paso 1) y "Mis ventas". */}
+      <PageHero
+        title={sale.title}
+        subtitle={
+          isDraft ? (
+            'Solo visible para ti'
+          ) : countdownMeta ? (
+            <span className="font-semibold text-white">
+              <Countdown
+                targetIso={countdownMeta.targetIso}
+                serverTimeIso={serverTimeIso}
+                prefix={countdownMeta.prefix}
+                expiredLabel={countdownMeta.expiredLabel}
+              />
+            </span>
+          ) : (
+            phaseMeta.description
+          )
+        }
+      >
+        <SaleStatusPill sale={sale} />
+      </PageHero>
+      {isDraft && (
+        <ProgressSteps steps={SALE_CREATION_STEPS} currentIndex={1} label="Pasos para crear tu venta" variant="compact" />
+      )}
 
       {duplicateMutation.isError && <Alert variant="error">{getErrorMessage(duplicateMutation.error)}</Alert>}
 
@@ -522,7 +510,7 @@ export function SellerSaleDetailPage() {
               className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-feedback-error text-sm font-semibold text-white hover:opacity-90 disabled:cursor-wait"
             >
               {cancelMutation.isPending && (
-                <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                <Spinner size="sm" label={null} />
               )}
               Sí, cancelar venta
             </button>
@@ -537,8 +525,6 @@ export function SellerSaleDetailPage() {
           <p className="text-sm text-ink-700">Las reservas confirmadas se cancelan, el stock vuelve y los compradores no reciben strike.</p>
         ) : null}
       </BottomSheet>
-
-      <Toast message={toastMessage} />
     </div>
   )
 }

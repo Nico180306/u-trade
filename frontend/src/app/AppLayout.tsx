@@ -1,19 +1,27 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, ScrollRestoration } from 'react-router-dom'
 import { AuthModal, type AuthModalTab } from '../features/auth/components/AuthModal'
 import { useCurrentUser } from '../features/auth/hooks'
 import { SuspensionBanner } from '../features/penalties/components'
 import { OfflineBanner } from '../shared/components'
+import { AppToaster } from '../shared/components/AppToaster'
+import { FixedLayerProvider, FixedLayerTarget } from '../shared/components/FixedLayer'
+import { MotionProvider } from '../shared/components/MotionProvider'
+import { PageTransition } from '../shared/components/PageTransition'
 import { useOnlineStatus } from '../shared/hooks/useOnlineStatus'
+import { useRouteAnnouncer } from '../shared/hooks/useRouteAnnouncer'
 import { AppHeader } from './AppHeader'
 import { AuthModalContext } from './authModalContext'
 import { BottomNav } from './BottomNav'
+import { TopProgressBar } from './TopProgressBar'
 
 export function AppLayout() {
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [authModalTab, setAuthModalTab] = useState<AuthModalTab>('login')
 
   const isOnline = useOnlineStatus()
+  // Al cambiar de pantalla: foco en #main-content y título anunciado (región viva de abajo).
+  const routeAnnouncement = useRouteAnnouncer()
   const { data: user, isPending } = useCurrentUser()
 
   const openAuthModal = useCallback((tab: AuthModalTab = 'login') => {
@@ -25,6 +33,8 @@ export function AppLayout() {
 
   return (
     <AuthModalContext.Provider value={contextValue}>
+      <MotionProvider>
+      <FixedLayerProvider>
       <div className="min-h-dvh bg-canvas text-ink-900">
         {/* Accesibilidad (v1.0.1): saltar la cabecera con el teclado. */}
         <a
@@ -33,6 +43,9 @@ export function AppLayout() {
         >
           Saltar al contenido principal
         </a>
+
+        {/* Recargas en segundo plano y guardados: barra fina sobre la cabecera. */}
+        <TopProgressBar />
 
         <AppHeader user={user} isPending={isPending} onRequireAuth={openAuthModal} />
 
@@ -45,7 +58,11 @@ export function AppLayout() {
           tabIndex={-1}
           className="mx-auto max-w-2xl px-4 pt-4 pb-[calc(4rem+env(safe-area-inset-bottom)+1.5rem)] sm:pb-6"
         >
-          <Outlet />
+          <PageTransition>
+            <Outlet />
+          </PageTransition>
+          {/* Barras fijas de las páginas: fuera del contenedor animado (ver FixedLayer). */}
+          <FixedLayerTarget />
         </main>
 
         <BottomNav
@@ -54,12 +71,25 @@ export function AppLayout() {
           onRequireAuth={openAuthModal}
         />
 
+        {/* Nueva entrada = arriba; volver = misma posición. La clave es la entrada del historial. */}
+        <ScrollRestoration getKey={(location) => location.key} />
+
+        {/* Anuncio del cambio de pantalla para lectores de pantalla (vacío en la carga inicial). */}
+        <p className="sr-only" aria-live="polite" aria-atomic="true">
+          {routeAnnouncement}
+        </p>
+
+        {/* Avisos (sonner): uno solo para toda la app, fuera del contenido animado. */}
+        <AppToaster />
+
         <AuthModal
           open={authModalOpen}
           onClose={() => setAuthModalOpen(false)}
           initialTab={authModalTab}
         />
       </div>
+      </FixedLayerProvider>
+      </MotionProvider>
     </AuthModalContext.Provider>
   )
 }

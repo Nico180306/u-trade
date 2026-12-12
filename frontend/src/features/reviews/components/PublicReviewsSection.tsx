@@ -4,6 +4,7 @@ import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime } from '../../../shared/utils/format'
 import { ReportActionButton } from '../../reports/components/ReportActionButton'
 import { usePublicSellerReviews } from '../api/hooks'
+import { StarIcon } from '../../../shared/components/icons'
 
 interface PublicReviewsSectionProps {
   sellerId: string
@@ -16,8 +17,8 @@ export function PublicReviewsSection({ sellerId }: PublicReviewsSectionProps) {
   const count = reviewsQuery.data?.count ?? 0
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-      <h2 className="text-lg font-extrabold text-ink-900">Reseñas</h2>
+    <section className="rounded-3xl bg-surface p-5 shadow-soft">
+      <h2 className="text-[17px] font-semibold text-ink-900">Reseñas</h2>
 
       {reviewsQuery.isPending ? (
         <div className="mt-4 space-y-3" role="status" aria-live="polite" aria-busy="true">
@@ -54,10 +55,17 @@ export function PublicReviewsSection({ sellerId }: PublicReviewsSectionProps) {
                     )}
                   </div>
                   <span
-                    className="text-sm font-bold text-accent-800"
+                    role="img"
+                    className="flex shrink-0 items-center gap-0.5"
                     aria-label={`Calificación: ${review.rating} de 5`}
                   >
-                    {'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}
+                    {[1, 2, 3, 4, 5].map((value) => (
+                      <StarIcon
+                        key={value}
+                        aria-hidden="true"
+                        className={`h-3.5 w-3.5 ${value <= review.rating ? 'fill-star text-star' : 'text-line-strong'}`}
+                      />
+                    ))}
                   </span>
                 </div>
                 {review.comment && (

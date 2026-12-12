@@ -1,5 +1,5 @@
 export interface NavIndicatorProps {
-  /** Columna activa (0-3) o -1 si ninguna pestaña corresponde a la ruta actual. */
+  /** Columna activa (0 a columns-1) o -1 si ninguna pestaña corresponde a la ruta actual. */
   activeIndex: number
   columns: number
 }
