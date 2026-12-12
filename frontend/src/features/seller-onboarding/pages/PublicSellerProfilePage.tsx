@@ -53,7 +53,7 @@ export function PublicSellerProfilePage() {
             ?
           </div>
           <div>
-            <h1 className="text-xl font-bold text-ink-900">Emprendimiento no encontrado</h1>
+            <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">Emprendimiento no encontrado</h1>
             <p className="mt-1.5 text-sm text-ink-700">
               Este emprendimiento no existe o no se encuentra activo en U-Trade.
             </p>
@@ -85,12 +85,12 @@ export function PublicSellerProfilePage() {
   return (
     <div className="space-y-5">
       {backButton}
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
+      <section className="rounded-3xl bg-surface p-5 shadow-soft">
         <div className="flex items-start gap-4">
           <SellerAvatar ventureName={seller.venture_name} logoUrl={seller.logo_url} size="lg" />
           <div className="min-w-0 flex-1">
             <Badge variant="info">Emprendimiento UISEK</Badge>
-            <h1 className="mt-1.5 text-xl font-extrabold tracking-tight text-ink-900">
+            <h1 className="mt-1.5 font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
               {seller.venture_name}
             </h1>
             <p className="mt-1 text-xs text-ink-500">
@@ -117,8 +117,8 @@ export function PublicSellerProfilePage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-        <h2 className="text-lg font-extrabold text-ink-900">Ventas de hoy / próximas</h2>
+      <section className="rounded-3xl bg-surface p-5 shadow-soft">
+        <h2 className="text-[17px] font-semibold text-ink-900">Ventas de hoy / próximas</h2>
 
         {salesQuery.isPending ? (
           <div className="mt-4 space-y-3" role="status" aria-live="polite" aria-busy="true">
@@ -147,8 +147,8 @@ export function PublicSellerProfilePage() {
       </section>
 
       {/* Métricas transparentes */}
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-        <h2 className="text-base font-bold text-ink-900">Reputación y transparencia</h2>
+      <section className="rounded-3xl bg-surface p-5 shadow-soft">
+        <h2 className="text-[17px] font-semibold text-ink-900">Reputación y transparencia</h2>
 
         <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-line bg-canvas p-3.5">

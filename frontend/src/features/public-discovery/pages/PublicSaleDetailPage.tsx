@@ -67,7 +67,7 @@ export function PublicSaleDetailPage() {
     if (isNotFound) {
       return (
         <section className="rounded-2xl border border-line bg-surface p-6 text-center">
-          <h1 className="text-xl font-extrabold text-ink-900">
+          <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
             Esta venta no existe o ya no está disponible
           </h1>
           <p className="mt-2 text-sm text-ink-700">

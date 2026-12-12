@@ -29,6 +29,7 @@ import {
   validateEcuadorMobile,
 } from '../../../shared/utils/phone'
 import { Spinner } from '../../../shared/components/Spinner'
+import { buttonClassName } from '../../../shared/components/buttonClassName'
 
 const UISEK_EMAIL_PATTERN = /^[^\s@]+@uisek\.edu\.ec$/i
 const INSTAGRAM_PATTERN = /^@?[A-Za-z0-9._]{1,30}$/
@@ -305,7 +306,7 @@ function SellerApplicationForm({
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
+    <section className="space-y-4 rounded-3xl bg-surface p-5 shadow-soft">
       <ProgressSteps
         steps={SELLER_ONBOARDING_STEPS}
         currentIndex={2}
@@ -319,7 +320,7 @@ function SellerApplicationForm({
       )}
 
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-ink-900">
+        <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
           Solicitud de emprendimiento
         </h1>
         <p className="mt-1 text-sm text-ink-700">
@@ -478,10 +479,10 @@ function BecomeSellerContent() {
   // Caso A: ya es vendedor activo
   if (user.is_seller) {
     return (
-      <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
+      <section className="space-y-4 rounded-3xl bg-surface p-5 shadow-soft">
         <Badge variant="success">Vendedor activo</Badge>
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-ink-900">
+          <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
             Tu emprendimiento ya está aprobado
           </h1>
           <p className="mt-1 text-sm text-ink-700">
@@ -493,14 +494,14 @@ function BecomeSellerContent() {
         <div className="flex flex-col gap-2.5 sm:flex-row">
           <Link
             to="/seller/profile"
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-700 px-5 text-base font-semibold text-white transition-colors hover:bg-brand-900"
+            className={buttonClassName({ variant: 'primary', size: 'lg', fullWidth: true })}
           >
             Ir a mi emprendimiento
           </Link>
           {user.seller_profile_id && (
             <Link
               to={`/sellers/${user.seller_profile_id}`}
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-ink-500 bg-surface px-5 text-base font-semibold text-ink-900 transition-colors hover:bg-canvas"
+              className={buttonClassName({ variant: 'secondary', size: 'lg', fullWidth: true })}
             >
               Ver perfil público
             </Link>
@@ -528,7 +529,7 @@ function BecomeSellerContent() {
   // Caso D: tiene una solicitud PENDING en revisión
   if (latestApplication?.status === 'PENDING') {
     return (
-      <section className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-xs">
+      <section className="space-y-4 rounded-3xl bg-surface p-5 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge variant="warning">Solicitud en revisión</Badge>
           <span className="text-xs text-ink-500">
@@ -537,7 +538,7 @@ function BecomeSellerContent() {
         </div>
 
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-ink-900">
+          <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
             Recibimos tu solicitud para vender
           </h1>
           <p className="mt-1 text-sm text-ink-700">
@@ -596,7 +597,7 @@ function BecomeSellerContent() {
           </Button>
           <Link
             to="/profile"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-ink-500 bg-surface px-4 text-sm font-semibold text-ink-900 hover:bg-canvas"
+            className={buttonClassName({ variant: 'secondary', fullWidth: true })}
           >
             Volver a mi perfil
           </Link>

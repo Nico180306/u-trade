@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { buttonClassName } from './buttonClassName'
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -18,23 +19,23 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render() {
     if (this.state.hasError) {
       return (
-        <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8 text-slate-900">
-          <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-            <h1 className="text-xl font-bold tracking-tight">Algo salió mal</h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+        <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 text-ink-900">
+          <section className="w-full max-w-md rounded-3xl bg-surface p-5 text-center shadow-soft">
+            <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">Algo salió mal</h1>
+            <p className="mt-2 text-sm leading-relaxed text-ink-700">
               Ocurrió un error inesperado. Puedes recargar la página o volver al inicio.
             </p>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                className={buttonClassName({ variant: 'primary' })}
               >
                 Recargar página
               </button>
               <a
                 href="/"
-                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-500 bg-white px-4 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                className={buttonClassName({ variant: 'secondary' })}
               >
                 Ir al inicio
               </a>

@@ -17,8 +17,8 @@ export function PublicReviewsSection({ sellerId }: PublicReviewsSectionProps) {
   const count = reviewsQuery.data?.count ?? 0
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-      <h2 className="text-lg font-extrabold text-ink-900">Reseñas</h2>
+    <section className="rounded-3xl bg-surface p-5 shadow-soft">
+      <h2 className="text-[17px] font-semibold text-ink-900">Reseñas</h2>
 
       {reviewsQuery.isPending ? (
         <div className="mt-4 space-y-3" role="status" aria-live="polite" aria-busy="true">

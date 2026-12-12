@@ -42,7 +42,7 @@ export function Textarea({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         className={[
-          'min-h-24 w-full rounded-xl border bg-surface px-3.5 py-2.5 text-base text-ink-900 placeholder:text-slate-600',
+          'min-h-24 w-full rounded-xl border bg-surface px-3.5 py-2.5 text-base text-ink-900 placeholder:text-ink-500',
           'transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
           error
             ? 'border-feedback-error focus:border-feedback-error focus-visible:outline-feedback-error'
