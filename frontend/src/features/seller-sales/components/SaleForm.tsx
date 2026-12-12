@@ -335,7 +335,7 @@ export function SaleForm({
             name="title"
             maxLength={TITLE_MAX}
             showCounter
-            placeholder="Ej. Brownies de cacao y galletas"
+            placeholder="Ej. Brownies y galletas"
             autoComplete="off"
             autoCapitalize="sentences"
             spellCheck
