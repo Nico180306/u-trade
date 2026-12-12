@@ -1,6 +1,7 @@
 import { AnimatedNumber } from '../../../shared/components/AnimatedNumber'
 import { FixedPortal } from '../../../shared/components/FixedLayer'
 import { ArrowRightIcon } from '../../../shared/components/icons'
+import { Spinner } from '../../../shared/components/Spinner'
 
 export interface StickyCheckoutBarProps {
   totalAmount: number
@@ -44,7 +45,7 @@ export function StickyCheckoutBar({
           className="inline-flex h-[52px] shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-brand-700 px-5 text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100"
         >
           {loading && (
-            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <Spinner size="sm" label={null} />
           )}
           {hasSelection ? actionLabel : 'Elige un producto'}
           {hasSelection && !loading && <ArrowRightIcon className="h-4 w-4" />}

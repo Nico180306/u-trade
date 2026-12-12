@@ -7,6 +7,7 @@ import { TextAreaField, TextField } from '../form/FormFields'
 import { PhotoPicker } from './PhotoPicker'
 import { PriceField } from './PriceField'
 import { QuantityStepperField } from './QuantityStepperField'
+import { Spinner } from '../../../../shared/components/Spinner'
 
 export interface ProductSheetProps {
   open: boolean
@@ -373,7 +374,7 @@ export function ProductSheet({
       >
         {isSubmitting ? (
           <>
-            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <Spinner size="sm" label={null} />
             Guardando...
           </>
         ) : uploading ? (

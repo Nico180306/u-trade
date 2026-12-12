@@ -28,6 +28,7 @@ import {
   normalizeEcuadorMobile,
   validateEcuadorMobile,
 } from '../../../shared/utils/phone'
+import { Spinner } from '../../../shared/components/Spinner'
 
 const UISEK_EMAIL_PATTERN = /^[^\s@]+@uisek\.edu\.ec$/i
 const INSTAGRAM_PATTERN = /^@?[A-Za-z0-9._]{1,30}$/
@@ -220,7 +221,7 @@ function StepUisekVerification({ defaultEmail }: StepUisekVerificationProps) {
             >
               {requestUisekOtpMutation.isPending ? (
                 <>
-                  <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  <Spinner size="sm" label={null} />
                   Enviando...
                 </>
               ) : isRateLimited ? (

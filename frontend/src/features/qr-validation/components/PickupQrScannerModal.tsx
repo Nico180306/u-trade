@@ -10,6 +10,7 @@ import {
   type QrCameraErrorInfo,
 } from '../hooks/useQrCameraScanner'
 import { isUtradeQrPayload, normalizeManualPublicCode } from '../utils/qrSvg'
+import { Spinner } from '../../../shared/components/Spinner'
 
 type ScannerTab = 'scan' | 'manual'
 const SCANNER_TABS: readonly ScannerTab[] = ['scan', 'manual']
@@ -377,10 +378,7 @@ function PickupQrScannerBody({ saleId, onClose }: PickupQrScannerBodyProps) {
 
             {validateMutation.isPending && (
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 px-4 text-center text-white">
-                <span
-                  aria-hidden="true"
-                  className="h-7 w-7 animate-spin rounded-full border-2 border-white border-t-transparent"
-                />
+                <Spinner size="lg" label={null} />
                 <p className="mt-2.5 text-sm font-semibold">Validando entrega…</p>
               </div>
             )}

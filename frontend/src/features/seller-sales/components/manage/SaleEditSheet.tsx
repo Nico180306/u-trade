@@ -2,6 +2,7 @@ import { useCallback, useId, useState } from 'react'
 import { BottomSheet } from '../../../../shared/components'
 import type { Sale, SaleCreateRequest } from '../../api'
 import { SaleForm } from '../SaleForm'
+import { Spinner } from '../../../../shared/components/Spinner'
 
 export interface SaleEditSheetProps {
   open: boolean
@@ -49,7 +50,7 @@ export function SaleEditSheet({ open, sale, isSubmitting, submitError, onClose, 
           >
             {isSubmitting ? (
               <>
-                <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                <Spinner size="sm" label={null} />
                 Guardando...
               </>
             ) : (

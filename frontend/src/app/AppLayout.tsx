@@ -12,6 +12,7 @@ import { useOnlineStatus } from '../shared/hooks/useOnlineStatus'
 import { AppHeader } from './AppHeader'
 import { AuthModalContext } from './authModalContext'
 import { BottomNav } from './BottomNav'
+import { TopProgressBar } from './TopProgressBar'
 
 export function AppLayout() {
   const [authModalOpen, setAuthModalOpen] = useState(false)
@@ -39,6 +40,9 @@ export function AppLayout() {
         >
           Saltar al contenido principal
         </a>
+
+        {/* Recargas en segundo plano y guardados: barra fina sobre la cabecera. */}
+        <TopProgressBar />
 
         <AppHeader user={user} isPending={isPending} onRequireAuth={openAuthModal} />
 

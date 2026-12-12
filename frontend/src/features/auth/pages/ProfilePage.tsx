@@ -39,6 +39,7 @@ import {
 import { validatePasswordClient } from '../utils/passwordValidation'
 import { AvatarUploader } from '../components/avatar/AvatarUploader'
 import { notify } from '../../../shared/lib/notify'
+import { Spinner } from '../../../shared/components/Spinner'
 
 type ProfileSheet = 'personal' | 'strikes' | 'security' | 'verification' | null
 
@@ -47,10 +48,6 @@ const PASSWORD_FORM_ID = 'profile-password-form'
 
 const SHEET_PRIMARY =
   'flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-700 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100'
-
-function Spinner() {
-  return <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-}
 
 interface AuthenticatedProfileProps {
   user: UserMe
@@ -283,7 +280,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
           disabled={logoutMutation.isPending}
           className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-[15px] font-semibold text-ink-700 transition duration-150 hover:bg-surface active:scale-[0.98] disabled:text-ink-500"
         >
-          {logoutMutation.isPending ? <Spinner /> : <LogOutIcon aria-hidden="true" className="h-5 w-5" />}
+          {logoutMutation.isPending ? <Spinner size="sm" label={null} /> : <LogOutIcon aria-hidden="true" className="h-5 w-5" />}
           {logoutMutation.isPending ? 'Cerrando sesión...' : 'Cerrar sesión'}
         </button>
         <div className="flex justify-center">
@@ -311,7 +308,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
         title="Datos personales"
         footer={
           <button type="submit" form={PERSONAL_FORM_ID} disabled={!canSavePersonal} className={SHEET_PRIMARY}>
-            {updateProfileMutation.isPending && <Spinner />}
+            {updateProfileMutation.isPending && <Spinner size="sm" label={null} />}
             {updateProfileMutation.isPending ? 'Guardando...' : 'Guardar cambios'}
           </button>
         }
@@ -346,7 +343,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
         description="Cambia tu contraseña."
         footer={
           <button type="submit" form={PASSWORD_FORM_ID} disabled={!canChangePassword} className={SHEET_PRIMARY}>
-            {passwordChangeMutation.isPending && <Spinner />}
+            {passwordChangeMutation.isPending && <Spinner size="sm" label={null} />}
             {passwordChangeMutation.isPending ? 'Actualizando...' : 'Actualizar contraseña'}
           </button>
         }

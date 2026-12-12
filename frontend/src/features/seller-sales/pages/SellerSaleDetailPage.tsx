@@ -42,6 +42,7 @@ import {
 } from '../constants'
 import { SALE_CREATION_STEPS } from '../saleSteps'
 import { notify } from '../../../shared/lib/notify'
+import { Spinner } from '../../../shared/components/Spinner'
 
 
 /** Aparición escalonada de las tarjetas (60 ms entre una y otra). */
@@ -515,7 +516,7 @@ export function SellerSaleDetailPage() {
               className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-feedback-error text-sm font-semibold text-white hover:opacity-90 disabled:cursor-wait"
             >
               {cancelMutation.isPending && (
-                <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                <Spinner size="sm" label={null} />
               )}
               Sí, cancelar venta
             </button>

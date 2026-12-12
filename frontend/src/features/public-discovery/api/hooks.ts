@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ApiError } from '../../../api/client'
+import { SILENT_REFETCH_META } from '../../../shared/lib/queryMeta'
 import {
   getPublicSaleDetail,
   getPublicSales,
@@ -26,6 +27,7 @@ export function usePublicSales(filters: PublicSalesFilters) {
     queryKey: PUBLIC_DISCOVERY_QUERY_KEYS.sales(filters),
     queryFn: ({ signal }) => getPublicSales(filters, signal),
     refetchInterval: 30_000,
+    meta: SILENT_REFETCH_META,
     refetchIntervalInBackground: false,
   })
 }
@@ -42,6 +44,7 @@ export function usePublicSaleDetail(saleId: string | undefined) {
       return failureCount < 1
     },
     refetchInterval: 30_000,
+    meta: SILENT_REFETCH_META,
     refetchIntervalInBackground: false,
   })
 }
