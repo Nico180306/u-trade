@@ -169,3 +169,48 @@ export function useSavedSale(saleId: string, userId?: string | null): [boolean, 
 
   return [isSaved, toggle]
 }
+
+const NO_IDS: readonly string[] = []
+// Arreglo estable por cada Set cacheado: useSyncExternalStore exige el mismo snapshot si nada cambió.
+const idListBySet = new WeakMap<ReadonlySet<string>, readonly string[]>()
+
+function readIdList(storageKey: string): readonly string[] {
+  const ids = readIds(storageKey)
+  let list = idListBySet.get(ids)
+  if (!list) {
+    list = [...ids]
+    idListBySet.set(ids, list)
+  }
+  return list
+}
+
+/** IDs guardados en orden de guardado (el más antiguo primero). */
+export function useSavedSaleIds(userId?: string | null): readonly string[] {
+  const storageKey = favoritesStorageKey(userId)
+  return useSyncExternalStore(
+    subscribe,
+    () => readIdList(storageKey),
+    () => NO_IDS,
+  )
+}
+
+/** Quita una venta guardada y devuelve el índice que tenía (-1 si no estaba), para poder deshacer. */
+export function removeSavedSale(saleId: string, userId?: string | null): number {
+  const storageKey = favoritesStorageKey(userId)
+  const list = [...readIds(storageKey)]
+  const index = list.indexOf(saleId)
+  if (index === -1) return -1
+  list.splice(index, 1)
+  writeIds(storageKey, new Set(list))
+  return index
+}
+
+/** Vuelve a guardar una venta en el índice que tenía ("Deshacer"). */
+export function restoreSavedSale(saleId: string, index: number, userId?: string | null): void {
+  const storageKey = favoritesStorageKey(userId)
+  const list = [...readIds(storageKey)]
+  if (list.includes(saleId)) return
+  const position = index < 0 ? list.length : Math.min(index, list.length)
+  list.splice(position, 0, saleId)
+  writeIds(storageKey, new Set(list))
+}

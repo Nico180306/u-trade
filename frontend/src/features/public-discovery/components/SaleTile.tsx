@@ -11,6 +11,8 @@ import { TimeChip } from './TimeChip'
 export interface SaleTileProps {
   sale: PublicSaleSummary
   serverTime: string
+  /** En Favoritos: quitar con "Deshacer" en vez de alternar el corazón. */
+  onRemoveFavorite?: () => void
 }
 
 const LOW_STOCK_THRESHOLD = 5
@@ -48,7 +50,7 @@ function Cover({ url, muted, dimmed }: { url: string | null; muted: boolean; dim
  * título, emprendimiento con calificación, precio y una píldora oscura de acción.
  * Toda la tarjeta es un solo enlace; el corazón va como hermano para no anidar botones en <a>.
  */
-export function SaleTile({ sale, serverTime }: SaleTileProps) {
+export function SaleTile({ sale, serverTime, onRemoveFavorite }: SaleTileProps) {
   const { nowMs } = useServerClock(serverTime, 30_000)
   const timing = getShortTiming(sale.phase, sale.starts_at, sale.ends_at, nowMs)
 
@@ -131,7 +133,12 @@ export function SaleTile({ sale, serverTime }: SaleTileProps) {
         </div>
       </Link>
 
-      <FavoriteButton saleId={sale.id} saleTitle={sale.title} className="absolute top-1 right-1" />
+      <FavoriteButton
+        saleId={sale.id}
+        saleTitle={sale.title}
+        className="absolute top-1 right-1"
+        onRemove={onRemoveFavorite}
+      />
     </div>
   )
 }

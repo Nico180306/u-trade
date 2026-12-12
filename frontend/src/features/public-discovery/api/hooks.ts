@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { ApiError } from '../../../api/client'
 import { SILENT_REFETCH_META } from '../../../shared/lib/queryMeta'
 import {
@@ -32,13 +32,24 @@ export function usePublicSales(filters: PublicSalesFilters) {
   })
 }
 
-export function usePublicSaleDetail(saleId: string | undefined) {
-  return useQuery({
-    queryKey: PUBLIC_DISCOVERY_QUERY_KEYS.saleDetail(saleId ?? ''),
-    queryFn: ({ signal }) => getPublicSaleDetail(saleId!, signal),
-    enabled: Boolean(saleId),
+/** La venta no existe o el ID guardado no es válido (404, o 400 por un ID mal formado). */
+export function isSaleUnavailableError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.status === 404 || error.code === 'NOT_FOUND' || error.status === 400)
+  )
+}
+
+/**
+ * Consulta del detalle de una venta: la comparten el detalle (con polling) y Favoritos (sin polling),
+ * así que una venta vista en un lado ya está en caché en el otro.
+ */
+export function publicSaleDetailQueryOptions(saleId: string) {
+  return queryOptions({
+    queryKey: PUBLIC_DISCOVERY_QUERY_KEYS.saleDetail(saleId),
+    queryFn: ({ signal }) => getPublicSaleDetail(saleId, signal),
     retry: (failureCount, error) => {
-      if (error instanceof ApiError && (error.status === 404 || error.code === 'NOT_FOUND')) {
+      if (isSaleUnavailableError(error)) {
         return false
       }
       return failureCount < 1
@@ -46,5 +57,12 @@ export function usePublicSaleDetail(saleId: string | undefined) {
     refetchInterval: 30_000,
     meta: SILENT_REFETCH_META,
     refetchIntervalInBackground: false,
+  })
+}
+
+export function usePublicSaleDetail(saleId: string | undefined) {
+  return useQuery({
+    ...publicSaleDetailQueryOptions(saleId ?? ''),
+    enabled: Boolean(saleId),
   })
 }

@@ -16,6 +16,7 @@ import { SellerSaleDetailPage } from '../features/seller-sales/pages/SellerSaleD
 import { SellerSalesPage } from '../features/seller-sales/pages/SellerSalesPage'
 import { AppLayout } from './AppLayout'
 import { RequireAuth, RequireSeller } from './RouteGuards'
+import { FavoritesPage } from '../features/public-discovery/pages/FavoritesPage'
 import { PublicSaleDetailPage } from '../features/public-discovery/pages/PublicSaleDetailPage'
 import { TodaySalesPage } from '../features/public-discovery/pages/TodaySalesPage'
 import { NotFoundPage } from '../shared/pages/NotFoundPage'
@@ -26,6 +27,8 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <TodaySalesPage /> },
       { path: '/sales/:id', element: <PublicSaleDetailPage /> },
+      // Pública: el invitado también guarda favoritos (en este dispositivo).
+      { path: '/favorites', element: <FavoritesPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
       { path: '/forgot-password', element: <ForgotPasswordPage /> },

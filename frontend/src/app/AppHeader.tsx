@@ -67,6 +67,20 @@ export function AppHeader({ user, isPending, onRequireAuth }: AppHeaderProps) {
         <nav aria-label="Navegación principal" className="flex min-w-0 items-center gap-1 sm:gap-1.5">
           <StatusDot />
 
+          {/* Computadora: Favoritos también para invitados (se guardan en el dispositivo). */}
+          <NavLink
+            to="/favorites"
+            className={({ isActive }) =>
+              [
+                // Oculto en el celular: ahí Favoritos vive en la barra inferior.
+                DESKTOP_LINK.replace('inline-flex', 'hidden sm:inline-flex'),
+                isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-canvas hover:text-ink-900',
+              ].join(' ')
+            }
+          >
+            Favoritos
+          </NavLink>
+
           {isPending ? (
             <Skeleton className="h-10 w-10 rounded-full sm:h-11 sm:w-24 sm:rounded-xl" />
           ) : user ? (
