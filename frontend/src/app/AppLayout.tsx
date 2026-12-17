@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Outlet, ScrollRestoration } from 'react-router-dom'
+import { Outlet, ScrollRestoration, useNavigate } from 'react-router-dom'
 import { AuthModal, type AuthModalTab } from '../features/auth/components/AuthModal'
 import { useCurrentUser } from '../features/auth/hooks'
 import { SuspensionBanner } from '../features/penalties/components'
@@ -16,6 +16,7 @@ import { BottomNav } from './BottomNav'
 import { TopProgressBar } from './TopProgressBar'
 
 export function AppLayout() {
+  const navigate = useNavigate()
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [authModalTab, setAuthModalTab] = useState<AuthModalTab>('login')
 
@@ -86,6 +87,11 @@ export function AppLayout() {
           open={authModalOpen}
           onClose={() => setAuthModalOpen(false)}
           initialTab={authModalTab}
+          onAuthenticated={(context) => {
+            if (context?.mode === 'register' && context.user && !context.user.is_email_verified) {
+              navigate('/verify-email', { state: { from: window.location.pathname } })
+            }
+          }}
         />
       </div>
       </FixedLayerProvider>

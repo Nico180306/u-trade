@@ -7,6 +7,7 @@ import {
   normalizeEcuadorMobile,
   validateEcuadorMobile,
 } from '../../../shared/utils/phone'
+import type { UserMe } from '../api'
 import { useRegister } from '../hooks'
 import { validateEmail, validateFullName } from '../utils/fieldValidation'
 import { isValidEmailFormat, validatePasswordClient } from '../utils/passwordValidation'
@@ -14,7 +15,7 @@ import { clearRegisterDraft, readRegisterDraft, saveRegisterDraft } from '../uti
 import { PasswordRequirements } from './PasswordRequirements'
 
 export interface RegisterFormProps {
-  onSuccess?: () => void
+  onSuccess?: (user: UserMe) => void
   submitLabel?: string
 }
 
@@ -152,9 +153,9 @@ export function RegisterForm({
         accept_privacy: acceptPrivacy,
       },
       {
-        onSuccess: () => {
+        onSuccess: (createdUser) => {
           clearRegisterDraft()
-          onSuccess?.()
+          onSuccess?.(createdUser)
         },
       },
     )

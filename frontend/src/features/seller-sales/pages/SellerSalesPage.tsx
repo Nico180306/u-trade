@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Alert, Button, EmptyState, PageHero, Skeleton } from '../../../shared/components'
 import { AnimatedList } from '../../../shared/components/AnimatedList'
+import { QrCodeIcon } from '../../../shared/components/icons'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useHealth } from '../../auth/hooks'
+import { PickupQrScannerModal } from '../../qr-validation'
 import { useMySellerProfile } from '../../seller-onboarding/api'
 import { useDuplicateSellerSale, useSellerSales, type Sale } from '../api'
 import { ActiveSaleCard } from '../components/dashboard/ActiveSaleCard'
@@ -48,6 +50,7 @@ export function SellerSalesPage() {
   const navigate = useNavigate()
   const [activeFilter, setActiveFilter] = useState<SalesFilterKey>('ALL')
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null)
+  const [scannerSaleId, setScannerSaleId] = useState<string | null>(null)
 
   const sellerProfileQuery = useMySellerProfile()
   const salesQuery = useSellerSales()
@@ -55,6 +58,14 @@ export function SellerSalesPage() {
   const duplicateMutation = useDuplicateSellerSale()
 
   const sales = useMemo(() => salesQuery.data ?? [], [salesQuery.data])
+  // Ventas publicadas en curso o en conciliación: permiten validar entregas con QR en 1 toque.
+  const primaryScannableSale = useMemo(
+    () =>
+      sales.find((sale) => sale.status === 'PUBLISHED' && sale.phase === 'ACTIVE') ??
+      sales.find((sale) => sale.status === 'PUBLISHED' && sale.phase === 'RECONCILING') ??
+      null,
+    [sales],
+  )
   const filteredSales = useMemo(
     () => sales.filter((sale) => matchesFilter(sale, activeFilter)),
     [sales, activeFilter],
@@ -114,6 +125,34 @@ export function SellerSalesPage() {
         <SellerHeader ventureName={profile.venture_name} logoUrl={profile.logo_url} />
       ) : (
         <PageHero title="Mis ventas" />
+      )}
+
+      {primaryScannableSale && (
+        <section
+          aria-label="Acceso rápido de entrega"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-700/15 bg-surface px-4 py-3 shadow-soft"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-700">
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 shrink-0 rounded-full ${primaryScannableSale.phase === 'ACTIVE' ? 'live-dot bg-feedback-success' : 'bg-accent-500'}`}
+              />
+              {primaryScannableSale.phase === 'ACTIVE' ? 'Venta en curso' : 'En conciliación'}
+            </p>
+            <p className="mt-0.5 truncate text-sm font-semibold text-ink-900">
+              {primaryScannableSale.title}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setScannerSaleId(primaryScannableSale.id)}
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-brand-700 px-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
+          >
+            <QrCodeIcon aria-hidden="true" className="h-4 w-4" />
+            Escanear QR
+          </button>
+        </section>
       )}
 
       {salesQuery.isPending ? (
@@ -181,6 +220,11 @@ export function SellerSalesPage() {
                             onDuplicate={() => handleDuplicate(sale.id)}
                             duplicating={isDuplicating}
                             duplicateDisabled={duplicateMutation.isPending}
+                            onScanQr={
+                              sale.status === 'PUBLISHED' && (sale.phase === 'ACTIVE' || sale.phase === 'RECONCILING')
+                                ? () => setScannerSaleId(sale.id)
+                                : undefined
+                            }
                           />
                         ) : (
                           <ClosedSaleRow
@@ -201,6 +245,14 @@ export function SellerSalesPage() {
       )}
 
       <NewSaleFab />
+
+      {scannerSaleId && (
+        <PickupQrScannerModal
+          open
+          onClose={() => setScannerSaleId(null)}
+          saleId={scannerSaleId}
+        />
+      )}
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, Button, PasswordInput } from '../../../shared/components'
+import { BackButton } from '../../../shared/components/BackButton'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { PasswordRequirements } from '../components/PasswordRequirements'
@@ -51,7 +52,9 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <section className="mx-auto max-w-md rounded-3xl bg-surface p-5 shadow-soft">
+    <div className="mx-auto max-w-md space-y-4">
+      <BackButton to="/login" label="Iniciar sesión" ariaLabel="Volver a iniciar sesión" />
+      <section className="rounded-3xl bg-surface p-5 shadow-soft">
       <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
         Establecer nueva contraseña
       </h1>
@@ -136,6 +139,7 @@ export function ResetPasswordPage() {
           </Button>
         </form>
       )}
-    </section>
+      </section>
+    </div>
   )
 }

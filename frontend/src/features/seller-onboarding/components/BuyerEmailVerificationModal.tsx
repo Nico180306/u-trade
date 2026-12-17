@@ -30,6 +30,7 @@ function BuyerEmailVerificationBody({ userEmail, onClose, onVerified }: ModalBod
       <OtpVerificationCard
         purpose="BUYER_EMAIL"
         targetEmail={userEmail}
+        autoSend
         onRequestOtp={() => requestMutation.mutateAsync()}
         onVerifyOtp={(code) => verifyMutation.mutateAsync({ code })}
         isRequesting={requestMutation.isPending}

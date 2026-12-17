@@ -9,7 +9,14 @@ import { StatusDot } from './StatusDot'
 
 export interface AppHeaderProps {
   user:
-    | { id?: string; full_name?: string | null; email: string; avatar_url?: string | null; is_seller: boolean }
+    | {
+        id?: string
+        full_name?: string | null
+        email: string
+        avatar_url?: string | null
+        is_seller: boolean
+        is_staff?: boolean
+      }
     | null
     | undefined
   isPending: boolean
@@ -41,6 +48,8 @@ export function AppHeader({ user, isPending, onRequireAuth }: AppHeaderProps) {
   const { pathname } = useLocation()
   // /profile sin sesión (user === null) ya muestra su tarjeta con "Iniciar sesión"; con error se deja.
   const hideLoginButton = AUTH_PATHS.has(pathname) || (pathname === '/profile' && user === null)
+  // Indicador técnico visible solo en desarrollo o para staff; /status sigue accesible por URL directa.
+  const showStatusDot = import.meta.env.DEV || Boolean(user?.is_staff)
   const displayName = user?.full_name?.trim() || user?.email?.split('@')[0] || 'Mi perfil'
   // Misma foto que el perfil: lee user.avatar_url del backend y comparte la vista previa optimista.
   const profilePhoto = useProfilePhoto(user?.id, user?.avatar_url)
@@ -71,7 +80,7 @@ export function AppHeader({ user, isPending, onRequireAuth }: AppHeaderProps) {
         </Link>
 
         <nav aria-label="Navegación principal" className="flex min-w-0 items-center gap-1 sm:gap-1.5">
-          <StatusDot />
+          {showStatusDot && <StatusDot />}
 
           {/* Computadora: Favoritos también para invitados (se guardan en el dispositivo). */}
           <NavLink

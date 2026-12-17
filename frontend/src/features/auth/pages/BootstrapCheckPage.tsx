@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getCsrfToken } from '../../../api/client'
 import { useAuthModal } from '../../../app/authModalContext'
 import { Alert, Badge, Button, Skeleton } from '../../../shared/components'
+import { BackButton } from '../../../shared/components/BackButton'
 import { useOnlineStatus } from '../../../shared/hooks/useOnlineStatus'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
@@ -39,6 +40,7 @@ export function BootstrapCheckPage() {
 
   return (
     <div className="space-y-5">
+      <BackButton to="/" label="Inicio" ariaLabel="Volver al inicio" />
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-bold tracking-tight text-slate-950">

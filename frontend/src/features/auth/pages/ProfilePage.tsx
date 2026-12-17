@@ -4,6 +4,7 @@ import { useAuthModal } from '../../../app/authModalContext'
 import { Alert, BottomSheet, Button, Sheet, Skeleton } from '../../../shared/components'
 import {
   EyeIcon,
+  HelpCircleIcon,
   LockIcon,
   LogOutIcon,
   MailIcon,
@@ -269,6 +270,12 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
             subtitle={user.is_email_verified ? 'Correo personal verificado' : 'Verifica tu correo para reservar'}
             onClick={() => setOpenSheet('verification')}
           />
+          <SettingsRow
+            icon={HelpCircleIcon}
+            title="Ayuda y preguntas frecuentes"
+            subtitle="Reservas, QR, strikes y cómo vender"
+            to="/help"
+          />
         </SettingsList>
       </div>
 
@@ -450,23 +457,34 @@ export function ProfilePage() {
 
   if (!user) {
     return (
-      <section className="mx-auto max-w-md rounded-3xl bg-surface p-6 text-center shadow-soft">
-        <h1 className="font-display text-2xl font-bold text-ink-900">Inicia sesión para ver tu perfil</h1>
-        <p className="mt-2 text-sm text-ink-700">
-          Aquí podrás actualizar tus datos personales, verificar tu correo o gestionar tu emprendimiento.
-        </p>
-        <div className="mt-5 flex flex-col gap-2">
-          <Button size="lg" fullWidth className="h-[52px] rounded-2xl" onClick={() => openAuthModal('login')}>
-            Iniciar sesión
-          </Button>
-          <Link
-            to="/register"
-            className="inline-flex min-h-12 items-center justify-center rounded-2xl px-4 text-[15px] font-semibold text-brand-700 hover:bg-brand-50"
-          >
-            Crear una cuenta nueva
-          </Link>
-        </div>
-      </section>
+      <div className="mx-auto max-w-md space-y-4">
+        <section className="rounded-3xl bg-surface p-6 text-center shadow-soft">
+          <h1 className="font-display text-2xl font-bold text-ink-900">Tu cuenta en U-Trade</h1>
+          <p className="mt-2 text-sm text-ink-700">
+            Inicia sesión o crea tu cuenta para reservar en las ventas del campus, guardar tus códigos QR y gestionar tu emprendimiento.
+          </p>
+          <div className="mt-5 flex flex-col gap-2.5">
+            <Button size="lg" fullWidth className="h-[52px] rounded-2xl" onClick={() => openAuthModal('login')}>
+              Iniciar sesión
+            </Button>
+            <Link
+              to="/register"
+              className="inline-flex h-[52px] w-full items-center justify-center rounded-2xl border border-brand-700/25 bg-brand-50/70 px-4 text-base font-semibold text-brand-700 transition duration-150 hover:bg-brand-50 active:scale-[0.98]"
+            >
+              Crear cuenta
+            </Link>
+          </div>
+        </section>
+
+        <SettingsList label="Soporte">
+          <SettingsRow
+            icon={HelpCircleIcon}
+            title="Ayuda y preguntas frecuentes"
+            subtitle="Cómo reservar, pagar al retirar, QR y strikes"
+            to="/help"
+          />
+        </SettingsList>
+      </div>
     )
   }
 

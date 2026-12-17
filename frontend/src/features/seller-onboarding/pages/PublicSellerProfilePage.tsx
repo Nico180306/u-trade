@@ -48,23 +48,26 @@ export function PublicSellerProfilePage() {
 
     if (isNotFound) {
       return (
-        <section className="mx-auto max-w-md space-y-4 rounded-2xl border border-line bg-surface p-6 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-canvas text-lg font-bold text-ink-500">
-            ?
-          </div>
-          <div>
-            <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">Emprendimiento no encontrado</h1>
-            <p className="mt-1.5 text-sm text-ink-700">
-              Este emprendimiento no existe o no se encuentra activo en U-Trade.
-            </p>
-          </div>
-          <Link
-            to="/"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-900"
-          >
-            Volver al inicio
-          </Link>
-        </section>
+        <div className="space-y-4">
+          {backButton}
+          <section className="mx-auto max-w-md space-y-4 rounded-2xl border border-line bg-surface p-6 text-center shadow-xs">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-canvas text-lg font-bold text-ink-500">
+              ?
+            </div>
+            <div>
+              <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">Emprendimiento no encontrado</h1>
+              <p className="mt-1.5 text-sm text-ink-700">
+                Este emprendimiento no existe o no se encuentra activo en U-Trade.
+              </p>
+            </div>
+            <Link
+              to="/"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-900"
+            >
+              Volver al inicio
+            </Link>
+          </section>
+        </div>
       )
     }
 

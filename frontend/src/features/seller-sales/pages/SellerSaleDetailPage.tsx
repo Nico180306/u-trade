@@ -66,25 +66,27 @@ function SaleStatusPill({ sale }: { sale: Pick<Sale, 'status' | 'phase'> }) {
 
 function DetailSkeleton() {
   return (
-    <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
-      <span className="sr-only">Cargando gestión de venta…</span>
-      <Skeleton className="h-11 w-36 rounded-full" />
-      {/* Misma caja que la cabecera de marca. */}
-      <Skeleton className="h-[116px] w-full rounded-2xl" />
-      <div className="space-y-3 rounded-3xl bg-surface p-5 shadow-soft">
-        <Skeleton className="h-5 w-40 rounded-lg" />
-        <Skeleton className="h-1.5 w-full rounded-full" />
-        {[0, 1, 2].map((row) => (
-          <div key={row} className="flex items-center gap-3">
-            <Skeleton className="h-7 w-7 rounded-full" />
-            <Skeleton className="h-4 w-48 rounded-lg" />
-          </div>
-        ))}
-        <Skeleton className="h-[52px] w-full rounded-2xl" />
-      </div>
-      <div className="space-y-3 rounded-3xl bg-surface p-5 shadow-soft">
-        <Skeleton className="h-5 w-28 rounded-lg" />
-        <Skeleton className="h-20 w-full rounded-2xl" />
+    <div className="space-y-4">
+      <BackButton to="/seller/sales" label="Mis ventas" ariaLabel="Volver a mis ventas" />
+      <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Cargando gestión de venta…</span>
+        {/* Misma caja que la cabecera de marca. */}
+        <Skeleton className="h-[116px] w-full rounded-2xl" />
+        <div className="space-y-3 rounded-3xl bg-surface p-5 shadow-soft">
+          <Skeleton className="h-5 w-40 rounded-lg" />
+          <Skeleton className="h-1.5 w-full rounded-full" />
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="flex items-center gap-3">
+              <Skeleton className="h-7 w-7 rounded-full" />
+              <Skeleton className="h-4 w-48 rounded-lg" />
+            </div>
+          ))}
+          <Skeleton className="h-[52px] w-full rounded-2xl" />
+        </div>
+        <div className="space-y-3 rounded-3xl bg-surface p-5 shadow-soft">
+          <Skeleton className="h-5 w-28 rounded-lg" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+        </div>
       </div>
     </div>
   )
@@ -134,9 +136,12 @@ export function SellerSaleDetailPage() {
 
   if (!saleId) {
     return (
-      <Alert variant="error" title="Venta no especificada">
-        No pudimos identificar la venta solicitada.
-      </Alert>
+      <div className="space-y-4">
+        <BackButton to="/seller/sales" label="Mis ventas" ariaLabel="Volver a mis ventas" />
+        <Alert variant="error" title="Venta no especificada">
+          No pudimos identificar la venta solicitada.
+        </Alert>
+      </div>
     )
   }
 

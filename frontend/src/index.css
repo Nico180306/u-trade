@@ -147,8 +147,39 @@
   animation-direction: alternate-reverse;
 }
 
-/* Splash (≤ 1,2 s en total): el logo entra con un leve rebote, el anillo se expande detrás y el
-   nombre aparece debajo. SplashOverlay lo retira a los 900 ms con un fundido de 300 ms. */
+/* Splash (solo primera carga por pestaña en "/"): el estudiante camina sobre "U-Trade", saluda
+   y da paso al logo con anillo expansivo. SplashOverlay lo omite con prefers-reduced-motion. */
+@keyframes splash-walk {
+  from { transform: translateX(-80px); }
+  to { transform: translateX(245px); }
+}
+
+@keyframes splash-erase {
+  from { transform: translateX(-43px); }
+  to { transform: translateX(282px); }
+}
+
+.splash-walker {
+  animation: splash-walk 1650ms linear 150ms both;
+}
+
+.splash-walker .walker-swing,
+.splash-walker .walker-swing-reverse {
+  animation-duration: 360ms;
+}
+
+.splash-eraser {
+  animation: splash-erase 1650ms linear 150ms both;
+}
+
+@keyframes splash-text-out {
+  to { opacity: 0; }
+}
+
+.splash-text {
+  animation: splash-text-out 260ms ease-out 1700ms forwards;
+}
+
 @keyframes splash-logo-in {
   0% { opacity: 0; transform: scale(0.6) rotate(-8deg); }
   60% { opacity: 1; transform: scale(1.06) rotate(2deg); }
@@ -156,7 +187,7 @@
 }
 
 .splash-logo {
-  animation: splash-logo-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: splash-logo-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) 1850ms both;
 }
 
 @keyframes splash-ring-out {
@@ -166,16 +197,7 @@
 
 .splash-ring {
   opacity: 0;
-  animation: splash-ring-out 600ms ease-out 150ms forwards;
-}
-
-@keyframes splash-wordmark-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.splash-wordmark {
-  animation: splash-wordmark-in 300ms ease-out 250ms both;
+  animation: splash-ring-out 600ms ease-out 1950ms forwards;
 }
 
 /* Barra de progreso global (TopProgressBar): avanza rápido al principio y se frena cerca del final;
@@ -520,7 +542,12 @@
   .skeleton-shimmer,
   .walker-ground,
   .walker-swing,
-  .walker-swing-reverse {
+  .walker-swing-reverse,
+  .splash-walker,
+  .splash-eraser,
+  .splash-text,
+  .splash-logo,
+  .splash-ring {
     animation: none;
   }
 

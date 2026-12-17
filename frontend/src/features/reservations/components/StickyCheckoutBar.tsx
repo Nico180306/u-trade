@@ -33,7 +33,7 @@ export function StickyCheckoutBar({
           </p>
           <p className="truncate text-xs text-ink-500">
             {hasSelection
-              ? `${totalUnits} ${totalUnits === 1 ? 'unidad' : 'unidades'} · Pago presencial`
+              ? `${totalUnits} ${totalUnits === 1 ? 'unidad' : 'unidades'} · Pagas al retirar`
               : 'Sin productos seleccionados'}
           </p>
         </div>

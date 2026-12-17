@@ -66,20 +66,23 @@ export function PublicSaleDetailPage() {
 
     if (isNotFound) {
       return (
-        <section className="rounded-2xl border border-line bg-surface p-6 text-center">
-          <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
-            Esta venta no existe o ya no está disponible
-          </h1>
-          <p className="mt-2 text-sm text-ink-700">
-            Puede haber sido cancelada, cerrada o retirada por el emprendimiento.
-          </p>
-          <Link
-            to="/"
-            className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white"
-          >
-            Volver a Ventas de hoy
-          </Link>
-        </section>
+        <div className="space-y-4">
+          <SaleBackButton />
+          <section className="rounded-2xl border border-line bg-surface p-6 text-center">
+            <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
+              Esta venta no existe o ya no está disponible
+            </h1>
+            <p className="mt-2 text-sm text-ink-700">
+              Puede haber sido cancelada, cerrada o retirada por el emprendimiento.
+            </p>
+            <Link
+              to="/"
+              className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white"
+            >
+              Volver a Ventas de hoy
+            </Link>
+          </section>
+        </div>
       )
     }
 

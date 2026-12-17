@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Button, Input } from '../../../shared/components'
+import { BackButton } from '../../../shared/components/BackButton'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { usePasswordResetRequest } from '../hooks'
@@ -46,7 +47,9 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <section className="mx-auto max-w-md rounded-3xl bg-surface p-5 shadow-soft">
+    <div className="mx-auto max-w-md space-y-4">
+      <BackButton to="/login" label="Iniciar sesión" ariaLabel="Volver a iniciar sesión" />
+      <section className="rounded-3xl bg-surface p-5 shadow-soft">
       <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">Recuperar contraseña</h1>
       <p className="mt-1 text-sm text-ink-700">
         Ingresa tu correo electrónico y te enviaremos un enlace para elegir una nueva contraseña.
@@ -105,6 +108,7 @@ export function ForgotPasswordPage() {
           </Link>
         </p>
       )}
-    </section>
+      </section>
+    </div>
   )
 }

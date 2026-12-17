@@ -7,6 +7,8 @@ import { XIcon } from '../../../shared/components/icons'
 import { useHideOnScroll } from '../../../shared/hooks/useHideOnScroll'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { useMyReservations } from '../../reservations'
+import { PickupQrScannerModal } from '../../qr-validation'
+import { useSellerSales } from '../../seller-sales/api'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { usePublicSales } from '../api'
@@ -61,10 +63,11 @@ export function TodaySalesPage() {
   const [paymentFilter, setPaymentFilter] = useState<PublicPaymentMethod[]>([])
   const [onlyInStock, setOnlyInStock] = useState(false)
   const [onlyClosingSoon, setOnlyClosingSoon] = useState(false)
-  const { data: user } = useCurrentUser()
+  const { data: user, isPending: isUserPending } = useCurrentUser()
   const { openAuthModal } = useAuthModal()
   const navigate = useNavigate()
   const [isSearchFocused, setIsSearchFocused] = useState(false)
+  const [sellerScannerOpen, setSellerScannerOpen] = useState(false)
   const scrolledDown = useHideOnScroll()
   const hideSearch = scrolledDown && !isSearchFocused
   const salesQuery = usePublicSales({
@@ -75,9 +78,21 @@ export function TodaySalesPage() {
   const overviewQuery = usePublicSales({ scope: 'today' })
   const feedHeadingRef = useRef<HTMLDivElement>(null)
 
-  // Hero personal: conteos reales, el pedido con retiro próximo (si hay sesión) y la reloj del servidor.
+  // Hero personal: conteos reales, el pedido con retiro próximo (si hay sesión) y el reloj del servidor.
   const myReservationsQuery = useMyReservations(Boolean(user))
+  const sellerSalesQuery = useSellerSales('PUBLISHED', Boolean(user?.is_seller))
   const { nowMs } = useServerClock(overviewQuery.data?.server_time, 60_000)
+
+  const activeSellerSale = useMemo(() => {
+    if (!user?.is_seller) return null
+    const list = sellerSalesQuery.data ?? []
+    const target =
+      list.find((sale) => sale.status === 'PUBLISHED' && sale.phase === 'ACTIVE') ??
+      list.find((sale) => sale.status === 'PUBLISHED' && sale.phase === 'RECONCILING')
+    if (!target || (target.phase !== 'ACTIVE' && target.phase !== 'RECONCILING')) return null
+    const phase: 'ACTIVE' | 'RECONCILING' = target.phase === 'ACTIVE' ? 'ACTIVE' : 'RECONCILING'
+    return { id: target.id, title: target.title, phase }
+  }, [user?.is_seller, sellerSalesQuery.data])
   const greetingCounts = useMemo(() => {
     const sales = overviewQuery.data?.results
     if (!sales) return null
@@ -176,8 +191,12 @@ export function TodaySalesPage() {
       {/* 20 px hasta el buscador: 12 px del espacio + 8 px del bloque fijo. */}
       <HomeHero
         fullName={user ? (user.full_name ?? '') : null}
+        isGuest={!isUserPending && user === null}
+        onOpenAuth={openAuthModal}
         counts={greetingCounts}
         reservations={user ? (myReservationsQuery.data?.results ?? []) : []}
+        activeSellerSale={activeSellerSale}
+        onOpenSellerQr={() => setSellerScannerOpen(true)}
         nowMs={nowMs}
         isLoading={overviewQuery.isPending}
       />
@@ -211,8 +230,7 @@ export function TodaySalesPage() {
       <div ref={feedHeadingRef} className="scroll-mt-[calc(var(--header-h)+7rem)] pt-1">
         <SectionHeading
           eyebrow="Explora"
-          title={showCarousel ? 'Todas las ventas' : 'Ventas'}
-          mutedTitle={showCarousel ? undefined : 'de hoy'}
+          title={showCarousel ? 'Todas las ventas' : 'Ventas de hoy'}
           subtitle={showFeedSubtitle ? subtitle : undefined}
           liveSubtitle
           actions={
@@ -275,6 +293,14 @@ export function TodaySalesPage() {
             <SellCta onCreateSale={goToCreateSale} isSeller={Boolean(user?.is_seller)} />
           </div>
         </>
+      )}
+
+      {activeSellerSale && (
+        <PickupQrScannerModal
+          open={sellerScannerOpen}
+          onClose={() => setSellerScannerOpen(false)}
+          saleId={activeSellerSale.id}
+        />
       )}
     </div>
   )

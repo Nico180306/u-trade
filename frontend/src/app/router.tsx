@@ -5,6 +5,8 @@ import { LoginPage } from '../features/auth/pages/LoginPage'
 import { ProfilePage } from '../features/auth/pages/ProfilePage'
 import { RegisterPage } from '../features/auth/pages/RegisterPage'
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage'
+import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage'
+import { HelpPage } from '../features/help/pages/HelpPage'
 import { QrSpikePage } from '../features/qr-spike/pages/QrSpikePage'
 import { MyReservationsPage } from '../features/reservations/pages/MyReservationsPage'
 import { ReservationDetailPage } from '../features/reservations/pages/ReservationDetailPage'
@@ -34,12 +36,15 @@ const router = createBrowserRouter([
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
       { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/profile', element: <ProfilePage /> },
+      { path: '/help', element: <HelpPage /> },
       { path: '/sellers/:id', element: <PublicSellerProfilePage /> },
+      { path: '/status', element: <BootstrapCheckPage /> },
       { path: '/bootstrap-check', element: <BootstrapCheckPage /> },
       { path: '/spike-qr', element: <QrSpikePage /> },
       {
         element: <RequireAuth />,
         children: [
+          { path: '/verify-email', element: <VerifyEmailPage /> },
           { path: '/become-seller', element: <BecomeSellerPage /> },
           { path: '/my-reservations', element: <MyReservationsPage /> },
           { path: '/my-reservations/:id', element: <ReservationDetailPage /> },
