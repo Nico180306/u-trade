@@ -58,7 +58,7 @@ export function LoginForm({
         name="email"
         autoComplete="email"
         inputMode="email"
-        placeholder="tu.correo@uisek.edu.ec"
+        placeholder="tu@correo.com"
         ref={emailRef}
         value={email}
         onChange={(event) => {

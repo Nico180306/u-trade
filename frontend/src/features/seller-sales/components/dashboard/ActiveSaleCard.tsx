@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ChevronRightIcon, ClockIcon, MapPinIcon, PackageIcon } from '../../../../shared/components/icons'
+import { ChevronRightIcon, ClockIcon, MapPinIcon, PackageIcon, QrCodeIcon } from '../../../../shared/components/icons'
 import { useServerClock } from '../../../../shared/hooks/useServerClock'
 import type { Sale } from '../../api'
 import { getSalePhaseBadgeMeta } from '../../constants'
@@ -12,13 +12,15 @@ export interface ActiveSaleCardProps {
   onDuplicate: () => void
   duplicating: boolean
   duplicateDisabled: boolean
+  /** Atajo directo de 1 toque al escáner QR cuando la venta está en curso o en conciliación. */
+  onScanQr?: () => void
 }
 
 const LOW_STOCK = 5
 const MAX_THUMBS = 3
 
 /** Venta en curso, próxima o en conciliación: destacada, con lo que el vendedor necesita de un vistazo. */
-export function ActiveSaleCard({ sale, serverTime, onDuplicate, duplicating, duplicateDisabled }: ActiveSaleCardProps) {
+export function ActiveSaleCard({ sale, serverTime, onDuplicate, duplicating, duplicateDisabled, onScanQr }: ActiveSaleCardProps) {
   const { nowMs } = useServerClock(serverTime, 1000)
   const badge = getSalePhaseBadgeMeta(sale)
   const countdown = describeSaleCountdown(sale, nowMs)
@@ -28,6 +30,7 @@ export function ActiveSaleCard({ sale, serverTime, onDuplicate, duplicating, dup
   const thumbs = activeItems.slice(0, MAX_THUMBS)
   const extra = activeItems.length - thumbs.length
   const isLive = sale.phase === 'ACTIVE'
+  const canScanQr = Boolean(onScanQr) && sale.status === 'PUBLISHED' && (sale.phase === 'ACTIVE' || sale.phase === 'RECONCILING')
 
   const stockText =
     available <= 0 ? 'Agotado' : available <= LOW_STOCK ? `Quedan ${available}` : `${available} disponibles`
@@ -110,13 +113,30 @@ export function ActiveSaleCard({ sale, serverTime, onDuplicate, duplicating, dup
         </div>
       )}
 
-      <Link
-        to={`/seller/sales/${sale.id}`}
-        className="mt-4 flex h-12 w-full items-center justify-center gap-1 rounded-2xl bg-brand-700 text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
-      >
-        Gestionar venta
-        <ChevronRightIcon aria-hidden="true" className="h-4 w-4" />
-      </Link>
+      <div className={canScanQr ? 'mt-4 grid grid-cols-2 gap-2' : 'mt-4'}>
+        {canScanQr && (
+          <button
+            type="button"
+            onClick={onScanQr}
+            className="flex h-12 w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-brand-700 px-3 text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
+          >
+            <QrCodeIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
+            Escanear QR
+          </button>
+        )}
+        <Link
+          to={`/seller/sales/${sale.id}`}
+          className={
+            canScanQr
+              ? 'flex h-12 w-full items-center justify-center gap-1 rounded-2xl border border-brand-700/20 bg-brand-50/70 px-3 text-[15px] font-semibold text-brand-700 transition duration-150 hover:bg-brand-50 active:scale-[0.98]'
+              : 'flex h-12 w-full items-center justify-center gap-1 rounded-2xl bg-brand-700 text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]'
+          }
+        >
+          Gestionar
+          {!canScanQr && ' venta'}
+          <ChevronRightIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
+        </Link>
+      </div>
     </article>
   )
 }

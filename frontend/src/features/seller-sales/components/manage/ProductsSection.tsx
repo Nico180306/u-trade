@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { AnimatedList } from '../../../../shared/components/AnimatedList'
 import { PackagePlusIcon, PlusIcon } from '../../../../shared/components/icons'
 
 export interface ProductsSectionProps {
@@ -59,7 +60,9 @@ export function ProductsSection({ count, editable, hint, onAdd, children, classN
           )}
         </div>
       ) : (
-        <div className="mt-4 space-y-2.5">{children}</div>
+        <AnimatedList as="div" className="mt-4 space-y-2.5">
+          {children}
+        </AnimatedList>
       )}
     </section>
   )

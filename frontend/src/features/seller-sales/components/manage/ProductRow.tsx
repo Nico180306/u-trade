@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { AnimatedNumber } from '../../../../shared/components/AnimatedNumber'
 import { OverflowMenu, type OverflowMenuItem } from '../../../../shared/components/OverflowMenu'
 import { EyeIcon, EyeOffIcon, PackageIcon, PencilIcon, TrashIcon } from '../../../../shared/components/icons'
 import { getErrorMessage } from '../../../../shared/utils/errorMessages'
 import { formatUSD } from '../../../../shared/utils/format'
 import type { SaleItem } from '../../api'
+import { Spinner } from '../../../../shared/components/Spinner'
 
 export interface ProductRowProps {
   item: SaleItem
@@ -47,9 +49,14 @@ export function ProductRow({
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const busy = isDeleting || isToggling
 
-  const stockText = isPublished
-    ? `Quedan ${item.available_stock} de ${item.initial_stock} · Máx. ${item.max_per_buyer}`
-    : `Stock ${item.initial_stock} · Máx. ${item.max_per_buyer}`
+  const stockText = isPublished ? (
+    <>
+      Quedan <AnimatedNumber value={item.available_stock} /> de <AnimatedNumber value={item.initial_stock} /> · Máx.{' '}
+      {item.max_per_buyer}
+    </>
+  ) : (
+    `Stock ${item.initial_stock} · Máx. ${item.max_per_buyer}`
+  )
 
   const menuItems: OverflowMenuItem[] = editable
     ? [
@@ -92,8 +99,8 @@ export function ProductRow({
         </div>
 
         {isToggling || isDeleting ? (
-          <span aria-label="Guardando" className="flex h-10 w-10 items-center justify-center">
-            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-brand-700 border-t-transparent" />
+          <span className="flex h-10 w-10 items-center justify-center text-brand-700">
+            <Spinner size="sm" label="Guardando" />
           </span>
         ) : (
           <OverflowMenu size="sm" label={`Acciones de ${item.name}`} items={menuItems} />

@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuthModal } from '../../../app/authModalContext'
-import { Alert, BottomSheet, Button, Skeleton } from '../../../shared/components'
+import { Alert, BottomSheet, Button, Sheet, Skeleton } from '../../../shared/components'
 import {
   EyeIcon,
+  HelpCircleIcon,
   LockIcon,
   LogOutIcon,
   MailIcon,
@@ -12,7 +13,6 @@ import {
   TrashIcon,
   UserIcon,
 } from '../../../shared/components/icons'
-import { Toast } from '../../../shared/components/Toast'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { normalizeEcuadorMobile, validateEcuadorMobile } from '../../../shared/utils/phone'
@@ -24,7 +24,7 @@ import type { UserMe } from '../api'
 import { DeleteAccountSheet } from '../components/profile/DeleteAccountSheet'
 import { PasswordForm } from '../components/profile/PasswordForm'
 import { PersonalDataForm } from '../components/profile/PersonalDataForm'
-import { ProfileHeader } from '../components/profile/ProfileHeader'
+import { ProfileHero } from '../components/profile/ProfileHero'
 import { formatMonthYear } from '../components/profile/profileFormat'
 import { SellCtaCard } from '../components/profile/SellCtaCard'
 import { SettingsList, SettingsRow } from '../components/profile/SettingsList'
@@ -39,19 +39,16 @@ import {
 } from '../hooks'
 import { validatePasswordClient } from '../utils/passwordValidation'
 import { AvatarUploader } from '../components/avatar/AvatarUploader'
+import { notify } from '../../../shared/lib/notify'
+import { Spinner } from '../../../shared/components/Spinner'
 
 type ProfileSheet = 'personal' | 'strikes' | 'security' | 'verification' | null
 
 const PERSONAL_FORM_ID = 'profile-personal-form'
 const PASSWORD_FORM_ID = 'profile-password-form'
-const TOAST_MS = 2500
 
 const SHEET_PRIMARY =
   'flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-700 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100'
-
-function Spinner() {
-  return <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-}
 
 interface AuthenticatedProfileProps {
   user: UserMe
@@ -68,7 +65,6 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
   const reservationsQuery = useMyReservations(true)
 
   const [openSheet, setOpenSheet] = useState<ProfileSheet>(null)
-  const [toast, setToast] = useState<string | null>(null)
 
   const [fullName, setFullName] = useState(user.full_name)
   const [phoneNumber, setPhoneNumber] = useState(normalizeEcuadorMobile(user.phone_number))
@@ -92,11 +88,6 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
     confirmPassword: confirmNewPassword,
   })
 
-  useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), TOAST_MS)
-    return () => window.clearTimeout(timer)
-  }, [toast])
 
   // "Guardar cambios" se habilita solo con cambios reales y un teléfono válido.
   const personalDirty =
@@ -127,7 +118,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
           setFullName(updatedUser.full_name)
           setPhoneNumber(normalizeEcuadorMobile(updatedUser.phone_number))
           setOpenSheet(null)
-          setToast('Cambios guardados')
+          notify.success('Cambios guardados')
         },
       },
     )
@@ -164,7 +155,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
           setConfirmNewPassword('')
           setPasswordSubmittedAttempt(false)
           setOpenSheet(null)
-          setToast('Contraseña actualizada')
+          notify.success('Contraseña actualizada')
         },
       },
     )
@@ -200,7 +191,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
   return (
     <div className="space-y-4">
       <div className="card-enter pt-2 pb-1" style={stagger(0)}>
-        <ProfileHeader
+        <ProfileHero
           fullName={user.full_name}
           email={user.email}
           isEmailVerified={user.is_email_verified}
@@ -279,6 +270,12 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
             subtitle={user.is_email_verified ? 'Correo personal verificado' : 'Verifica tu correo para reservar'}
             onClick={() => setOpenSheet('verification')}
           />
+          <SettingsRow
+            icon={HelpCircleIcon}
+            title="Ayuda y preguntas frecuentes"
+            subtitle="Reservas, QR, strikes y cómo vender"
+            to="/help"
+          />
         </SettingsList>
       </div>
 
@@ -290,7 +287,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
           disabled={logoutMutation.isPending}
           className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-[15px] font-semibold text-ink-700 transition duration-150 hover:bg-surface active:scale-[0.98] disabled:text-ink-500"
         >
-          {logoutMutation.isPending ? <Spinner /> : <LogOutIcon aria-hidden="true" className="h-5 w-5" />}
+          {logoutMutation.isPending ? <Spinner size="sm" label={null} /> : <LogOutIcon aria-hidden="true" className="h-5 w-5" />}
           {logoutMutation.isPending ? 'Cerrando sesión...' : 'Cerrar sesión'}
         </button>
         <div className="flex justify-center">
@@ -318,7 +315,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
         title="Datos personales"
         footer={
           <button type="submit" form={PERSONAL_FORM_ID} disabled={!canSavePersonal} className={SHEET_PRIMARY}>
-            {updateProfileMutation.isPending && <Spinner />}
+            {updateProfileMutation.isPending && <Spinner size="sm" label={null} />}
             {updateProfileMutation.isPending ? 'Guardando...' : 'Guardar cambios'}
           </button>
         }
@@ -341,9 +338,9 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
         />
       </BottomSheet>
 
-      <BottomSheet open={openSheet === 'strikes'} onClose={() => setOpenSheet(null)} title="Strikes y disputas">
+      <Sheet open={openSheet === 'strikes'} onClose={() => setOpenSheet(null)} title="Strikes y disputas">
         <StrikesPanel />
-      </BottomSheet>
+      </Sheet>
 
       <BottomSheet
         open={openSheet === 'security'}
@@ -353,7 +350,7 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
         description="Cambia tu contraseña."
         footer={
           <button type="submit" form={PASSWORD_FORM_ID} disabled={!canChangePassword} className={SHEET_PRIMARY}>
-            {passwordChangeMutation.isPending && <Spinner />}
+            {passwordChangeMutation.isPending && <Spinner size="sm" label={null} />}
             {passwordChangeMutation.isPending ? 'Actualizando...' : 'Actualizar contraseña'}
           </button>
         }
@@ -414,8 +411,6 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
         onClose={() => setVerifyEmailModalOpen(false)}
         userEmail={user.email}
       />
-
-      <Toast message={toast} />
     </div>
   )
 }
@@ -462,23 +457,34 @@ export function ProfilePage() {
 
   if (!user) {
     return (
-      <section className="mx-auto max-w-md rounded-3xl bg-surface p-6 text-center shadow-soft">
-        <h1 className="font-display text-2xl font-bold text-ink-900">Inicia sesión para ver tu perfil</h1>
-        <p className="mt-2 text-sm text-ink-700">
-          Aquí podrás actualizar tus datos personales, verificar tu correo o gestionar tu emprendimiento.
-        </p>
-        <div className="mt-5 flex flex-col gap-2">
-          <Button size="lg" fullWidth className="h-[52px] rounded-2xl" onClick={() => openAuthModal('login')}>
-            Iniciar sesión
-          </Button>
-          <Link
-            to="/register"
-            className="inline-flex min-h-12 items-center justify-center rounded-2xl px-4 text-[15px] font-semibold text-brand-700 hover:bg-brand-50"
-          >
-            Crear una cuenta nueva
-          </Link>
-        </div>
-      </section>
+      <div className="mx-auto max-w-md space-y-4">
+        <section className="rounded-3xl bg-surface p-6 text-center shadow-soft">
+          <h1 className="font-display text-2xl font-bold text-ink-900">Tu cuenta en U-Trade</h1>
+          <p className="mt-2 text-sm text-ink-700">
+            Inicia sesión o crea tu cuenta para reservar en las ventas del campus, guardar tus códigos QR y gestionar tu emprendimiento.
+          </p>
+          <div className="mt-5 flex flex-col gap-2.5">
+            <Button size="lg" fullWidth className="h-[52px] rounded-2xl" onClick={() => openAuthModal('login')}>
+              Iniciar sesión
+            </Button>
+            <Link
+              to="/register"
+              className="inline-flex h-[52px] w-full items-center justify-center rounded-2xl border border-brand-700/25 bg-brand-50/70 px-4 text-base font-semibold text-brand-700 transition duration-150 hover:bg-brand-50 active:scale-[0.98]"
+            >
+              Crear cuenta
+            </Link>
+          </div>
+        </section>
+
+        <SettingsList label="Soporte">
+          <SettingsRow
+            icon={HelpCircleIcon}
+            title="Ayuda y preguntas frecuentes"
+            subtitle="Cómo reservar, pagar al retirar, QR y strikes"
+            to="/help"
+          />
+        </SettingsList>
+      </div>
     )
   }
 

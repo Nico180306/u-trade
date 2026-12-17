@@ -1,6 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { Alert, Badge, Button, Input } from '../../../shared/components'
+import { BackButton } from '../../../shared/components/BackButton'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import {
   formatQrEngineLabel,
@@ -8,6 +8,7 @@ import {
   type QrCameraDetection,
 } from '../../qr-validation/hooks/useQrCameraScanner'
 import { isUtradeQrPayload } from '../../qr-validation/utils/qrSvg'
+import { CheckIcon } from '../../../shared/components/icons'
 
 interface ScanDetection {
   rawText: string
@@ -91,22 +92,15 @@ export function QrSpikePage() {
 
   return (
     <div className="space-y-5">
+      <BackButton to="/status" label="Estado" ariaLabel="Volver a estado del sistema" />
       <div className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight text-ink-900">
-              Spike físico: Escáner QR Móvil
-            </h1>
-            <Badge variant={cameraStatus === 'scanning' ? 'success' : 'info'}>
-              {cameraStatus === 'scanning' ? 'Cámara activa' : 'Diagnóstico'}
-            </Badge>
-          </div>
-          <Link
-            to="/bootstrap-check"
-            className="inline-flex min-h-11 items-center rounded-xl border border-ink-500 bg-surface px-3 text-xs font-semibold text-ink-900 hover:bg-canvas"
-          >
-            Volver a /bootstrap-check
-          </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-xl font-bold tracking-tight text-ink-900">
+            Spike físico: Escáner QR Móvil
+          </h1>
+          <Badge variant={cameraStatus === 'scanning' ? 'success' : 'info'}>
+            {cameraStatus === 'scanning' ? 'Cámara activa' : 'Diagnóstico'}
+          </Badge>
         </div>
         <p className="text-sm text-ink-700">
           Valida cámara trasera, decodificación real de QR, latencia en ms y liberación de cámara
@@ -291,7 +285,14 @@ export function QrSpikePage() {
 
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button variant="secondary" fullWidth onClick={() => void handleCopyDecoded()}>
-                {copiedResult ? '✓ Texto copiado' : 'Copiar texto leído'}
+                {copiedResult ? (
+                  <>
+                    <CheckIcon aria-hidden="true" className="mr-1.5 h-4 w-4" />
+                    Texto copiado
+                  </>
+                ) : (
+                  'Copiar texto leído'
+                )}
               </Button>
               <span role="status" aria-live="polite" className="sr-only">
                 {copiedResult ? 'Texto leído copiado al portapapeles.' : ''}

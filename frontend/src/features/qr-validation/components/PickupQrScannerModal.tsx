@@ -10,6 +10,7 @@ import {
   type QrCameraErrorInfo,
 } from '../hooks/useQrCameraScanner'
 import { isUtradeQrPayload, normalizeManualPublicCode } from '../utils/qrSvg'
+import { Spinner } from '../../../shared/components/Spinner'
 
 type ScannerTab = 'scan' | 'manual'
 const SCANNER_TABS: readonly ScannerTab[] = ['scan', 'manual']
@@ -283,7 +284,7 @@ function PickupQrScannerBody({ saleId, onClose }: PickupQrScannerBodyProps) {
       <div
         role="tablist"
         aria-label="Modo de validación de entrega"
-        className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-300 bg-slate-100 p-1"
+        className="grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-canvas p-1"
       >
         <button
           ref={setTabRef('scan')}
@@ -298,8 +299,8 @@ function PickupQrScannerBody({ saleId, onClose }: PickupQrScannerBodyProps) {
           className={[
             'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
             activeTab === 'scan'
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-700 hover:text-slate-950',
+              ? 'bg-surface text-ink-900 shadow-xs'
+              : 'text-ink-700 hover:text-ink-900',
           ].join(' ')}
         >
           Escanear QR
@@ -317,8 +318,8 @@ function PickupQrScannerBody({ saleId, onClose }: PickupQrScannerBodyProps) {
           className={[
             'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
             activeTab === 'manual'
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-700 hover:text-slate-950',
+              ? 'bg-surface text-ink-900 shadow-xs'
+              : 'text-ink-700 hover:text-ink-900',
           ].join(' ')}
         >
           Código manual
@@ -357,7 +358,7 @@ function PickupQrScannerBody({ saleId, onClose }: PickupQrScannerBodyProps) {
             </Alert>
           )}
 
-          <div className="relative overflow-hidden rounded-2xl border border-line bg-slate-950">
+          <div className="relative overflow-hidden rounded-2xl border border-line bg-ink-900">
             <video
               ref={videoRef}
               playsInline
@@ -376,17 +377,14 @@ function PickupQrScannerBody({ saleId, onClose }: PickupQrScannerBodyProps) {
             )}
 
             {validateMutation.isPending && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 px-4 text-center text-white">
-                <span
-                  aria-hidden="true"
-                  className="h-7 w-7 animate-spin rounded-full border-2 border-white border-t-transparent"
-                />
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-ink-900/75 px-4 text-center text-white">
+                <Spinner size="lg" label={null} />
                 <p className="mt-2.5 text-sm font-semibold">Validando entrega…</p>
               </div>
             )}
 
             {!validateMutation.isPending && cameraStatus !== 'scanning' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/80 px-4 text-center text-white">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-ink-900/80 px-4 text-center text-white">
                 <p className="text-sm font-semibold">
                   {cameraStatus === 'starting'
                     ? 'Abriendo cámara trasera…'

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { Modal } from '../../../shared/components'
 import { useRovingTabs } from '../../../shared/hooks/useRovingTabIndex'
+import type { UserMe } from '../api'
 import { AuthMascot } from './AuthMascot'
 import { LoginForm } from './LoginForm'
 import { RegisterForm } from './RegisterForm'
@@ -14,13 +15,13 @@ export interface AuthModalProps {
   open: boolean
   onClose: () => void
   initialTab?: AuthModalTab
-  onAuthenticated?: () => void
+  onAuthenticated?: (context?: { mode: AuthModalTab; user?: UserMe }) => void
 }
 
 interface AuthModalBodyProps {
   initialTab: AuthModalTab
   onClose: () => void
-  onAuthenticated?: () => void
+  onAuthenticated?: (context?: { mode: AuthModalTab; user?: UserMe }) => void
 }
 
 function AuthModalBody({ initialTab, onClose, onAuthenticated }: AuthModalBodyProps) {
@@ -32,8 +33,8 @@ function AuthModalBody({ initialTab, onClose, onAuthenticated }: AuthModalBodyPr
   const panelId = (tab: AuthModalTab) => `${baseId}-panel-${tab}`
   const { setTabRef, handleTabKeyDown } = useRovingTabs(AUTH_TABS, activeTab, setActiveTab)
 
-  function handleSuccess() {
-    onAuthenticated?.()
+  function handleSuccess(mode: AuthModalTab, user?: UserMe) {
+    onAuthenticated?.({ mode, user })
     onClose()
   }
 
@@ -51,13 +52,13 @@ function AuthModalBody({ initialTab, onClose, onAuthenticated }: AuthModalBodyPr
       <div
         role="tablist"
         aria-label="Opciones de acceso"
-        className="relative mb-5 grid grid-cols-2 gap-1 rounded-xl bg-canvas p-1"
+        className="relative mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-line/60 p-1"
       >
         <span
           aria-hidden="true"
           className={[
-            'absolute inset-y-1 left-1 w-[calc(50%-6px)] rounded-lg bg-surface shadow-xs transition-transform duration-300 ease-out',
-            activeTab === 'register' ? 'translate-x-[calc(100%+4px)]' : 'translate-x-0',
+            'pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-xl bg-surface shadow-soft ring-1 ring-brand-700/15 transition-transform duration-200 ease-out motion-reduce:transition-none',
+            activeTab === 'register' ? 'translate-x-full' : 'translate-x-0',
           ].join(' ')}
         />
         <button
@@ -71,8 +72,8 @@ function AuthModalBody({ initialTab, onClose, onAuthenticated }: AuthModalBodyPr
           onClick={() => setActiveTab('login')}
           onKeyDown={handleTabKeyDown}
           className={[
-            'relative min-h-11 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors',
-            activeTab === 'login' ? 'text-ink-900' : 'text-ink-700 hover:text-ink-900',
+            'relative z-10 min-h-11 cursor-pointer rounded-xl px-3 text-sm transition-colors',
+            activeTab === 'login' ? 'font-bold text-brand-700' : 'font-medium text-ink-700 hover:text-ink-900',
           ].join(' ')}
         >
           Iniciar sesión
@@ -88,8 +89,8 @@ function AuthModalBody({ initialTab, onClose, onAuthenticated }: AuthModalBodyPr
           onClick={() => setActiveTab('register')}
           onKeyDown={handleTabKeyDown}
           className={[
-            'relative min-h-11 cursor-pointer rounded-lg px-3 text-sm font-semibold transition-colors',
-            activeTab === 'register' ? 'text-ink-900' : 'text-ink-700 hover:text-ink-900',
+            'relative z-10 min-h-11 cursor-pointer rounded-xl px-3 text-sm transition-colors',
+            activeTab === 'register' ? 'font-bold text-brand-700' : 'font-medium text-ink-700 hover:text-ink-900',
           ].join(' ')}
         >
           Crear cuenta
@@ -107,9 +108,9 @@ function AuthModalBody({ initialTab, onClose, onAuthenticated }: AuthModalBodyPr
         {...areaHandlers}
       >
         {activeTab === 'login' ? (
-          <LoginForm onSuccess={handleSuccess} onNavigateAway={onClose} />
+          <LoginForm onSuccess={() => handleSuccess('login')} onNavigateAway={onClose} />
         ) : (
-          <RegisterForm onSuccess={handleSuccess} />
+          <RegisterForm onSuccess={(createdUser) => handleSuccess('register', createdUser)} />
         )}
       </div>
     </Modal>

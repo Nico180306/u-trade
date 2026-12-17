@@ -11,6 +11,10 @@ export interface NavItemProps {
   /** Contenido sobre el ícono (ej. CountBadge). */
   badge?: ReactNode
   onNavigate?: (event: MouseEvent<HTMLAnchorElement>) => void
+  /** Nombre accesible cuando difiere de la etiqueta visible (ej. "Pedidos" → "Mis pedidos, 2 pedidos activos"). */
+  ariaLabel?: string
+  /** Rellena el ícono cuando la pestaña está activa (el corazón de Favoritos). */
+  fillWhenActive?: boolean
 }
 
 export const NAV_ITEM_CLASS =
@@ -20,7 +24,17 @@ export const NAV_ITEM_CLASS =
  * Ícono en una caja fija de 32 px que empieza a 8 px del borde (pt-2) + etiqueta de 11 px.
  * Ese 8 px es la misma altura del indicador compartido (NavIndicator): la píldora queda justo detrás.
  */
-export function NavItem({ label, to, icon: Icon, active, onRequireAuth, badge, onNavigate }: NavItemProps) {
+export function NavItem({
+  label,
+  to,
+  icon: Icon,
+  active,
+  onRequireAuth,
+  badge,
+  onNavigate,
+  ariaLabel,
+  fillWhenActive = false,
+}: NavItemProps) {
   const content = (
     <>
       <span className="relative flex h-8 w-14 items-center justify-center">
@@ -29,7 +43,11 @@ export function NavItem({ label, to, icon: Icon, active, onRequireAuth, badge, o
           <Icon
             aria-hidden="true"
             strokeWidth={active ? 2.25 : 1.75}
-            className={`h-6 w-6 transition-colors duration-200 ${active ? 'text-brand-700' : 'text-ink-500'}`}
+            className={[
+              'h-6 w-6 transition-colors duration-200',
+              active ? 'text-brand-700' : 'text-ink-500',
+              active && fillWhenActive ? 'fill-current' : '',
+            ].join(' ')}
           />
           {badge}
         </span>
@@ -47,6 +65,7 @@ export function NavItem({ label, to, icon: Icon, active, onRequireAuth, badge, o
       <button
         type="button"
         aria-current={active ? 'page' : undefined}
+        aria-label={ariaLabel}
         onClick={onRequireAuth}
         className={NAV_ITEM_CLASS}
       >
@@ -56,7 +75,13 @@ export function NavItem({ label, to, icon: Icon, active, onRequireAuth, badge, o
   }
 
   return (
-    <Link to={to} aria-current={active ? 'page' : undefined} onClick={onNavigate} className={NAV_ITEM_CLASS}>
+    <Link
+      to={to}
+      aria-current={active ? 'page' : undefined}
+      aria-label={ariaLabel}
+      onClick={onNavigate}
+      className={NAV_ITEM_CLASS}
+    >
       {content}
     </Link>
   )

@@ -1,4 +1,5 @@
 import { formatWaitDuration } from '../utils/errorMessages'
+import { Spinner } from './Spinner'
 
 export interface ResendButtonProps {
   onResend: () => void
@@ -20,7 +21,7 @@ export function ResendButton({ onResend, remainingSeconds, loading = false, labe
       className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-semibold text-brand-700 transition duration-150 hover:bg-brand-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:text-ink-500 disabled:hover:bg-transparent"
     >
       {loading && (
-        <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        <Spinner size="sm" label={null} />
       )}
       {loading ? 'Enviando...' : isWaiting ? `${label} en ${formatWaitDuration(remainingSeconds)}` : label}
     </button>

@@ -7,9 +7,10 @@ import {
   type RefObject,
   type WheelEvent,
 } from 'react'
-import { AlertCircleIcon, MinusIcon, PlusIcon } from '../../../../shared/components/icons'
+import { AlertCircleIcon, MinusIcon, PlusIcon, XIcon } from '../../../../shared/components/icons'
 import { useFocusTrap } from '../../../../shared/hooks/useFocusTrap'
 import { processAvatar, type CropRect } from './processAvatar'
+import { Spinner } from '../../../../shared/components/Spinner'
 
 export interface AvatarCropperProps {
   file: File
@@ -162,11 +163,20 @@ export function AvatarCropper({ file, src, returnFocusRef, onCancel, onConfirm }
       tabIndex={-1}
       className="sheet-backdrop-in fixed inset-0 z-[60] m-0 flex flex-col bg-ink-900 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-white outline-none"
     >
-      <div className="px-5 pt-2 text-center">
+      <div className="relative px-14 pt-2 text-center">
         <h2 id="avatar-cropper-title" className="font-display text-xl font-bold">
           Ajusta tu foto
         </h2>
         <p className="mt-1 text-sm text-white/75">Arrastra para mover · pellizca para acercar</p>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={processing}
+          aria-label="Cerrar editor de foto"
+          className="absolute top-1 right-3 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <XIcon className="h-5 w-5" />
+        </button>
       </div>
 
       <div className="flex flex-1 items-center justify-center">
@@ -295,7 +305,7 @@ export function AvatarCropper({ file, src, returnFocusRef, onCancel, onConfirm }
           ].join(' ')}
         >
           {processing && (
-            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <Spinner size="sm" label={null} />
           )}
           {processing ? 'Preparando...' : 'Usar foto'}
         </button>

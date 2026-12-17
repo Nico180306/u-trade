@@ -1,15 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useCallback, useRef, useState, type ChangeEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Avatar } from '../../../../shared/components/Avatar'
 import { CameraIcon } from '../../../../shared/components/icons'
-import { Toast, type ToastProps } from '../../../../shared/components/Toast'
+import { notify } from '../../../../shared/lib/notify'
 import { syncAuthenticatedUser } from '../../hooks'
 import { AvatarActionSheet } from './AvatarActionSheet'
 import { AvatarCropper } from './AvatarCropper'
 import { AVATAR_ACCEPT, validateAvatarFile } from './processAvatar'
 import { PROFILE_PHOTO_IS_LOCAL_ONLY, removeAvatar, uploadAvatar } from './profilePhotoApi'
 import { clearProfilePhotoPreview, showProfilePhoto, useProfilePhoto } from './profilePhotoStore'
+import { Spinner } from '../../../../shared/components/Spinner'
 
 export interface AvatarUploaderProps {
   userId: string
@@ -17,9 +18,7 @@ export interface AvatarUploaderProps {
   avatarUrl?: string | null
 }
 
-type ToastState = Omit<ToastProps, 'message'> & { message: string }
-
-/** Avatar de 72 px del perfil: tocarlo abre las opciones para tomar, elegir o quitar la foto. */
+/** Avatar de 88 px del perfil: tocarlo abre las opciones para tomar, elegir o quitar la foto. */
 export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploaderProps) {
   const queryClient = useQueryClient()
   const photo = useProfilePhoto(userId, avatarUrl)
@@ -27,16 +26,9 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
   const [cropTarget, setCropTarget] = useState<{ file: File; src: string } | null>(null)
   const [uploading, setUploading] = useState(false)
   const [popKey, setPopKey] = useState(0)
-  const [toast, setToast] = useState<ToastState | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), toast.tone === 'error' ? 6000 : 2600)
-    return () => window.clearTimeout(timer)
-  }, [toast])
 
   function pickFile(input: HTMLInputElement | null) {
     setSheetOpen(false)
@@ -50,7 +42,7 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
     if (!file) return
     const problem = validateAvatarFile(file)
     if (problem) {
-      setToast({ message: problem, tone: 'error' })
+      notify.error(problem)
       return
     }
     setCropTarget({ file, src: URL.createObjectURL(file) })
@@ -68,19 +60,17 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
     // Optimista: la foto nueva aparece ya en el perfil y en la cabecera.
     showProfilePhoto(userId, preview)
     setUploading(true)
-    setToast(null)
+    notify.dismiss()
     try {
       const updatedUser = await uploadAvatar(photoBlob)
       syncAuthenticatedUser(queryClient, updatedUser)
       clearProfilePhotoPreview(userId)
       setPopKey((key) => key + 1)
-      setToast({ message: 'Foto actualizada' })
+      notify.success('Foto actualizada')
     } catch (error) {
       clearProfilePhotoPreview(userId)
-      setToast({
-        message: error instanceof Error ? error.message : 'No pudimos guardar tu foto.',
-        tone: 'error',
-        action: { label: 'Reintentar', onClick: () => void upload(photoBlob) },
+      notify.error(error instanceof Error ? error.message : 'No pudimos guardar tu foto.', {
+        retry: () => void upload(photoBlob),
       })
     } finally {
       URL.revokeObjectURL(preview)
@@ -93,19 +83,16 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
     setSheetOpen(false)
     showProfilePhoto(userId, null)
     setUploading(true)
-    setToast(null)
+    notify.dismiss()
     try {
       const updatedUser = await removeAvatar()
       syncAuthenticatedUser(queryClient, updatedUser)
       clearProfilePhotoPreview(userId)
       setPopKey((key) => key + 1)
-      setToast({ message: 'Foto quitada' })
+      notify.success('Foto quitada')
     } catch (error) {
       clearProfilePhotoPreview(userId)
-      setToast({
-        message: error instanceof Error ? error.message : 'No pudimos quitar tu foto.',
-        tone: 'error',
-      })
+      notify.error(error instanceof Error ? error.message : 'No pudimos quitar tu foto.')
     } finally {
       setUploading(false)
     }
@@ -120,22 +107,22 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
         aria-busy={uploading || undefined}
         disabled={uploading}
         onClick={() => setSheetOpen(true)}
-        className="group relative h-[72px] w-[72px] shrink-0 cursor-pointer rounded-full transition duration-150 active:scale-95 disabled:cursor-wait"
+        className="group relative h-[88px] w-[88px] shrink-0 cursor-pointer rounded-full ring-4 ring-white transition duration-150 focus-visible:outline-white active:scale-95 disabled:cursor-wait"
       >
-        <Avatar key={popKey} src={photo} name={name} size="xl" loading="eager" className={popKey > 0 ? 'avatar-pop' : ''} />
+        <Avatar key={popKey} src={photo} name={name} size="2xl" loading="eager" className={popKey > 0 ? 'avatar-pop' : ''} />
 
         {uploading && (
           <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center rounded-full bg-ink-900/30">
-            <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-white border-t-transparent" />
+            <Spinner size="lg" label={null} className="text-white" />
           </span>
         )}
 
-        {/* Insignia de cámara: el botón entero (72 px) es el área táctil. */}
+        {/* Insignia de cámara: el botón entero (88 px) es el área táctil. */}
         <span
           aria-hidden="true"
-          className="absolute -right-0.5 -bottom-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-brand-700 text-white shadow-xs transition group-hover:bg-brand-900"
+          className="absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-brand-700 bg-white text-brand-700 shadow-xs transition group-hover:bg-brand-50"
         >
-          <CameraIcon className="h-3.5 w-3.5" />
+          <CameraIcon className="h-4 w-4" />
         </span>
       </button>
 
@@ -167,9 +154,6 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
           />,
           document.body,
         )}
-
-      {/* Portal: el perfil está dentro de un bloque animado que encerraría el aviso fijo. */}
-      {createPortal(<Toast message={toast?.message ?? null} tone={toast?.tone} action={toast?.action} />, document.body)}
     </>
   )
 }

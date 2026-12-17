@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ProgressSteps } from '../../../shared/components'
+import { PageHero, ProgressSteps } from '../../../shared/components'
 import { BackButton } from '../../../shared/components/BackButton'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useCreateSellerSale, useSellerSales, type SaleCreateRequest } from '../api'
@@ -43,11 +43,9 @@ export function SellerSaleCreatePage() {
     <div className="space-y-5">
       <BackButton to="/seller/sales" label="Mis ventas" ariaLabel="Volver a mis ventas" />
 
-      <header className="space-y-3">
-        <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">Nueva venta</h1>
-        <ProgressSteps steps={SALE_CREATION_STEPS} currentIndex={0} label="Pasos para crear tu venta" variant="compact" />
-        <p className="text-[15px] text-ink-500">Primero los datos; luego agregas productos y publicas.</p>
-      </header>
+      {/* Cabecera de marca como "Mis ventas" y "Quiero vender"; los pasos van debajo, sobre fondo claro. */}
+      <PageHero title="Nueva venta" subtitle="Primero los datos; luego agregas productos y publicas." />
+      <ProgressSteps steps={SALE_CREATION_STEPS} currentIndex={0} label="Pasos para crear tu venta" variant="compact" />
 
       <SaleForm
         variant="cards"
