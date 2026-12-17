@@ -11,6 +11,8 @@ export interface EmptyStateProps {
   size?: 'md' | 'sm'
   /** Fondo de marca por pantalla con un detalle del patrón del logo. Sin él, va sobre el fondo de la página. */
   tone?: EmptyStateTone
+  /** Reemplaza al estudiante caminando (p. ej. un ícono propio de la pantalla). Decorativa. */
+  illustration?: ReactNode
 }
 
 const TONES: Record<EmptyStateTone, { bg: string; pattern: string }> = {
@@ -19,7 +21,7 @@ const TONES: Record<EmptyStateTone, { bg: string; pattern: string }> = {
   green: { bg: 'bg-empty-green', pattern: 'text-brand-700' },
 }
 
-export function EmptyState({ title, description, actions, size = 'md', tone }: EmptyStateProps) {
+export function EmptyState({ title, description, actions, size = 'md', tone, illustration }: EmptyStateProps) {
   const isSmall = size === 'sm'
   const toneStyle = tone ? TONES[tone] : null
 
@@ -40,10 +42,16 @@ export function EmptyState({ title, description, actions, size = 'md', tone }: E
           <BrandPattern opacity={0.22} tileSize={56} className={toneStyle.pattern} />
         </div>
       )}
-      <div aria-hidden="true" className="flex flex-col items-center">
-        <WalkingStudent className={isSmall ? 'h-16 w-auto' : 'h-24 w-auto'} />
-        <span className={['walker-ground -mt-1 h-1 rounded-full', isSmall ? 'w-16' : 'w-24'].join(' ')} />
-      </div>
+      {illustration ? (
+        <div aria-hidden="true" className="flex flex-col items-center">
+          {illustration}
+        </div>
+      ) : (
+        <div aria-hidden="true" className="flex flex-col items-center">
+          <WalkingStudent className={isSmall ? 'h-16 w-auto' : 'h-24 w-auto'} />
+          <span className={['walker-ground -mt-1 h-1 rounded-full', isSmall ? 'w-16' : 'w-24'].join(' ')} />
+        </div>
+      )}
       <h2
         className={[
           'mt-4 font-display font-semibold text-balance text-ink-900',

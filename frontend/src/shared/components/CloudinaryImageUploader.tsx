@@ -7,6 +7,7 @@ import { Alert } from './Alert'
 import { Badge } from './Badge'
 import { Button } from './Button'
 import { AlertCircleIcon, CameraIcon, CheckIcon, ImagePlusIcon, TrashIcon } from './icons'
+import { Spinner } from './Spinner'
 
 export type CloudinaryUploadPurpose = components['schemas']['UploadPurposeEnum']
 export type CloudinaryUploadSignatureResponse = components['schemas']['UploadSignature']
@@ -385,7 +386,7 @@ export function CloudinaryImageUploader({
               aria-live="polite"
               className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink-900/50 text-sm font-semibold text-white"
             >
-              <span aria-hidden="true" className="h-7 w-7 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Spinner size="lg" label={null} />
               {busyText}
             </div>
           )}
@@ -450,7 +451,7 @@ export function CloudinaryImageUploader({
                 aria-hidden="true"
                 className="absolute inset-0 flex items-center justify-center bg-ink-900/50"
               >
-                <span className="h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <Spinner size="md" label={null} className="text-white" />
               </div>
             )}
           </div>

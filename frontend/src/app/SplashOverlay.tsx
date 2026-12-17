@@ -1,38 +1,51 @@
 import { useEffect, useState } from 'react'
-import { WalkingStudent } from '../shared/components/WalkingStudent'
 
 type SplashPhase = 'playing' | 'leaving' | 'done'
 
-// Debe coincidir con el final de splash-walk en index.css (200 ms de espera + 3800 ms caminando).
-const WAVE_START_MS = 4000
-const PLAYING_MS = 5500
+// Total ≤ 1,2 s: 900 ms visible + 300 ms de fundido (coincide con .splash-* en index.css).
+const PLAYING_MS = 900
 const LEAVING_MS = 300
 
-// Una vez por carga de la app y en memoria: el proyecto no guarda nada en localStorage/sessionStorage.
+// Una vez por sesión del navegador. Es solo una bandera de interfaz (nunca sesión ni tokens).
+const SPLASH_SEEN_KEY = 'utrade:splash-seen'
+
 let hasPlayed = false
 
-function shouldPlay() {
-  if (hasPlayed) return false
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+function readSeen(): boolean {
+  try {
+    return window.sessionStorage.getItem(SPLASH_SEEN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function markSeen() {
+  hasPlayed = true
+  try {
+    window.sessionStorage.setItem(SPLASH_SEEN_KEY, '1')
+  } catch {
+    // Sin almacenamiento (modo privado): basta con la bandera en memoria.
+  }
+}
+
+/**
+ * Solo al abrir la app en el Inicio. Un enlace directo (una venta, un perfil) va directo al
+ * contenido; con reduce-motion no se muestra. No espera datos: la carga la cubren los skeletons.
+ */
+function shouldPlay(): boolean {
+  if (hasPlayed || window.location.pathname !== '/') return false
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+  return !readSeen()
 }
 
 export function SplashOverlay() {
   const [phase, setPhase] = useState<SplashPhase>(() => (shouldPlay() ? 'playing' : 'done'))
-  const [walkerPose, setWalkerPose] = useState<'walk' | 'wave'>('walk')
-
-  useEffect(() => {
-    const waveStart = window.setTimeout(() => setWalkerPose('wave'), WAVE_START_MS)
-    return () => window.clearTimeout(waveStart)
-  }, [])
 
   useEffect(() => {
     if (phase === 'done') return
-    hasPlayed = true
+    markSeen()
     const nextPhase: SplashPhase = phase === 'playing' ? 'leaving' : 'done'
-    const timer = window.setTimeout(
-      () => setPhase(nextPhase),
-      phase === 'playing' ? PLAYING_MS : LEAVING_MS,
-    )
+    const timer = window.setTimeout(() => setPhase(nextPhase), phase === 'playing' ? PLAYING_MS : LEAVING_MS)
     return () => window.clearTimeout(timer)
   }, [phase])
 
@@ -42,16 +55,11 @@ export function SplashOverlay() {
     <div
       aria-hidden="true"
       onPointerDown={() => setPhase('leaving')}
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-canvas transition-opacity duration-300 ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-canvas transition-opacity duration-300 ${
         phase === 'leaving' ? 'opacity-0' : 'opacity-100'
       }`}
     >
-      <div className="relative flex h-40 w-80 items-center justify-center">
-        <div className="absolute inset-0 flex items-end justify-center overflow-hidden">
-          <p className="splash-text pb-5 font-display text-6xl font-semibold tracking-tight text-ink-900">U-Trade</p>
-          <span className="splash-eraser absolute inset-y-0 -left-160 w-160 bg-linear-to-r from-canvas from-95% to-canvas/0" />
-          <WalkingStudent pose={walkerPose} className="splash-walker absolute bottom-1 left-0 h-28 w-auto" />
-        </div>
+      <div className="relative flex h-36 w-36 items-center justify-center">
         <span className="splash-ring absolute h-36 w-36 rounded-[40px] bg-brand-100" />
         <img
           src="/logo.png"
@@ -61,6 +69,7 @@ export function SplashOverlay() {
           className="splash-logo relative h-36 w-36 [clip-path:inset(2px_round_32px)]"
         />
       </div>
+      <p className="splash-wordmark mt-5 font-display text-4xl font-semibold tracking-tight text-ink-900">U-Trade</p>
     </div>
   )
 }

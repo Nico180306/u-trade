@@ -7,7 +7,7 @@ export interface GreetingCounts {
 }
 
 export interface GreetingHeaderProps {
-  /** `null` = sin sesión ("Bienvenido a U-Trade"). */
+  /** `null` = sin sesión ("Te damos la bienvenida"). */
   fullName: string | null
   counts: GreetingCounts | null
   isLoading: boolean
@@ -70,9 +70,13 @@ export function GreetingHeader({ fullName, counts, isLoading, nowMs }: GreetingH
     <header>
       {/* Entrada escalonada 60 ms: eyebrow, titular y frase. */}
       <TimeGreeting nowMs={nowMs} className="greeting-enter" />
-      <h1 style={{ animationDelay: '60ms' }} className="greeting-enter mt-2 truncate font-display text-[30px] leading-[1.1] font-bold tracking-[-0.02em] text-ink-900">
+      <h1
+        style={{ animationDelay: '60ms' }}
+        // Con nombre, una línea (truncate para nombres largos); el saludo de invitado puede usar dos.
+        className={`greeting-enter mt-2 ${name === null ? 'text-balance' : 'truncate'} font-display text-[30px] leading-[1.1] font-bold tracking-[-0.02em] text-ink-900`}
+      >
         {name === null ? (
-          'Bienvenido a U-Trade'
+          'Te damos la bienvenida'
         ) : name ? (
           <>
             Hola, <span className="text-brand-800">{name}</span>
@@ -82,7 +86,10 @@ export function GreetingHeader({ fullName, counts, isLoading, nowMs }: GreetingH
         )}
       </h1>
       {isLoading || !counts ? (
-        <div aria-hidden="true" className="skeleton-shimmer mt-2 h-5 w-56 max-w-full rounded-lg bg-line/70" />
+        // Misma caja que la línea real (mt-1 + 28 px de text-lg): el feed no se mueve al llegar los datos.
+        <div aria-hidden="true" className="mt-1 flex h-7 items-center">
+          <div className="skeleton-shimmer h-5 w-56 max-w-full rounded-lg bg-line/70" />
+        </div>
       ) : (
         <p style={{ animationDelay: '120ms' }} className="greeting-enter mt-1 text-lg font-medium text-ink-500 tabular-nums">
           <ContextLine counts={counts} />

@@ -26,6 +26,7 @@ import {
 } from './form/scheduleHelpers'
 import { StickyActionBar } from './form/StickyActionBar'
 import { SpellingHint } from './SpellingHint'
+import { Spinner } from '../../../shared/components/Spinner'
 
 export interface SaleFormProps {
   initialSale?: Sale
@@ -334,7 +335,7 @@ export function SaleForm({
             name="title"
             maxLength={TITLE_MAX}
             showCounter
-            placeholder="Ej. Brownies de cacao y galletas"
+            placeholder="Ej. Brownies y galletas"
             autoComplete="off"
             autoCapitalize="sentences"
             spellCheck
@@ -546,7 +547,7 @@ export function SaleForm({
             >
               {isSubmitting ? (
                 <>
-                  <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  <Spinner size="sm" label={null} />
                   Guardando...
                 </>
               ) : (

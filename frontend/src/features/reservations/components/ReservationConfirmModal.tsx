@@ -13,6 +13,7 @@ import { ConsentCheckbox } from './ConsentCheckbox'
 import { OrderSummaryCard } from './OrderSummaryCard'
 import { RulesAccordion } from './RulesAccordion'
 import { SellerRow } from './SellerRow'
+import { Spinner } from '../../../shared/components/Spinner'
 
 export interface SelectedSaleItem {
   item: PublicSaleItem
@@ -114,10 +115,7 @@ export function ReservationConfirmModal({
         ].join(' ')}
       >
         {isSubmitting ? (
-          <span
-            aria-hidden="true"
-            className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-          />
+          <Spinner size="sm" label={null} />
         ) : (
           canConfirm && !isStockError && <CheckIcon className="h-5 w-5" strokeWidth={2.5} />
         )}

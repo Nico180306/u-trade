@@ -253,7 +253,7 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
 
   if (sortedItems.length === 0) {
     return (
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
+      <section className="rounded-3xl bg-surface p-5 shadow-soft">
         <h2 className="font-display text-xl font-semibold text-ink-900">Productos</h2>
         <p className="mt-2 text-sm text-ink-700">
           Esta venta aún no tiene productos disponibles para reservar.

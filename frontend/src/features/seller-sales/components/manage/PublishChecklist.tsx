@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { CheckIcon, RocketIcon } from '../../../../shared/components/icons'
+import { Spinner } from '../../../../shared/components/Spinner'
 
 export interface ChecklistStep {
   key: string
@@ -89,7 +90,7 @@ export function PublishChecklist({ steps, publishing, onPublish, notice, error, 
       >
         {publishing ? (
           <>
-            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <Spinner size="sm" label={null} />
             Publicando...
           </>
         ) : (

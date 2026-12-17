@@ -100,7 +100,7 @@ export function ReservationQrCard({
       </p>
 
       {/* Contenedor blanco puro con alto contraste y quiet-zone estándar */}
-      <div className="mx-auto mt-3 flex w-full max-w-[240px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-3">
+      <div className="mx-auto mt-3 flex w-full max-w-[240px] items-center justify-center rounded-2xl border border-line bg-white p-3">
         <svg
           role="img"
           aria-label={`Código QR de retiro ${displayPublicCode}`}
@@ -115,7 +115,7 @@ export function ReservationQrCard({
 
       {displayPublicCode && (
         <div className="mt-3 flex flex-col items-center gap-2">
-          <p className="font-mono text-2xl font-extrabold tracking-widest text-slate-950 tabular-nums">
+          <p className="font-mono text-2xl font-extrabold tracking-widest text-ink-900 tabular-nums">
             {displayPublicCode}
           </p>
           <Button

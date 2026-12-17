@@ -6,6 +6,7 @@ import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMess
 import { PasswordRequirements } from '../components/PasswordRequirements'
 import { usePasswordResetConfirm } from '../hooks'
 import { validatePasswordClient } from '../utils/passwordValidation'
+import { buttonClassName } from '../../../shared/components/buttonClassName'
 
 export function ResetPasswordPage() {
   usePageTitle('Nueva contraseña')
@@ -50,11 +51,11 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <section className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-      <h1 className="text-xl font-bold tracking-tight text-slate-950">
+    <section className="mx-auto max-w-md rounded-3xl bg-surface p-5 shadow-soft">
+      <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
         Establecer nueva contraseña
       </h1>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-ink-700">
         Elige una nueva contraseña segura para recuperar el acceso a tu cuenta.
       </p>
 
@@ -66,7 +67,7 @@ export function ResetPasswordPage() {
           </Alert>
           <Link
             to="/forgot-password"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800"
+            className={buttonClassName({ variant: 'primary', fullWidth: true })}
           >
             Solicitar nuevo enlace
           </Link>
@@ -79,7 +80,7 @@ export function ResetPasswordPage() {
           </Alert>
           <Link
             to="/login"
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-slate-900 px-5 text-base font-semibold text-white hover:bg-slate-800"
+            className={buttonClassName({ variant: 'primary', size: 'lg', fullWidth: true })}
           >
             Iniciar sesión ahora
           </Link>

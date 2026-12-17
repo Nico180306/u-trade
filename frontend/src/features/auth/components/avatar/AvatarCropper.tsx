@@ -10,6 +10,7 @@ import {
 import { AlertCircleIcon, MinusIcon, PlusIcon } from '../../../../shared/components/icons'
 import { useFocusTrap } from '../../../../shared/hooks/useFocusTrap'
 import { processAvatar, type CropRect } from './processAvatar'
+import { Spinner } from '../../../../shared/components/Spinner'
 
 export interface AvatarCropperProps {
   file: File
@@ -295,7 +296,7 @@ export function AvatarCropper({ file, src, returnFocusRef, onCancel, onConfirm }
           ].join(' ')}
         >
           {processing && (
-            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <Spinner size="sm" label={null} />
           )}
           {processing ? 'Preparando...' : 'Usar foto'}
         </button>

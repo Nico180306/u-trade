@@ -214,7 +214,7 @@ export function RegisterForm({
         name="email"
         autoComplete="email"
         inputMode="email"
-        placeholder="tu.correo@ejemplo.com"
+        placeholder="tu@correo.com"
         hint="Aceptamos correos personales o @uisek.edu.ec (no correos desechables)."
         value={email}
         onChange={(event) => {

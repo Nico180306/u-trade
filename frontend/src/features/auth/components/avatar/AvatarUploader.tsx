@@ -10,6 +10,7 @@ import { AvatarCropper } from './AvatarCropper'
 import { AVATAR_ACCEPT, validateAvatarFile } from './processAvatar'
 import { PROFILE_PHOTO_IS_LOCAL_ONLY, removeAvatar, uploadAvatar } from './profilePhotoApi'
 import { clearProfilePhotoPreview, showProfilePhoto, useProfilePhoto } from './profilePhotoStore'
+import { Spinner } from '../../../../shared/components/Spinner'
 
 export interface AvatarUploaderProps {
   userId: string
@@ -112,7 +113,7 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
 
         {uploading && (
           <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center rounded-full bg-ink-900/30">
-            <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-white border-t-transparent" />
+            <Spinner size="lg" label={null} className="text-white" />
           </span>
         )}
 

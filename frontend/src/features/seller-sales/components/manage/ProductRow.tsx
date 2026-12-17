@@ -5,6 +5,7 @@ import { EyeIcon, EyeOffIcon, PackageIcon, PencilIcon, TrashIcon } from '../../.
 import { getErrorMessage } from '../../../../shared/utils/errorMessages'
 import { formatUSD } from '../../../../shared/utils/format'
 import type { SaleItem } from '../../api'
+import { Spinner } from '../../../../shared/components/Spinner'
 
 export interface ProductRowProps {
   item: SaleItem
@@ -98,8 +99,8 @@ export function ProductRow({
         </div>
 
         {isToggling || isDeleting ? (
-          <span aria-label="Guardando" className="flex h-10 w-10 items-center justify-center">
-            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-brand-700 border-t-transparent" />
+          <span className="flex h-10 w-10 items-center justify-center text-brand-700">
+            <Spinner size="sm" label="Guardando" />
           </span>
         ) : (
           <OverflowMenu size="sm" label={`Acciones de ${item.name}`} items={menuItems} />

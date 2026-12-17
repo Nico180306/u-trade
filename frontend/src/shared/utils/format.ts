@@ -1,5 +1,8 @@
 export const ECUADOR_TIME_ZONE = 'America/Guayaquil'
 
+/** Espacio de no separación: une la hora y su día ("Mañana 12:00") para que no se partan. */
+const NBSP = ' '
+
 const usdFormatter = new Intl.NumberFormat('es-EC', {
   style: 'currency',
   currency: 'USD',
@@ -23,12 +26,18 @@ export function formatEcuadorDateTime(
   if (Number.isNaN(date.getTime())) {
     return isoUtc
   }
-  return new Intl.DateTimeFormat('es-EC', {
+  const parts = new Intl.DateTimeFormat('es-EC', {
     timeZone: ECUADOR_TIME_ZONE,
     dateStyle: 'medium',
     timeStyle: 'short',
     ...options,
-  }).format(date)
+  }).formatToParts(date)
+  // La hora nunca se parte en dos líneas ("10:00 p." / "m."): desde la hora en adelante, los espacios
+  // son de no separación. La fecha sí puede partirse.
+  const hourIndex = parts.findIndex((part) => part.type === 'hour')
+  return parts
+    .map((part, index) => (hourIndex !== -1 && index > hourIndex ? part.value.replace(/ /g, NBSP) : part.value))
+    .join('')
 }
 
 export function formatEcuadorDateTimeWithSeconds(isoUtc: string): string {
@@ -112,7 +121,7 @@ export function formatEcuadorSaleSchedule(startsAtIso: string, endsAtIso: string
   if (startDay === endDay) {
     return `${startDay} · ${startTime}–${endTime} (UTC-5)`
   }
-  return `${startDay} ${startTime} – ${endDay} ${endTime} (UTC-5)`
+  return `${startDay}${NBSP}${startTime} – ${endDay}${NBSP}${endTime} (UTC-5)`
 }
 
 const ECUADOR_DAY_KEY = new Intl.DateTimeFormat('en-CA', {
@@ -151,8 +160,8 @@ export function formatEcuadorFriendlyRange(startsAtIso: string, endsAtIso: strin
   }
   const startDay = friendlyDayLabel(startMs, nowMs)
   const endDay = friendlyDayLabel(endMs, nowMs)
-  const startText = `${startDay} ${ECUADOR_TIME.format(startMs)}`
-  const endText = startDay === endDay ? ECUADOR_TIME.format(endMs) : `${endDay} ${ECUADOR_TIME.format(endMs)}`
+  const startText = `${startDay}${NBSP}${ECUADOR_TIME.format(startMs)}`
+  const endText = startDay === endDay ? ECUADOR_TIME.format(endMs) : `${endDay}${NBSP}${ECUADOR_TIME.format(endMs)}`
   return `${startText} → ${endText}`
 }
 

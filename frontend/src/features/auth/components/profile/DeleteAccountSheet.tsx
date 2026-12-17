@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { BottomSheet, PasswordInput } from '../../../../shared/components'
 import { ConsentCheckbox } from '../../../reservations/components/ConsentCheckbox'
+import { Spinner } from '../../../../shared/components/Spinner'
 
 export interface DeleteAccountSheetProps {
   open: boolean
@@ -51,7 +52,7 @@ export function DeleteAccountSheet({
             className="flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-feedback-error text-base font-semibold text-white transition duration-150 hover:brightness-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100"
           >
             {isPending && (
-              <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              <Spinner size="sm" label={null} />
             )}
             {isPending ? 'Eliminando...' : 'Eliminar y anonimizar mi cuenta'}
           </button>
