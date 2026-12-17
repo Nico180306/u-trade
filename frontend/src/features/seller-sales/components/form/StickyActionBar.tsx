@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react'
+import { FixedPortal } from '../../../../shared/components/FixedLayer'
 import { useKeyboardOpen } from '../../../../shared/hooks/useKeyboardOpen'
 
 /**
+ * Va en la capa fija (portal): un botón submit dentro debe llevar `form={formId}`.
  * Barra fija con la acción principal. Va 8 px por encima de la barra inferior; con el teclado abierto
  * (la barra inferior se esconde) baja al borde para seguir visible.
  */
 export function StickyActionBar({ children }: { children: ReactNode }) {
   const keyboardOpen = useKeyboardOpen()
   return (
+    <FixedPortal>
     <div
       className={[
         'fixed inset-x-0 z-30 px-4 transition-[bottom] duration-200 sm:bottom-4',
@@ -18,5 +21,6 @@ export function StickyActionBar({ children }: { children: ReactNode }) {
         {children}
       </div>
     </div>
+    </FixedPortal>
   )
 }

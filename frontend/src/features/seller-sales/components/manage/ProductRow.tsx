@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AnimatedNumber } from '../../../../shared/components/AnimatedNumber'
 import { OverflowMenu, type OverflowMenuItem } from '../../../../shared/components/OverflowMenu'
 import { EyeIcon, EyeOffIcon, PackageIcon, PencilIcon, TrashIcon } from '../../../../shared/components/icons'
 import { getErrorMessage } from '../../../../shared/utils/errorMessages'
@@ -47,9 +48,14 @@ export function ProductRow({
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const busy = isDeleting || isToggling
 
-  const stockText = isPublished
-    ? `Quedan ${item.available_stock} de ${item.initial_stock} · Máx. ${item.max_per_buyer}`
-    : `Stock ${item.initial_stock} · Máx. ${item.max_per_buyer}`
+  const stockText = isPublished ? (
+    <>
+      Quedan <AnimatedNumber value={item.available_stock} /> de <AnimatedNumber value={item.initial_stock} /> · Máx.{' '}
+      {item.max_per_buyer}
+    </>
+  ) : (
+    `Stock ${item.initial_stock} · Máx. ${item.max_per_buyer}`
+  )
 
   const menuItems: OverflowMenuItem[] = editable
     ? [

@@ -527,6 +527,8 @@ export function SaleForm({
           <StickyActionBar>
             <button
               type="submit"
+              // La barra vive en la capa fija (portal) fuera del <form>: lo asocia y mantiene Enter = enviar.
+              form={formId}
               aria-disabled={!isFormValid || undefined}
               aria-busy={isSubmitting || undefined}
               disabled={isSubmitting}

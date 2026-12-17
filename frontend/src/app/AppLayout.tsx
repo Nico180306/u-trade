@@ -4,6 +4,10 @@ import { AuthModal, type AuthModalTab } from '../features/auth/components/AuthMo
 import { useCurrentUser } from '../features/auth/hooks'
 import { SuspensionBanner } from '../features/penalties/components'
 import { OfflineBanner } from '../shared/components'
+import { AppToaster } from '../shared/components/AppToaster'
+import { FixedLayerProvider, FixedLayerTarget } from '../shared/components/FixedLayer'
+import { MotionProvider } from '../shared/components/MotionProvider'
+import { PageTransition } from '../shared/components/PageTransition'
 import { useOnlineStatus } from '../shared/hooks/useOnlineStatus'
 import { AppHeader } from './AppHeader'
 import { AuthModalContext } from './authModalContext'
@@ -25,6 +29,8 @@ export function AppLayout() {
 
   return (
     <AuthModalContext.Provider value={contextValue}>
+      <MotionProvider>
+      <FixedLayerProvider>
       <div className="min-h-dvh bg-canvas text-ink-900">
         {/* Accesibilidad (v1.0.1): saltar la cabecera con el teclado. */}
         <a
@@ -45,7 +51,11 @@ export function AppLayout() {
           tabIndex={-1}
           className="mx-auto max-w-2xl px-4 pt-4 pb-[calc(4rem+env(safe-area-inset-bottom)+1.5rem)] sm:pb-6"
         >
-          <Outlet />
+          <PageTransition>
+            <Outlet />
+          </PageTransition>
+          {/* Barras fijas de las páginas: fuera del contenedor animado (ver FixedLayer). */}
+          <FixedLayerTarget />
         </main>
 
         <BottomNav
@@ -54,12 +64,17 @@ export function AppLayout() {
           onRequireAuth={openAuthModal}
         />
 
+        {/* Avisos (sonner): uno solo para toda la app, fuera del contenido animado. */}
+        <AppToaster />
+
         <AuthModal
           open={authModalOpen}
           onClose={() => setAuthModalOpen(false)}
           initialTab={authModalTab}
         />
       </div>
+      </FixedLayerProvider>
+      </MotionProvider>
     </AuthModalContext.Provider>
   )
 }

@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Alert, BottomSheet, Countdown, ProgressSteps, Skeleton } from '../../../shared/components'
 import { BackButton } from '../../../shared/components/BackButton'
-import { Toast } from '../../../shared/components/Toast'
 import { AlertTriangleIcon } from '../../../shared/components/icons'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
@@ -42,8 +41,8 @@ import {
   isSaleStockAdjustable,
 } from '../constants'
 import { SALE_CREATION_STEPS } from '../saleSteps'
+import { notify } from '../../../shared/lib/notify'
 
-const TOAST_MS = 2600
 
 /** Aparición escalonada de las tarjetas (60 ms entre una y otra). */
 const stagger = (index: number) => ({ animationDelay: `${index * 60}ms` })
@@ -116,7 +115,6 @@ export function SellerSaleDetailPage() {
   const [productResetKey, setProductResetKey] = useState(0)
   const [editSheetOpen, setEditSheetOpen] = useState(false)
   const [cancelModalOpen, setCancelModalOpen] = useState(false)
-  const [toastMessage, setToastMessage] = useState<string | null>(null)
   const [adjustingTarget, setAdjustingTarget] = useState<{ itemId: string; delta: number } | null>(null)
   const [adjustErrorItemId, setAdjustErrorItemId] = useState<string | null>(null)
   const [deletingItemId, setDeletingItemId] = useState<string | null>(null)
@@ -129,11 +127,6 @@ export function SellerSaleDetailPage() {
     return [...items].sort((a, b) => a.display_order - b.display_order)
   }, [saleQuery.data?.items])
 
-  useEffect(() => {
-    if (!toastMessage) return
-    const timer = window.setTimeout(() => setToastMessage(null), TOAST_MS)
-    return () => window.clearTimeout(timer)
-  }, [toastMessage])
 
   if (!saleId) {
     return (
@@ -193,7 +186,7 @@ export function SellerSaleDetailPage() {
   ]
 
   function showToast(message: string) {
-    setToastMessage(message)
+    notify.success(message)
   }
 
   function clearUrlHints() {
@@ -537,8 +530,6 @@ export function SellerSaleDetailPage() {
           <p className="text-sm text-ink-700">Las reservas confirmadas se cancelan, el stock vuelve y los compradores no reciben strike.</p>
         ) : null}
       </BottomSheet>
-
-      <Toast message={toastMessage} />
     </div>
   )
 }

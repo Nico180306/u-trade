@@ -10,6 +10,7 @@ import { usePublicSales } from '../../public-discovery/api'
 import { SaleCard } from '../../public-discovery/components/SaleCard'
 import { PublicReviewsSection } from '../../reviews/components/PublicReviewsSection'
 import { ReportActionButton } from '../../reports/components/ReportActionButton'
+import { StarIcon } from '../../../shared/components/icons'
 
 export function PublicSellerProfilePage() {
   const { id } = useParams<{ id: string }>()
@@ -143,7 +144,14 @@ export function PublicSellerProfilePage() {
           <div className="rounded-xl border border-line bg-canvas p-3.5">
             <dt className="text-xs font-medium text-ink-500">Calificación promedio</dt>
             <dd className="mt-1 text-lg font-extrabold text-ink-900">
-              {hasReviews ? `★ ${numericRating.toFixed(1)} / 5` : 'Sin calificaciones'}
+              {hasReviews ? (
+                <span className="inline-flex items-center gap-1">
+                  <StarIcon aria-hidden="true" className="h-4 w-4 fill-star text-star" />
+                  {numericRating.toFixed(1)} / 5
+                </span>
+              ) : (
+                'Sin calificaciones'
+              )}
             </dd>
           </div>
 

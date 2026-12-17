@@ -8,6 +8,7 @@ import {
   type QrCameraDetection,
 } from '../../qr-validation/hooks/useQrCameraScanner'
 import { isUtradeQrPayload } from '../../qr-validation/utils/qrSvg'
+import { CheckIcon } from '../../../shared/components/icons'
 
 interface ScanDetection {
   rawText: string
@@ -291,7 +292,14 @@ export function QrSpikePage() {
 
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button variant="secondary" fullWidth onClick={() => void handleCopyDecoded()}>
-                {copiedResult ? '✓ Texto copiado' : 'Copiar texto leído'}
+                {copiedResult ? (
+                  <>
+                    <CheckIcon aria-hidden="true" className="mr-1.5 h-4 w-4" />
+                    Texto copiado
+                  </>
+                ) : (
+                  'Copiar texto leído'
+                )}
               </Button>
               <span role="status" aria-live="polite" className="sr-only">
                 {copiedResult ? 'Texto leído copiado al portapapeles.' : ''}

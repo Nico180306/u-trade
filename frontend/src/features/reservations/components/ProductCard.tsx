@@ -1,4 +1,5 @@
 import { QuantityStepper } from '../../../shared/components'
+import { AnimatedNumber } from '../../../shared/components/AnimatedNumber'
 import { PlusIcon } from '../../../shared/components/icons'
 import { formatUSD } from '../../../shared/utils/format'
 import type { PublicSaleItem } from '../api'
@@ -50,7 +51,7 @@ export function ProductCard({ item, quantity, min, max, disabled, onQuantityChan
           <span>Máx. {item.max_per_buyer} por persona</span>
           {isLowStock && (
             <span className="rounded-full bg-accent-100 px-2 py-0.5 font-semibold text-accent-800">
-              Quedan {item.available_stock}
+              Quedan <AnimatedNumber value={item.available_stock} />
             </span>
           )}
           {isSoldOut && <span className="rounded-full bg-canvas px-2 py-0.5 font-semibold text-ink-700">Agotado</span>}

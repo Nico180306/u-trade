@@ -5,6 +5,7 @@ import { useProfilePhoto } from '../features/auth/components/avatar/profilePhoto
 import { Button, Skeleton } from '../shared/components'
 import { Avatar } from '../shared/components/Avatar'
 import { HeaderAction } from './HeaderAction'
+import { StatusDot } from './StatusDot'
 
 export interface AppHeaderProps {
   user:
@@ -64,12 +65,7 @@ export function AppHeader({ user, isPending, onRequireAuth }: AppHeaderProps) {
         </Link>
 
         <nav aria-label="Navegación principal" className="flex min-w-0 items-center gap-1 sm:gap-1.5">
-          <Link
-            to="/bootstrap-check"
-            className={`${DESKTOP_LINK} hidden text-xs text-ink-700 hover:bg-canvas hover:text-ink-900 sm:inline-flex`}
-          >
-            Estado
-          </Link>
+          <StatusDot />
 
           {isPending ? (
             <Skeleton className="h-10 w-10 rounded-full sm:h-11 sm:w-24 sm:rounded-xl" />

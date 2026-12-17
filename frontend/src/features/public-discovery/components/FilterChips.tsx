@@ -25,7 +25,7 @@ export function FilterChips({ label, options }: FilterChipsProps) {
           aria-pressed={option.selected}
           onClick={option.onToggle}
           className={[
-            'inline-flex min-h-9 shrink-0 cursor-pointer items-center rounded-full px-3.5 text-sm font-semibold whitespace-nowrap',
+            'inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap',
             'transition duration-150 active:scale-[0.97]',
             'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
             option.selected ? 'bg-brand-700 text-white' : 'bg-surface text-ink-700 shadow-xs ring-1 ring-line hover:ring-ink-500/40',
