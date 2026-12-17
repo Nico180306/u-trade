@@ -17,6 +17,7 @@ import {
 import { calculateLineSubtotal, generateClientRequestId } from '../constants'
 import { RESERVATION_STEPS } from '../summary'
 import { ProductCard } from './ProductCard'
+import { ProductDetailSheet } from './ProductDetailSheet'
 import { ReservationConfirmModal, type SelectedSaleItem } from './ReservationConfirmModal'
 import { StickyCheckoutBar } from './StickyCheckoutBar'
 
@@ -66,6 +67,7 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [otpModalOpen, setOtpModalOpen] = useState(false)
   const [confirmModalOpen, setConfirmModalOpen] = useState(false)
+  const [inspectedItemId, setInspectedItemId] = useState<string | null>(null)
   const [confirmedReservation, setConfirmedReservation] = useState<ReservationDetail | null>(null)
   const [autoSubmitAfterOtp, setAutoSubmitAfterOtp] = useState(false)
   const [justVerifiedEmail, setJustVerifiedEmail] = useState(false)
@@ -251,6 +253,12 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
   const activeUserEmail =
     user?.email ?? queryClient.getQueryData<UserMe | null>(AUTH_QUERY_KEYS.me)?.email ?? ''
 
+  const inspectedItem = inspectedItemId
+    ? sortedItems.find((item) => item.id === inspectedItemId) ?? null
+    : null
+  const inspectedMax = inspectedItem ? getMaxSelectableForItem(inspectedItem) : 0
+  const inspectedMin = isSingleProductMode && inspectedMax >= 1 ? 1 : 0
+
   if (sortedItems.length === 0) {
     return (
       <section className="rounded-3xl bg-surface p-5 shadow-soft">
@@ -316,6 +324,7 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
                   max={maxAllowed}
                   disabled={isOwnSale}
                   onQuantityChange={(nextQuantity) => updateItemQuantity(item, nextQuantity)}
+                  onInspect={() => setInspectedItemId(item.id)}
                 />
               </li>
             )
@@ -327,12 +336,26 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
         <StickyCheckoutBar
           totalAmount={totalAmount}
           totalUnits={totalUnits}
-          actionLabel={isSingleProductMode ? 'Reservar ahora' : 'Confirmar reserva'}
+          actionLabel="Revisar y reservar"
           disabled={totalUnits === 0 || createMutation.isPending}
           loading={createMutation.isPending}
           onAction={handleStartReserve}
         />
       )}
+
+      <ProductDetailSheet
+        item={inspectedItem}
+        currentQuantity={inspectedItem ? (effectiveQuantities[inspectedItem.id] ?? 0) : 0}
+        min={inspectedMin}
+        max={inspectedMax}
+        disabled={isOwnSale}
+        onClose={() => setInspectedItemId(null)}
+        onConfirmQuantity={(nextQuantity) => {
+          if (inspectedItem) {
+            updateItemQuantity(inspectedItem, nextQuantity)
+          }
+        }}
+      />
 
       {/* Modal Auth justo a tiempo (sin perder cantidades) */}
       <AuthModal

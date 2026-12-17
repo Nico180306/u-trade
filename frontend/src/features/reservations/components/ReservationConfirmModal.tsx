@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
 import { ApiError } from '../../../api/client'
 import { Alert, BottomSheet, ProgressSteps } from '../../../shared/components'
-import { AlertCircleIcon, CheckIcon, ClockIcon, MapPinIcon } from '../../../shared/components/icons'
+import { AlertCircleIcon, CheckIcon, ClockIcon, MapPinIcon, QrCodeIcon, WalletIcon } from '../../../shared/components/icons'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorFriendlyRange } from '../../../shared/utils/format'
 import { InfoRow } from '../../public-discovery/components/InfoRow'
 import { PaymentMethods } from '../../public-discovery/components/PaymentMethods'
+import { PAYMENT_LABELS } from '../../public-discovery/paymentLabels'
 import type { PublicSaleDetail, PublicSaleItem } from '../api'
 import { MAX_ACTIVE_RESERVATIONS_PER_BUYER } from '../constants'
 import { RESERVATION_STEPS } from '../summary'
@@ -94,9 +95,15 @@ export function ReservationConfirmModal({
     : isStockError
       ? 'Revisar productos'
       : acceptedPickupRules
-        ? 'Confirmar reserva'
+        ? 'Confirmar reserva · Pagas al retirar'
         : 'Marca la casilla para confirmar'
   const primaryLooksEnabled = isSubmitting || isStockError || canConfirm
+
+  const pickupSchedule = formatEcuadorFriendlyRange(sale.starts_at, sale.ends_at, nowMs)
+  const paymentMethodsSummary =
+    sale.accepted_payment_methods.length > 0
+      ? sale.accepted_payment_methods.map((method) => PAYMENT_LABELS[method] ?? method).join(', ')
+      : 'Pago acordado con el vendedor'
 
   const footer = succeeded ? undefined : (
     <div className="flex flex-col gap-1">
@@ -107,7 +114,7 @@ export function ReservationConfirmModal({
         aria-disabled={!primaryLooksEnabled || undefined}
         aria-busy={isSubmitting || undefined}
         className={[
-          'flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-base font-semibold',
+          'flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-2 text-center text-[15px] leading-tight font-semibold sm:text-base',
           'transition-[background-color,color,transform] duration-200 active:scale-[0.98]',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
           primaryLooksEnabled ? 'bg-brand-700 text-white hover:bg-brand-900' : 'bg-line text-ink-700',
@@ -117,9 +124,9 @@ export function ReservationConfirmModal({
         {isSubmitting ? (
           <Spinner size="sm" label={null} />
         ) : (
-          canConfirm && !isStockError && <CheckIcon className="h-5 w-5" strokeWidth={2.5} />
+          canConfirm && !isStockError && <CheckIcon className="h-5 w-5 shrink-0" strokeWidth={2.5} />
         )}
-        {primaryLabel}
+        <span>{primaryLabel}</span>
       </button>
       <button
         type="button"
@@ -190,7 +197,7 @@ export function ReservationConfirmModal({
               label="Horario de retiro"
               value={
                 <>
-                  {formatEcuadorFriendlyRange(sale.starts_at, sale.ends_at, nowMs)}
+                  {pickupSchedule}
                   <span className="block text-xs font-normal text-ink-500">Hora de Ecuador (UTC-5)</span>
                 </>
               }
@@ -202,6 +209,37 @@ export function ReservationConfirmModal({
             methods={sale.accepted_payment_methods}
             note="Pagas directamente a quien vende al retirar."
           />
+
+          <section aria-label="Qué pasa al confirmar" className="rounded-2xl bg-brand-50/70 p-4 ring-1 ring-brand-100">
+            <p className="text-xs font-bold tracking-wide text-brand-800 uppercase">¿Qué pasa al confirmar?</p>
+            <ol className="mt-3 space-y-2.5 text-sm leading-snug text-ink-700">
+              <li className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface text-brand-700 shadow-xs">
+                  <CheckIcon aria-hidden="true" className="h-3.5 w-3.5" />
+                </span>
+                <span>
+                  <strong className="font-semibold text-ink-900">Apartas sin cobro en línea.</strong> No se pide tarjeta ni pago dentro de la app.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface text-brand-700 shadow-xs">
+                  <QrCodeIcon aria-hidden="true" className="h-3.5 w-3.5" />
+                </span>
+                <span>
+                  <strong className="font-semibold text-ink-900">Recibes tu código QR al instante en Pedidos</strong> para mostrarlo al retirar.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface text-brand-700 shadow-xs">
+                  <WalletIcon aria-hidden="true" className="h-3.5 w-3.5" />
+                </span>
+                <span>
+                  <strong className="font-semibold text-ink-900">Pagas directo al vendedor al retirar</strong> en{' '}
+                  <span className="font-medium text-ink-900">{sale.location_text}</span> ({pickupSchedule} · {paymentMethodsSummary}).
+                </span>
+              </li>
+            </ol>
+          </section>
 
           <RulesAccordion title="Reglas de tu reserva" summary="Pago al retirar · Strike si no retiras">
             <ul className="space-y-2 px-4 pt-1 pb-4 pl-16 text-sm leading-snug text-ink-700">

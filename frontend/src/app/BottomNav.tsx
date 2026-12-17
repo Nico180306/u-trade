@@ -81,7 +81,7 @@ export function BottomNav({ isAuthenticated, isSeller, onRequireAuth }: BottomNa
       label: 'Perfil',
       to: '/profile',
       icon: UserIcon,
-      requiresAuth: true,
+      requiresAuth: false,
       isActive: (path) => path.startsWith('/profile'),
     },
   ]

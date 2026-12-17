@@ -5,7 +5,7 @@ export interface SectionHeadingProps {
   eyebrow: string
   /** Primera frase, en el color principal. */
   title: ReactNode
-  /** Segunda frase en el tono apagado (titular en dos tonos). */
+  /** Segunda frase del título (mantiene el mismo color sólido principal para evitar sensación de texto deshabilitado). */
   mutedTitle?: ReactNode
   subtitle?: ReactNode
   /** Anuncia los cambios del subtítulo a lectores de pantalla (conteos que se cargan). */
@@ -19,7 +19,7 @@ export interface SectionHeadingProps {
   actions?: ReactNode
   /** id del título, para `aria-labelledby` de la sección. */
   id?: string
-  /** El titular parte en dos líneas: título arriba y frase apagada abajo. */
+  /** El titular parte en dos líneas: título arriba y segunda frase abajo. */
   stacked?: boolean
   className?: string
   /** Clases extra solo para el título (p. ej. reservar espacio a una imagen decorativa). */
@@ -27,10 +27,9 @@ export interface SectionHeadingProps {
 }
 
 const TONES = {
-  // Menta y white/60 sobre brand-800: 7.9:1 y ≈4.2:1 (este último solo se usa en texto ≥ 22 px bold).
-  dark: { eyebrow: 'text-brand-mint', line: 'bg-brand-mint', title: 'text-white', muted: 'text-white/60', sub: 'text-white/70' },
-  // ink-500 sobre canvas ≈ 4.7:1: el gris apagado sigue cumpliendo AA aun en tamaños medianos.
-  light: { eyebrow: 'text-brand-700', line: 'bg-brand-700', title: 'text-ink-900', muted: 'text-ink-500', sub: 'text-ink-500' },
+  // Titular completo en tono sólido uniforme (blanco en dark, ink-900 en light).
+  dark: { eyebrow: 'text-brand-mint', line: 'bg-brand-mint', title: 'text-white', muted: 'text-white', sub: 'text-white/70' },
+  light: { eyebrow: 'text-brand-700', line: 'bg-brand-700', title: 'text-ink-900', muted: 'text-ink-900', sub: 'text-ink-500' },
 } as const
 
 const TITLE_SIZE = {

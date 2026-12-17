@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../../api/client'
 import { Alert, Badge, Button, Input, PageHero, ProgressSteps, Skeleton, Textarea } from '../../../shared/components'
+import { BackButton } from '../../../shared/components/BackButton'
 import { ArrowRightIcon, ClockIcon, ShieldCheckIcon } from '../../../shared/components/icons'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import {
@@ -441,6 +442,7 @@ function SellerApplicationForm({
 export function BecomeSellerPage() {
   return (
     <div className="space-y-5">
+      <BackButton to="/profile" label="Mi perfil" ariaLabel="Volver a mi perfil" />
       <PageHero titleAs="p" title="Quiero vender" subtitle="Tu emprendimiento en el campus UISEK" />
       <BecomeSellerContent />
     </div>

@@ -176,23 +176,25 @@ export function ReservationDetailPage() {
 
   if (!reservationId) {
     return (
-      <Alert variant="error" title="Pedido no especificado">
-        No pudimos identificar la reserva solicitada.
-      </Alert>
+      <div className="space-y-4">
+        <BackButton to="/my-reservations" label="Mis pedidos" ariaLabel="Volver a mis pedidos" />
+        <Alert variant="error" title="Pedido no especificado">
+          No pudimos identificar la reserva solicitada.
+        </Alert>
+      </div>
     )
   }
 
   if (reservationQuery.isPending) {
     return (
-      <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
-        <span className="sr-only">Cargando detalle de tu reserva…</span>
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-10 w-10 rounded-full" />
-          <Skeleton className="h-4 w-24" />
+      <div className="space-y-4">
+        <BackButton to="/my-reservations" label="Mis pedidos" ariaLabel="Volver a mis pedidos" />
+        <div className="space-y-4" role="status" aria-live="polite" aria-busy="true">
+          <span className="sr-only">Cargando detalle de tu reserva…</span>
+          <Skeleton className="h-60 w-full rounded-3xl" />
+          <Skeleton className="h-36 w-full rounded-3xl" />
+          <Skeleton className="h-52 w-full rounded-3xl" />
         </div>
-        <Skeleton className="h-60 w-full rounded-3xl" />
-        <Skeleton className="h-36 w-full rounded-3xl" />
-        <Skeleton className="h-52 w-full rounded-3xl" />
       </div>
     )
   }
