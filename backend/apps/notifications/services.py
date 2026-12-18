@@ -282,6 +282,8 @@ def schedule_new_reservation_push(
     total_amount: Decimal,
 ) -> None:
     """Registra el push de nueva reserva para ejecutarse únicamente tras el commit (Regla 3)."""
+    if not push_is_configured():
+        return
     transaction.on_commit(
         functools.partial(
             notify_new_reservation_push,
@@ -333,6 +335,8 @@ def notify_new_reservation_push(
 
 def schedule_sale_active_push(sale_id: uuid.UUID) -> None:
     """Registra la notificación de venta activa para ejecutarse tras el commit (Regla 3)."""
+    if not push_is_configured():
+        return
     transaction.on_commit(functools.partial(notify_sale_active_push, sale_id))
 
 
