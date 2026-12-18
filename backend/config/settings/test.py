@@ -43,3 +43,7 @@ CACHES = {
 
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 FRONTEND_URL = "http://testserver-frontend"
+VAPID_PUBLIC_KEY = ""
+VAPID_PRIVATE_KEY = ""
+VAPID_CLAIMS_SUBJECT = "mailto:no-reply@utrade-uisek.me"
+PUSH_SEND_SYNC = True

@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.exceptions import error_payload
+from apps.notifications.services import notify_newly_active_sales
 from apps.penalties.services import materialize_no_shows
 
 
@@ -90,6 +91,7 @@ class CronSweepView(APIView):
     )
     def post(self, request):
         summary = materialize_no_shows()
+        notify_newly_active_sales()
         return Response({"status": "partial" if summary["failed"] else "ok", **summary})
 
 

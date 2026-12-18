@@ -95,6 +95,7 @@ export function useLogout() {
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, null)
       queryClient.removeQueries({ queryKey: ['reservations'] })
       queryClient.removeQueries({ queryKey: ['seller-sales'] })
+      queryClient.removeQueries({ queryKey: ['notifications'] })
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })
       void fetchCsrfCookie().catch(() => undefined)
     },
@@ -142,6 +143,7 @@ export function useDeleteAccount() {
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, null)
       queryClient.removeQueries({ queryKey: ['reservations'] })
       queryClient.removeQueries({ queryKey: ['seller-sales'] })
+      queryClient.removeQueries({ queryKey: ['notifications'] })
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })
       void fetchCsrfCookie().catch(() => undefined)
     },

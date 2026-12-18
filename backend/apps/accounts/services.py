@@ -295,7 +295,8 @@ def anonymize_user_account(user: User) -> None:
     → Sales asc → Reservations asc → SaleItems asc. Si salta SELLER_HAS_ACTIVE_SALES, la
     transacción revierte también la materialización y las cancelaciones (el cron la rehará).
     """
-    # Imports diferidos: reservations y penalties dependen de accounts (User), no al revés.
+    # Imports diferidos: reservations, penalties y notifications dependen de accounts (User).
+    from apps.notifications.services import delete_all_user_push_subscriptions
     from apps.penalties.services import materialize_no_shows
     from apps.reservations.services import cancel_buyer_reservations_for_anonymization
 
@@ -312,6 +313,7 @@ def anonymize_user_account(user: User) -> None:
             status_code=status.HTTP_409_CONFLICT,
         )
     deactivate_seller_profile_for_anonymization(locked)
+    delete_all_user_push_subscriptions(locked)
 
     old_avatar_public_id = locked.avatar_public_id
     locked.email = f"deleted_{locked.id.hex}@{ANONYMIZED_EMAIL_DOMAIN}"

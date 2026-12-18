@@ -203,6 +203,10 @@ def update_sale(seller_profile, sale_id: uuid.UUID, **changes) -> ScheduledSale:
                 entity_id=sale.id,
                 metadata={"fields": update_fields},
             )
+            if sale.status == SaleStatus.PUBLISHED and sale_phase(sale) == SalePhase.ACTIVE:
+                from apps.notifications.services import schedule_sale_active_push
+
+                schedule_sale_active_push(sale.id)
     return sale
 
 
@@ -240,6 +244,10 @@ def publish_sale(seller_profile, sale_id: uuid.UUID) -> ScheduledSale:
             entity_type="ScheduledSale",
             entity_id=sale.id,
         )
+        if sale_phase(sale) == SalePhase.ACTIVE:
+            from apps.notifications.services import schedule_sale_active_push
+
+            schedule_sale_active_push(sale.id)
     return sale
 
 
