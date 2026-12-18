@@ -277,9 +277,12 @@ export function SellerProfilePage() {
         title={profile.venture_name}
         subtitle={`Última actualización: ${formatEcuadorDateTime(profile.updated_at)} (hora Ecuador)`}
         leading={
-          <span className="block rounded-full ring-2 ring-white">
-            <SellerAvatar ventureName={profile.venture_name} logoUrl={profile.logo_url} size="md" />
-          </span>
+          <SellerAvatar
+            ventureName={profile.venture_name}
+            logoUrl={profile.logo_url}
+            size="md"
+            frame="hero"
+          />
         }
       >
         <PageHeroChip>
