@@ -361,7 +361,6 @@ export function QuickReservePanel({ sale, onReserved }: QuickReservePanelProps) 
       <AuthModal
         open={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
-        initialTab="login"
         onAuthenticated={handleAuthenticated}
       />
 

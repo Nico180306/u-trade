@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { ApiError } from '../../../api/client'
+import { SILENT_REFETCH_META } from '../../../shared/lib/queryMeta'
 import { AUTH_QUERY_KEYS } from '../../auth/hooks'
 import type { UserMe } from '../../auth/api'
 import { isOfflineOrNetworkError, loadKnownSession } from '../../auth/sessionCache'
@@ -152,11 +153,16 @@ export function useMyReservation(reservationId: string | undefined, enabled = tr
   })
 }
 
+export const SELLER_RESERVATIONS_POLL_MS = 20_000
+
 export function useSellerSaleReservations(saleId: string | undefined, enabled = true) {
   return useQuery({
     queryKey: RESERVATIONS_QUERY_KEYS.sellerSaleList(saleId ?? ''),
     queryFn: ({ signal }) => listSellerSaleReservations(saleId!, signal),
     enabled: Boolean(saleId) && enabled,
+    refetchInterval: SELLER_RESERVATIONS_POLL_MS,
+    refetchIntervalInBackground: false,
+    meta: SILENT_REFETCH_META,
     retry: shouldRetryReservationQuery,
   })
 }

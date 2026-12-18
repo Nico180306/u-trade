@@ -1,12 +1,13 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../../api/client'
 import { Alert, Countdown, Skeleton } from '../../../shared/components'
 import { BackButton } from '../../../shared/components/BackButton'
-import { ClockIcon, MapPinIcon } from '../../../shared/components/icons'
+import { ClockIcon, EyeIcon, MapPinIcon } from '../../../shared/components/icons'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { formatEcuadorFriendlyRange } from '../../../shared/utils/format'
+import { useCurrentUser } from '../../auth/hooks'
 import { ReportActionButton } from '../../reports/components/ReportActionButton'
 import { QuickReservePanel } from '../../reservations'
 import { usePublicSaleDetail } from '../api'
@@ -51,6 +52,9 @@ function SaleDetailSkeleton() {
 
 export function PublicSaleDetailPage() {
   const { id } = useParams<{ id: string }>()
+  const [searchParams] = useSearchParams()
+  const isBuyerPreview = searchParams.get('preview') === 'buyer'
+  const { data: user } = useCurrentUser()
   const saleQuery = usePublicSaleDetail(id)
   const { nowMs } = useServerClock(saleQuery.data?.server_time ?? null, CLOCK_REFRESH_MS)
   usePageTitle(saleQuery.data ? saleQuery.data.title : saleQuery.isError ? 'Venta no disponible' : 'Detalle de venta')
@@ -105,9 +109,27 @@ export function PublicSaleDetailPage() {
 
   const sale = saleQuery.data
   const isActive = sale.phase === 'ACTIVE'
+  const isOwnSale = Boolean(user?.seller_profile_id && user.seller_profile_id === sale.seller.id)
 
   return (
     <article className="flex flex-col gap-6 sm:pb-24">
+      {isBuyerPreview && isOwnSale && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-brand-700/20 bg-brand-50/80 px-4 py-2.5 text-sm text-brand-900"
+        >
+          <span className="inline-flex items-center gap-2 font-medium">
+            <EyeIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-700" />
+            Vista previa como comprador
+          </span>
+          <Link
+            to={`/seller/sales/${sale.id}`}
+            className="inline-flex min-h-9 items-center font-semibold text-brand-700 underline underline-offset-4"
+          >
+            Volver a gestionar
+          </Link>
+        </div>
+      )}
       <HeroGallery
         imageUrl={sale.cover_image_url}
         alt={`Portada de ${sale.title}`}

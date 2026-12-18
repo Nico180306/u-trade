@@ -4,12 +4,13 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Alert, BottomSheet, Countdown, ProgressSteps, Skeleton } from '../../../shared/components'
 import { BackButton } from '../../../shared/components/BackButton'
 import { PageHero, PageHeroChip } from '../../../shared/components/PageHero'
+import { SegmentedTabs } from '../../../shared/components/SegmentedTabs'
 import { AlertTriangleIcon } from '../../../shared/components/icons'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useHealth } from '../../auth/hooks'
-import { RESERVATIONS_QUERY_KEYS } from '../../reservations/api'
+import { RESERVATIONS_QUERY_KEYS, useSellerSaleReservations } from '../../reservations/api'
 import { SellerSaleReservationsPanel } from '../../reservations/components/SellerSaleReservationsPanel'
 import {
   useAdjustSaleItemStock,
@@ -45,6 +46,22 @@ import { SALE_CREATION_STEPS } from '../saleSteps'
 import { notify } from '../../../shared/lib/notify'
 import { Spinner } from '../../../shared/components/Spinner'
 
+
+type SellerSaleTab = 'reservations' | 'products' | 'details'
+
+const SELLER_SALE_PANEL_ID = 'seller-sale-tab-panel'
+const SELLER_SALE_TAB_IDS: Record<SellerSaleTab, string> = {
+  reservations: 'tab-seller-sale-reservations',
+  products: 'tab-seller-sale-products',
+  details: 'tab-seller-sale-details',
+}
+
+function parseSellerSaleTab(raw: string | null): SellerSaleTab | null {
+  if (raw === 'reservations' || raw === 'products' || raw === 'details') {
+    return raw
+  }
+  return null
+}
 
 /** Aparición escalonada de las tarjetas (60 ms entre una y otra). */
 const stagger = (index: number) => ({ animationDelay: `${index * 60}ms` })
@@ -100,8 +117,24 @@ export function SellerSaleDetailPage() {
 
   const justCreated = searchParams.get('created') === '1'
   const justDuplicated = searchParams.get('duplicated') === '1'
+  const urlTab = parseSellerSaleTab(searchParams.get('tab'))
+  const [optimisticTab, setOptimisticTab] = useState<{
+    saleId: string
+    fromUrlTab: SellerSaleTab | null
+    tab: SellerSaleTab
+  } | null>(null)
+  const activeOptimisticTab =
+    optimisticTab !== null &&
+    optimisticTab.saleId === saleId &&
+    optimisticTab.fromUrlTab === urlTab
+      ? optimisticTab.tab
+      : null
 
   const saleQuery = useSellerSale(saleId)
+  const reservationsQuery = useSellerSaleReservations(
+    saleId,
+    Boolean(saleQuery.data && saleQuery.data.status !== 'DRAFT'),
+  )
   const healthQuery = useHealth()
   // Hora del servidor (no la del teléfono) para saber si el cierre ya pasó.
   const { nowMs } = useServerClock(healthQuery.data?.server_time ?? null, 30_000)
@@ -200,8 +233,20 @@ export function SellerSaleDetailPage() {
 
   function clearUrlHints() {
     if (justCreated || justDuplicated) {
-      setSearchParams({}, { replace: true })
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.delete('created')
+      nextParams.delete('duplicated')
+      setSearchParams(nextParams, { replace: true })
     }
+  }
+
+  function handleSelectTab(nextTab: SellerSaleTab) {
+    if (saleId) {
+      setOptimisticTab({ saleId, fromUrlTab: urlTab, tab: nextTab })
+    }
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.set('tab', nextTab)
+    setSearchParams(nextParams, { replace: true })
   }
 
   function handleUpdateSale(payload: SaleCreateRequest) {
@@ -339,8 +384,14 @@ export function SellerSaleDetailPage() {
 
   const itemModalSubmitting = createItemMutation.isPending || updateItemMutation.isPending
   const itemModalError = editingItem ? updateItemMutation.error : createItemMutation.error
-  // Con borrador, la lista de publicación va primero y empuja el resto un lugar.
-  const firstCard = isDraft ? 1 : 0
+  const saleReservations = reservationsQuery.data?.results ?? []
+  const pendingReservationsCount = saleReservations.filter((item) => item.status === 'CONFIRMED').length
+  const totalReservationsCount = isDraft ? 0 : saleReservations.length
+  const isLiveForDeliveries =
+    sale.status === 'PUBLISHED' && (sale.phase === 'ACTIVE' || sale.phase === 'RECONCILING')
+  const autoDefaultTab: SellerSaleTab =
+    isLiveForDeliveries && pendingReservationsCount >= 1 ? 'reservations' : 'products'
+  const activeTab: SellerSaleTab = activeOptimisticTab ?? urlTab ?? autoDefaultTab
 
   return (
     <div className="space-y-4">
@@ -385,6 +436,33 @@ export function SellerSaleDetailPage() {
       >
         <SaleStatusPill sale={sale} />
       </PageHero>
+
+      <SegmentedTabs
+        ariaLabel="Secciones de gestión de venta"
+        panelId={SELLER_SALE_PANEL_ID}
+        value={activeTab}
+        onChange={handleSelectTab}
+        tabs={[
+          {
+            value: 'reservations',
+            label: 'Reservas',
+            count: totalReservationsCount,
+            id: SELLER_SALE_TAB_IDS.reservations,
+          },
+          {
+            value: 'products',
+            label: 'Productos',
+            count: sortedItems.length,
+            id: SELLER_SALE_TAB_IDS.products,
+          },
+          {
+            value: 'details',
+            label: 'Datos',
+            id: SELLER_SALE_TAB_IDS.details,
+          },
+        ]}
+      />
+
       {isDraft && (
         <ProgressSteps steps={SALE_CREATION_STEPS} currentIndex={1} label="Pasos para crear tu venta" variant="compact" />
       )}
@@ -410,50 +488,55 @@ export function SellerSaleDetailPage() {
         />
       )}
 
-      <ProductsSection
-        className="card-enter"
-        style={stagger(firstCard)}
-        count={sortedItems.length}
-        editable={editable}
-        hint={
-          stockAdjustable
-            ? 'Ajusta el stock con −1, +1 o +5 sin cambiar el total inicial.'
-            : 'Una venta puede tener uno o varios productos.'
-        }
-        onAdd={openNewItemModal}
+      <div
+        id={SELLER_SALE_PANEL_ID}
+        role="tabpanel"
+        tabIndex={0}
+        aria-labelledby={SELLER_SALE_TAB_IDS[activeTab]}
       >
-        {sortedItems.map((item) => (
-          <ProductRow
-            key={item.id}
-            item={item}
+        {activeTab === 'reservations' && <SellerSaleReservationsPanel sale={sale} />}
+
+        {activeTab === 'products' && (
+          <ProductsSection
+            count={sortedItems.length}
             editable={editable}
-            stockAdjustable={stockAdjustable}
-            isPublished={sale.status === 'PUBLISHED'}
-            isAdjustingStock={adjustStockMutation.isPending && adjustingTarget?.itemId === item.id}
-            adjustingDelta={adjustingTarget?.itemId === item.id ? adjustingTarget.delta : null}
-            adjustError={adjustErrorItemId === item.id ? adjustStockMutation.error : null}
-            isDeleting={deleteItemMutation.isPending && deletingItemId === item.id}
-            deleteError={deleteErrorItemId === item.id ? deleteItemMutation.error : null}
-            isToggling={togglingItemId === item.id}
-            toggleError={toggleErrorItemId === item.id ? updateItemMutation.error : null}
-            onAdjustStock={handleAdjustStock}
-            onEdit={openEditItemModal}
-            onToggleActive={handleToggleItemActive}
-            onDelete={handleDeleteItem}
+            hint={
+              stockAdjustable
+                ? 'Ajusta el stock con −1, +1 o +5 sin cambiar el total inicial.'
+                : 'Una venta puede tener uno o varios productos.'
+            }
+            onAdd={openNewItemModal}
+          >
+            {sortedItems.map((item) => (
+              <ProductRow
+                key={item.id}
+                item={item}
+                editable={editable}
+                stockAdjustable={stockAdjustable}
+                isPublished={sale.status === 'PUBLISHED'}
+                isAdjustingStock={adjustStockMutation.isPending && adjustingTarget?.itemId === item.id}
+                adjustingDelta={adjustingTarget?.itemId === item.id ? adjustingTarget.delta : null}
+                adjustError={adjustErrorItemId === item.id ? adjustStockMutation.error : null}
+                isDeleting={deleteItemMutation.isPending && deletingItemId === item.id}
+                deleteError={deleteErrorItemId === item.id ? deleteItemMutation.error : null}
+                isToggling={togglingItemId === item.id}
+                toggleError={toggleErrorItemId === item.id ? updateItemMutation.error : null}
+                onAdjustStock={handleAdjustStock}
+                onEdit={openEditItemModal}
+                onToggleActive={handleToggleItemActive}
+                onDelete={handleDeleteItem}
+              />
+            ))}
+          </ProductsSection>
+        )}
+
+        {activeTab === 'details' && (
+          <SaleSummaryCard
+            sale={sale}
+            nowMs={nowMs}
+            onEdit={editable ? openEditSheet : undefined}
           />
-        ))}
-      </ProductsSection>
-
-      <SaleSummaryCard
-        className="card-enter"
-        style={stagger(firstCard + 1)}
-        sale={sale}
-        nowMs={nowMs}
-        onEdit={editable ? openEditSheet : undefined}
-      />
-
-      <div className="card-enter" style={stagger(firstCard + 2)}>
-        <SellerSaleReservationsPanel sale={sale} />
+        )}
       </div>
 
       <SaleEditSheet

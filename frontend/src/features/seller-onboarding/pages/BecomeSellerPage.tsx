@@ -35,8 +35,57 @@ import { buttonClassName } from '../../../shared/components/buttonClassName'
 const UISEK_EMAIL_PATTERN = /^[^\s@]+@uisek\.edu\.ec$/i
 const INSTAGRAM_PATTERN = /^@?[A-Za-z0-9._]{1,30}$/
 
-/** Camino para vender: correo UISEK → código → solicitud del emprendimiento (luego la revisa un admin). */
+/** Camino para verificar correo universitario antes de registrar el emprendimiento. */
 const SELLER_ONBOARDING_STEPS = ['Tu correo', 'Código', 'Tu emprendimiento'] as const
+
+/**
+ * Indicador de 2 pasos para dejar claro que aquí se crea el perfil del emprendimiento
+ * una sola vez, y las ventas/productos se publican después.
+ */
+function SellerOnboardingGuide() {
+  return (
+    <div className="space-y-3 rounded-2xl border border-brand-700/15 bg-brand-50/50 p-3.5 sm:p-4">
+      <p className="text-xs font-bold tracking-wide text-brand-700 uppercase">Paso 1 de 2</p>
+      <ol aria-label="Pasos para empezar a vender" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <li
+          aria-current="step"
+          className="flex items-start gap-2.5 rounded-xl bg-surface p-2.5 shadow-soft ring-1 ring-brand-700/20"
+        >
+          <span
+            aria-hidden="true"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white"
+          >
+            1
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13px] leading-snug font-semibold text-ink-900">
+              Crea tu perfil de emprendimiento
+            </p>
+            <p className="text-xs text-brand-700">Solo una vez</p>
+          </div>
+        </li>
+        <li className="flex items-start gap-2.5 rounded-xl bg-canvas/80 p-2.5 ring-1 ring-line">
+          <span
+            aria-hidden="true"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-bold text-ink-500 ring-1 ring-line-strong"
+          >
+            2
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13px] leading-snug font-semibold text-ink-700">
+              Publica tus ventas y productos
+            </p>
+            <p className="text-xs text-ink-500">Siguiente paso</p>
+          </div>
+        </li>
+      </ol>
+      <p className="text-[13px] leading-relaxed text-ink-700">
+        Primero registra el nombre y datos de tu emprendimiento (el logo podrás subirlo al aprobarse tu
+        perfil). Los productos, precios, stock y horarios los configurarás después al crear cada venta.
+      </p>
+    </div>
+  )
+}
 
 interface StepUisekVerificationProps {
   defaultEmail: string
@@ -121,6 +170,8 @@ function StepUisekVerification({ defaultEmail }: StepUisekVerificationProps) {
         aria-labelledby="uisek-step-title"
         className="step-slide-in space-y-5 rounded-3xl bg-surface p-5 shadow-soft"
       >
+        {!sentOtpMeta && <SellerOnboardingGuide />}
+
         <ProgressSteps
           steps={SELLER_ONBOARDING_STEPS}
           currentIndex={step}
@@ -308,12 +359,8 @@ function SellerApplicationForm({
 
   return (
     <section className="space-y-4 rounded-3xl bg-surface p-5 shadow-soft">
-      <ProgressSteps
-        steps={SELLER_ONBOARDING_STEPS}
-        currentIndex={2}
-        label="Progreso para vender en U-Trade"
-        variant="compact"
-      />
+      <SellerOnboardingGuide />
+
       {uisekEmail && (
         <div>
           <Badge variant="success">UISEK: {uisekEmail}</Badge>
@@ -322,11 +369,11 @@ function SellerApplicationForm({
 
       <div>
         <h1 className="font-display text-2xl leading-tight font-bold tracking-tight text-ink-900">
-          Solicitud de emprendimiento
+          Crea tu perfil de emprendimiento
         </h1>
         <p className="mt-1 text-sm text-ink-700">
-          Cuéntanos sobre tu emprendimiento estudiantil. Un administrador revisará tu solicitud
-          para activar tu perfil de vendedor.
+          Cuéntanos sobre tu marca estudiantil. Un administrador revisará tu solicitud y te
+          avisaremos por correo cuando quede activa para publicar ventas.
         </p>
       </div>
 
@@ -348,11 +395,11 @@ function SellerApplicationForm({
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Input
-          label="Nombre del emprendimiento"
+          label="Nombre de tu emprendimiento o marca"
           type="text"
           name="venture_name"
           maxLength={100}
-          placeholder="Ej. Brownies del Campus"
+          placeholder="Ej. Postres UISEK, DragonFly"
           value={ventureName}
           onChange={(event) => {
             setVentureName(event.target.value)
@@ -365,11 +412,11 @@ function SellerApplicationForm({
         />
 
         <Textarea
-          label="Descripción"
+          label="¿Qué tipo de productos vas a vender?"
           name="description"
           maxLength={1000}
           rows={4}
-          placeholder="Cuenta qué productos ofreces, ingredientes o detalles útiles para los compradores."
+          placeholder="Ej. Postres caseros, bebidas frías o snacks. Los precios, stock y horarios los pondrás después al crear cada venta."
           hint={`${description.trim().length}/1000 caracteres`}
           value={description}
           onChange={(event) => {
@@ -383,7 +430,7 @@ function SellerApplicationForm({
         />
 
         <Input
-          label="Teléfono de contacto"
+          label="Teléfono de contacto del emprendimiento"
           type="tel"
           name="contact_phone"
           autoComplete="tel-national"
@@ -414,7 +461,7 @@ function SellerApplicationForm({
         />
 
         <Input
-          label="Instagram (opcional)"
+          label="Instagram del emprendimiento (opcional)"
           type="text"
           name="instagram_handle"
           maxLength={31}

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { Modal } from '../../../shared/components'
 import { useRovingTabs } from '../../../shared/hooks/useRovingTabIndex'
+import { getDefaultAuthMode } from '../authDeviceHint'
 import type { UserMe } from '../api'
 import { AuthMascot } from './AuthMascot'
 import { LoginForm } from './LoginForm'
@@ -120,17 +121,19 @@ function AuthModalBody({ initialTab, onClose, onAuthenticated }: AuthModalBodyPr
 export function AuthModal({
   open,
   onClose,
-  initialTab = 'login',
+  initialTab,
   onAuthenticated,
 }: AuthModalProps) {
   if (!open) {
     return null
   }
 
+  const resolvedTab = initialTab ?? getDefaultAuthMode()
+
   return (
     <AuthModalBody
-      key={initialTab}
-      initialTab={initialTab}
+      key={resolvedTab}
+      initialTab={resolvedTab}
       onClose={onClose}
       onAuthenticated={onAuthenticated}
     />

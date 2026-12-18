@@ -9,6 +9,8 @@ import { describeSaleCountdown, describeSaleSchedule, getSaleUnits } from './sel
 export interface ActiveSaleCardProps {
   sale: Sale
   serverTime: string | null
+  /** Reservas confirmadas pendientes de entrega en esta venta. */
+  pendingReservationsCount?: number
   onDuplicate: () => void
   duplicating: boolean
   duplicateDisabled: boolean
@@ -20,7 +22,15 @@ const LOW_STOCK = 5
 const MAX_THUMBS = 3
 
 /** Venta en curso, próxima o en conciliación: destacada, con lo que el vendedor necesita de un vistazo. */
-export function ActiveSaleCard({ sale, serverTime, onDuplicate, duplicating, duplicateDisabled, onScanQr }: ActiveSaleCardProps) {
+export function ActiveSaleCard({
+  sale,
+  serverTime,
+  pendingReservationsCount = 0,
+  onDuplicate,
+  duplicating,
+  duplicateDisabled,
+  onScanQr,
+}: ActiveSaleCardProps) {
   const { nowMs } = useServerClock(serverTime, 1000)
   const badge = getSalePhaseBadgeMeta(sale)
   const countdown = describeSaleCountdown(sale, nowMs)
@@ -59,14 +69,28 @@ export function ActiveSaleCard({ sale, serverTime, onDuplicate, duplicating, dup
       <h3 id={`sale-${sale.id}-title`} className="mt-2 font-display text-xl leading-tight font-bold text-ink-900">
         {sale.title}
       </h3>
-      {countdown && (
-        <p
-          className={`mt-1.5 inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold tabular-nums ${countdown.urgent ? 'bg-accent-100 text-accent-800' : 'bg-canvas text-ink-700'}`}
-        >
-          <ClockIcon aria-hidden="true" className="h-3.5 w-3.5" />
-          {countdown.text}
-        </p>
-      )}
+      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+        {countdown && (
+          <p
+            className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold tabular-nums ${countdown.urgent ? 'bg-accent-100 text-accent-800' : 'bg-canvas text-ink-700'}`}
+          >
+            <ClockIcon aria-hidden="true" className="h-3.5 w-3.5" />
+            {countdown.text}
+          </p>
+        )}
+        {pendingReservationsCount > 0 && (
+          <Link
+            to={`/seller/sales/${sale.id}?tab=reservations`}
+            className="inline-flex min-h-8 items-center gap-1 rounded-full bg-accent-100 px-3 text-xs font-bold text-accent-800 ring-1 ring-accent-500/30 transition-colors hover:bg-accent-100/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+          >
+            <span>
+              {pendingReservationsCount}{' '}
+              {pendingReservationsCount === 1 ? 'reserva pendiente' : 'reservas pendientes'}
+            </span>
+            <ChevronRightIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          </Link>
+        )}
+      </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-3">
         <div className="flex items-center gap-2">

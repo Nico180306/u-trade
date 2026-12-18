@@ -12,6 +12,7 @@ import { SellButton } from './SellButton'
 interface BottomNavProps {
   isAuthenticated: boolean
   isSeller: boolean
+  sellerPendingCount?: number
   onRequireAuth: (tab?: AuthModalTab) => void
 }
 
@@ -33,7 +34,12 @@ function tapFeedback() {
   navigator.vibrate?.(10)
 }
 
-export function BottomNav({ isAuthenticated, isSeller, onRequireAuth }: BottomNavProps) {
+export function BottomNav({
+  isAuthenticated,
+  isSeller,
+  sellerPendingCount = 0,
+  onRequireAuth,
+}: BottomNavProps) {
   const { pathname } = useLocation()
   const keyboardOpen = useKeyboardOpen()
   const reservationsQuery = useMyReservations(isAuthenticated)
@@ -108,7 +114,7 @@ export function BottomNav({ isAuthenticated, isSeller, onRequireAuth }: BottomNa
 
   function requireAuth() {
     tapFeedback()
-    onRequireAuth('login')
+    onRequireAuth()
   }
 
   function renderTab(tab: TabDefinition) {
@@ -151,6 +157,20 @@ export function BottomNav({ isAuthenticated, isSeller, onRequireAuth }: BottomNa
           <SellButton
             to={sellTo}
             active={sellActive}
+            badge={
+              isSeller && sellerPendingCount > 0 ? (
+                <CountBadge
+                  count={sellerPendingCount}
+                  srLabel={sellerPendingCount === 1 ? 'reserva pendiente de entrega' : 'reservas pendientes de entrega'}
+                  className="-top-1 -right-1.5"
+                />
+              ) : undefined
+            }
+            ariaLabel={
+              isSeller && sellerPendingCount > 0
+                ? `Vender, ${sellerPendingCount} ${sellerPendingCount === 1 ? 'reserva pendiente de entrega' : 'reservas pendientes de entrega'}`
+                : undefined
+            }
             onRequireAuth={isAuthenticated ? undefined : requireAuth}
             onNavigate={handleNavigate(sellTo)}
           />

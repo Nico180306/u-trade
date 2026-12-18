@@ -11,6 +11,10 @@ import { TimeChip } from './TimeChip'
 export interface SaleTileProps {
   sale: PublicSaleSummary
   serverTime: string
+  /** True si la venta pertenece al vendedor autenticado: muestra "Tu venta" y abre directo Gestión. */
+  isOwnSale?: boolean
+  /** Reservas pendientes de entrega (CONFIRMED) cuando es venta propia. */
+  pendingReservationsCount?: number
   /** En Favoritos: quitar con "Deshacer" en vez de alternar el corazón. */
   onRemoveFavorite?: () => void
 }
@@ -50,7 +54,13 @@ function Cover({ url, muted, dimmed }: { url: string | null; muted: boolean; dim
  * título, emprendimiento con calificación, precio y una píldora oscura de acción.
  * Toda la tarjeta es un solo enlace; el corazón va como hermano para no anidar botones en <a>.
  */
-export function SaleTile({ sale, serverTime, onRemoveFavorite }: SaleTileProps) {
+export function SaleTile({
+  sale,
+  serverTime,
+  isOwnSale = false,
+  pendingReservationsCount = 0,
+  onRemoveFavorite,
+}: SaleTileProps) {
   const { nowMs } = useServerClock(serverTime, 30_000)
   const timing = getShortTiming(sale.phase, sale.starts_at, sale.ends_at, nowMs)
 
@@ -59,14 +69,23 @@ export function SaleTile({ sale, serverTime, onRemoveFavorite }: SaleTileProps) 
   const isLowStock = !isSoldOut && stock <= LOW_STOCK_THRESHOLD
   const rating = Number(sale.seller.avg_rating)
   const hasReviews = sale.seller.reviews_count > 0 && Number.isFinite(rating)
+  const targetTo = isOwnSale
+    ? pendingReservationsCount > 0
+      ? `/seller/sales/${sale.id}?tab=reservations`
+      : `/seller/sales/${sale.id}`
+    : `/sales/${sale.id}`
+  const linkAriaLabel = isOwnSale
+    ? `Gestionar tu venta ${sale.title}`
+    : `Ver venta ${sale.title} de ${sale.seller.venture_name}`
 
   return (
     <div className="relative h-full">
       <Link
-        to={`/sales/${sale.id}`}
-        aria-label={`Ver venta ${sale.title} de ${sale.seller.venture_name}`}
+        to={targetTo}
+        aria-label={linkAriaLabel}
         className={[
-          'group flex h-full flex-col rounded-[24px] bg-surface p-1.5 shadow-soft ring-1 ring-line/70 transition duration-150 active:scale-[0.98]',
+          'group flex h-full flex-col rounded-[24px] bg-surface p-1.5 shadow-soft ring-1 transition duration-150 active:scale-[0.98]',
+          isOwnSale ? 'ring-brand-700/35' : 'ring-line/70',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
           isSoldOut ? 'opacity-75' : '',
         ].join(' ')}
@@ -90,6 +109,11 @@ export function SaleTile({ sale, serverTime, onRemoveFavorite }: SaleTileProps) 
         </div>
 
         <div className="flex flex-1 flex-col px-1.5 pt-2.5 pb-1">
+          {isOwnSale && (
+            <span className="mb-1 inline-flex w-fit items-center rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700 ring-1 ring-brand-700/20">
+              Tu venta
+            </span>
+          )}
           <h3 className="truncate font-display text-[15px] leading-snug font-semibold text-ink-900">
             {sale.title}
           </h3>
