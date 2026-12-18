@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['favicon.ico', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'logo.png', 'fonts/*.woff2'],
         workbox: {
+          importScripts: ['/push-sw.js'],
           navigateFallbackDenylist: [/^\/api\//, /^\/admin\//],
           runtimeCaching: [
             {

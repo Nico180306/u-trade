@@ -17,7 +17,7 @@ export function OfflineBanner({ hasAuthenticatedSession = false }: OfflineBanner
       <div
         role="status"
         aria-live="polite"
-        className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm leading-relaxed text-amber-900"
+        className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm leading-relaxed text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/55 dark:text-amber-100"
       >
         Sin conexión a internet. Puedes seguir consultando tus códigos QR guardados en{' '}
         {hasAuthenticatedSession ? (

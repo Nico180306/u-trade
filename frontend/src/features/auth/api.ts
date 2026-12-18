@@ -2,6 +2,7 @@ import { apiRequest, fetchCsrfCookie } from '../../api/client'
 import type { components } from '../../api/schema'
 import { clearAuthenticatedFavorites, clearFavorites } from '../public-discovery/favorites'
 import { clearOfflineTicketsCache } from '../reservations/offlineCache'
+import { unsubscribeCurrentDeviceBestEffort } from '../notifications/pushClient'
 import { clearProfilePhotos } from './components/avatar/profilePhotoStore'
 import {
   clearKnownSession,
@@ -80,7 +81,8 @@ export function register(payload: RegisterRequest): Promise<UserMe> {
   return apiRequest<UserMe>('/auth/register/', { method: 'POST', body: payload })
 }
 
-export function logout(): Promise<void> {
+export async function logout(): Promise<void> {
+  await unsubscribeCurrentDeviceBestEffort()
   return apiRequest<void>('/auth/logout/', { method: 'POST' })
 }
 
@@ -100,7 +102,8 @@ export function confirmPasswordReset(payload: PasswordResetConfirmRequest): Prom
   return apiRequest<void>('/auth/password-reset/confirm/', { method: 'POST', body: payload })
 }
 
-export function deleteAccount(payload: AccountDeleteRequest): Promise<void> {
+export async function deleteAccount(payload: AccountDeleteRequest): Promise<void> {
+  await unsubscribeCurrentDeviceBestEffort()
   return apiRequest<void>('/auth/me/delete/', { method: 'POST', body: payload })
 }
 

@@ -12,6 +12,7 @@ import { SellButton } from './SellButton'
 interface BottomNavProps {
   isAuthenticated: boolean
   isSeller: boolean
+  sellerPendingCount?: number
   onRequireAuth: (tab?: AuthModalTab) => void
 }
 
@@ -33,7 +34,12 @@ function tapFeedback() {
   navigator.vibrate?.(10)
 }
 
-export function BottomNav({ isAuthenticated, isSeller, onRequireAuth }: BottomNavProps) {
+export function BottomNav({
+  isAuthenticated,
+  isSeller,
+  sellerPendingCount = 0,
+  onRequireAuth,
+}: BottomNavProps) {
   const { pathname } = useLocation()
   const keyboardOpen = useKeyboardOpen()
   const reservationsQuery = useMyReservations(isAuthenticated)
@@ -108,7 +114,7 @@ export function BottomNav({ isAuthenticated, isSeller, onRequireAuth }: BottomNa
 
   function requireAuth() {
     tapFeedback()
-    onRequireAuth('login')
+    onRequireAuth()
   }
 
   function renderTab(tab: TabDefinition) {
@@ -138,8 +144,8 @@ export function BottomNav({ isAuthenticated, isSeller, onRequireAuth }: BottomNa
       aria-hidden={keyboardOpen || undefined}
       inert={keyboardOpen}
       className={[
-        'fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-surface/90 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden',
-        'shadow-[0_-4px_24px_rgba(15,92,69,0.08)] transition-transform duration-200 ease-out',
+        'fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-surface/90 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden dark:ring-1 dark:ring-line/70',
+        'shadow-[0_-4px_24px_rgba(15,92,69,0.08)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.5)] transition-transform duration-200 ease-out',
         keyboardOpen ? 'translate-y-full' : 'translate-y-0',
       ].join(' ')}
     >
@@ -151,6 +157,20 @@ export function BottomNav({ isAuthenticated, isSeller, onRequireAuth }: BottomNa
           <SellButton
             to={sellTo}
             active={sellActive}
+            badge={
+              isSeller && sellerPendingCount > 0 ? (
+                <CountBadge
+                  count={sellerPendingCount}
+                  srLabel={sellerPendingCount === 1 ? 'reserva pendiente de entrega' : 'reservas pendientes de entrega'}
+                  className="-top-1 -right-1.5"
+                />
+              ) : undefined
+            }
+            ariaLabel={
+              isSeller && sellerPendingCount > 0
+                ? `Vender, ${sellerPendingCount} ${sellerPendingCount === 1 ? 'reserva pendiente de entrega' : 'reservas pendientes de entrega'}`
+                : undefined
+            }
             onRequireAuth={isAuthenticated ? undefined : requireAuth}
             onNavigate={handleNavigate(sellTo)}
           />

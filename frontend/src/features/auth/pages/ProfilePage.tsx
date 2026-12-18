@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuthModal } from '../../../app/authModalContext'
 import { Alert, BottomSheet, Button, Sheet, Skeleton } from '../../../shared/components'
 import {
+  BellIcon,
   EyeIcon,
   HelpCircleIcon,
   LockIcon,
@@ -17,10 +18,13 @@ import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { normalizeEcuadorMobile, validateEcuadorMobile } from '../../../shared/utils/phone'
 import { useMyPenalties } from '../../penalties/api'
+import { PushNotificationsSheet } from '../../notifications'
 import { StrikesPanel } from '../../penalties/components/StrikesPanel'
 import { useMyReservations } from '../../reservations/api'
 import { BuyerEmailVerificationModal } from '../../seller-onboarding/components/BuyerEmailVerificationModal'
+import { useDeviceHasSignedIn } from '../authDeviceHint'
 import type { UserMe } from '../api'
+import { AppearanceSelector } from '../components/profile/AppearanceSelector'
 import { DeleteAccountSheet } from '../components/profile/DeleteAccountSheet'
 import { PasswordForm } from '../components/profile/PasswordForm'
 import { PersonalDataForm } from '../components/profile/PersonalDataForm'
@@ -42,13 +46,13 @@ import { AvatarUploader } from '../components/avatar/AvatarUploader'
 import { notify } from '../../../shared/lib/notify'
 import { Spinner } from '../../../shared/components/Spinner'
 
-type ProfileSheet = 'personal' | 'strikes' | 'security' | 'verification' | null
+type ProfileSheet = 'personal' | 'notifications' | 'strikes' | 'security' | 'verification' | null
 
 const PERSONAL_FORM_ID = 'profile-personal-form'
 const PASSWORD_FORM_ID = 'profile-password-form'
 
 const SHEET_PRIMARY =
-  'flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-700 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100'
+  'flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-solid text-base font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100'
 
 interface AuthenticatedProfileProps {
   user: UserMe
@@ -245,6 +249,12 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
             onClick={() => setOpenSheet('personal')}
           />
           <SettingsRow
+            icon={BellIcon}
+            title="Notificaciones"
+            subtitle="Alertas de ventas activas y reservas"
+            onClick={() => setOpenSheet('notifications')}
+          />
+          <SettingsRow
             icon={ShieldAlertIcon}
             title="Strikes y disputas"
             subtitle={
@@ -279,7 +289,11 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
         </SettingsList>
       </div>
 
-      <div className="card-enter space-y-2 pt-2" style={stagger(4)}>
+      <div className="card-enter" style={stagger(4)}>
+        <AppearanceSelector />
+      </div>
+
+      <div className="card-enter space-y-2 pt-2" style={stagger(5)}>
         {logoutMutation.isError && <Alert variant="error">{getErrorMessage(logoutMutation.error)}</Alert>}
         <button
           type="button"
@@ -337,6 +351,12 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
           onSubmit={handleProfileSubmit}
         />
       </BottomSheet>
+
+      <PushNotificationsSheet
+        open={openSheet === 'notifications'}
+        onClose={() => setOpenSheet(null)}
+        isSeller={user.is_seller}
+      />
 
       <Sheet open={openSheet === 'strikes'} onClose={() => setOpenSheet(null)} title="Strikes y disputas">
         <StrikesPanel />
@@ -441,6 +461,7 @@ function ProfileSkeleton() {
 export function ProfilePage() {
   usePageTitle('Mi perfil')
   const { openAuthModal } = useAuthModal()
+  const hasSignedIn = useDeviceHasSignedIn()
   const { data: user, isPending, isError, error } = useCurrentUser()
 
   if (isPending) {
@@ -464,17 +485,35 @@ export function ProfilePage() {
             Inicia sesión o crea tu cuenta para reservar en las ventas del campus, guardar tus códigos QR y gestionar tu emprendimiento.
           </p>
           <div className="mt-5 flex flex-col gap-2.5">
-            <Button size="lg" fullWidth className="h-[52px] rounded-2xl" onClick={() => openAuthModal('login')}>
-              Iniciar sesión
-            </Button>
-            <Link
-              to="/register"
-              className="inline-flex h-[52px] w-full items-center justify-center rounded-2xl border border-brand-700/25 bg-brand-50/70 px-4 text-base font-semibold text-brand-700 transition duration-150 hover:bg-brand-50 active:scale-[0.98]"
-            >
-              Crear cuenta
-            </Link>
+            {hasSignedIn ? (
+              <>
+                <Button size="lg" fullWidth className="h-[52px] rounded-2xl" onClick={() => openAuthModal('login')}>
+                  Iniciar sesión
+                </Button>
+                <Link
+                  to="/register"
+                  className="inline-flex h-[52px] w-full items-center justify-center rounded-2xl border border-brand-700/25 bg-brand-50/70 px-4 text-base font-semibold text-brand-700 transition duration-150 hover:bg-brand-50 active:scale-[0.98]"
+                >
+                  Crear cuenta
+                </Link>
+              </>
+            ) : (
+              <>
+                <Button size="lg" fullWidth className="h-[52px] rounded-2xl" onClick={() => openAuthModal('register')}>
+                  Crear cuenta
+                </Button>
+                <Link
+                  to="/login"
+                  className="inline-flex h-[52px] w-full items-center justify-center rounded-2xl border border-brand-700/25 bg-brand-50/70 px-4 text-base font-semibold text-brand-700 transition duration-150 hover:bg-brand-50 active:scale-[0.98]"
+                >
+                  Iniciar sesión
+                </Link>
+              </>
+            )}
           </div>
         </section>
+
+        <AppearanceSelector />
 
         <SettingsList label="Soporte">
           <SettingsRow

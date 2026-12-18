@@ -39,7 +39,7 @@ export function PageHero({
   return (
     <header
       className={[
-        'relative isolate overflow-hidden bg-linear-to-br from-brand-900 to-brand-700 text-white shadow-soft',
+        'relative isolate overflow-hidden bg-linear-to-br from-brand-900 to-brand-solid text-white shadow-soft dark:from-[#0c2e24] dark:to-[#135943]',
         isLarge ? 'rounded-3xl px-5 pt-7 pb-6 text-center' : 'rounded-2xl px-5 py-5',
       ].join(' ')}
     >

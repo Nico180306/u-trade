@@ -51,7 +51,7 @@ export function SuspensionBanner({ enabled }: SuspensionBannerProps) {
           </p>
           <Link
             to="/profile"
-            className="inline-flex min-h-11 items-center font-semibold text-amber-900 underline underline-offset-4"
+            className="inline-flex min-h-11 items-center font-semibold text-amber-900 underline underline-offset-4 dark:text-amber-100"
           >
             Ver mi perfil y el detalle de la suspensión
           </Link>

@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "apps.penalties",
     "apps.reviews",
     "apps.reports",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [
@@ -240,3 +241,12 @@ cloudinary.config(
 
 # --- Resend ---
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
+
+# --- Web Push (VAPID, opcional: si faltan las llaves hace no-op seguro) ---
+VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "").strip()
+VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "").strip()
+VAPID_CLAIMS_SUBJECT = (
+    os.getenv("VAPID_CLAIMS_SUBJECT", "mailto:no-reply@utrade-uisek.me").strip()
+    or "mailto:no-reply@utrade-uisek.me"
+)
+PUSH_SEND_SYNC = env_bool("PUSH_SEND_SYNC", False)

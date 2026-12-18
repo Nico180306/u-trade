@@ -187,7 +187,7 @@ export function HelpPage() {
             className={[
               'inline-flex min-h-11 cursor-pointer items-center rounded-full px-3.5 text-[13px] font-semibold transition-colors',
               selectedCategory === 'all'
-                ? 'bg-brand-700 text-white'
+                ? 'bg-brand-solid text-white'
                 : 'bg-surface text-ink-700 ring-1 ring-line hover:bg-brand-50 hover:text-ink-900',
             ].join(' ')}
           >
@@ -204,7 +204,7 @@ export function HelpPage() {
                 className={[
                   'inline-flex min-h-11 cursor-pointer items-center rounded-full px-3.5 text-[13px] font-semibold transition-colors',
                   active
-                    ? 'bg-brand-700 text-white'
+                    ? 'bg-brand-solid text-white'
                     : 'bg-surface text-ink-700 ring-1 ring-line hover:bg-brand-50 hover:text-ink-900',
                 ].join(' ')}
               >

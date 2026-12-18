@@ -22,6 +22,7 @@ import {
   type RegisterRequest,
   type UserMe,
 } from './api'
+import { markDeviceSignedIn } from './authDeviceHint'
 import { saveKnownSession } from './sessionCache'
 
 export const AUTH_QUERY_KEYS = {
@@ -66,6 +67,7 @@ export function useLogin() {
   return useMutation({
     mutationFn: (payload: LoginRequest) => login(payload),
     onSuccess: (user) => {
+      markDeviceSignedIn()
       syncAuthenticatedUser(queryClient, user)
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })
     },
@@ -77,6 +79,7 @@ export function useRegister() {
   return useMutation({
     mutationFn: (payload: RegisterRequest) => register(payload),
     onSuccess: (user) => {
+      markDeviceSignedIn()
       syncAuthenticatedUser(queryClient, user)
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })
     },
@@ -91,6 +94,8 @@ export function useLogout() {
       clearAuthLocalState()
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, null)
       queryClient.removeQueries({ queryKey: ['reservations'] })
+      queryClient.removeQueries({ queryKey: ['seller-sales'] })
+      queryClient.removeQueries({ queryKey: ['notifications'] })
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })
       void fetchCsrfCookie().catch(() => undefined)
     },
@@ -137,6 +142,8 @@ export function useDeleteAccount() {
       clearAuthLocalState()
       queryClient.setQueryData(AUTH_QUERY_KEYS.me, null)
       queryClient.removeQueries({ queryKey: ['reservations'] })
+      queryClient.removeQueries({ queryKey: ['seller-sales'] })
+      queryClient.removeQueries({ queryKey: ['notifications'] })
       void queryClient.invalidateQueries({ queryKey: ['reviews'] })
       void fetchCsrfCookie().catch(() => undefined)
     },

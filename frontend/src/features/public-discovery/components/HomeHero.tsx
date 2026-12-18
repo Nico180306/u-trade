@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useDeviceHasSignedIn } from '../../auth/authDeviceHint'
 import type { AuthModalTab } from '../../auth/components/AuthModal'
 import { QrCodeIcon } from '../../../shared/components/icons'
 import type { PickupSource } from '../homeFeature'
@@ -9,6 +11,7 @@ export interface ActiveSellerSaleShortcut {
   id: string
   title: string
   phase: 'ACTIVE' | 'RECONCILING'
+  pendingReservationsCount?: number
 }
 
 export interface HomeHeroProps {
@@ -20,7 +23,7 @@ export interface HomeHeroProps {
   counts: GreetingCounts | null
   /** Pedidos del usuario (vacío sin sesión): alimentan solo el acceso rápido al retiro. */
   reservations: PickupSource[]
-  /** Si el usuario es vendedor con una venta en curso o conciliando, muestra atajo sutil de 1 toque al escáner QR. */
+  /** Si el usuario es vendedor con una venta en curso o conciliando, muestra atajo de reservas y escáner QR. */
   activeSellerSale?: ActiveSellerSaleShortcut | null
   onOpenSellerQr?: () => void
   nowMs: number
@@ -41,9 +44,14 @@ function useScrolledPast(offsetPx = 120): boolean {
   return past
 }
 
+const PRIMARY_GUEST_BTN =
+  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-2xl bg-brand-solid px-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]'
+const SECONDARY_GUEST_BTN =
+  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-2xl bg-surface px-4 text-sm font-semibold text-brand-700 ring-1 ring-brand-700/25 shadow-soft transition duration-150 hover:bg-brand-50 active:scale-[0.98]'
+
 /**
  * Zona superior del Inicio: saludo tipográfico y, según corresponda, accesos claros para invitado,
- * píldora de retiro próximo o atajo rápido de QR para vendedor con venta activa.
+ * píldora de retiro próximo o atajo rápido de reservas y QR para vendedor con venta activa.
  */
 export function HomeHero({
   fullName,
@@ -57,6 +65,8 @@ export function HomeHero({
   isLoading,
 }: HomeHeroProps) {
   const scrolledPast = useScrolledPast()
+  const hasSignedIn = useDeviceHasSignedIn()
+  const pendingCount = activeSellerSale?.pendingReservationsCount ?? 0
 
   return (
     <section
@@ -67,20 +77,25 @@ export function HomeHero({
 
       {isGuest && onOpenAuth && (
         <div className="mt-3.5 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenAuth('login')}
-            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-2xl bg-brand-700 px-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenAuth('register')}
-            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-2xl bg-surface px-4 text-sm font-semibold text-brand-700 ring-1 ring-brand-700/25 shadow-soft transition duration-150 hover:bg-brand-50 active:scale-[0.98]"
-          >
-            Crear cuenta
-          </button>
+          {hasSignedIn ? (
+            <>
+              <button type="button" onClick={() => onOpenAuth('login')} className={PRIMARY_GUEST_BTN}>
+                Iniciar sesión
+              </button>
+              <button type="button" onClick={() => onOpenAuth('register')} className={SECONDARY_GUEST_BTN}>
+                Crear cuenta
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => onOpenAuth('register')} className={PRIMARY_GUEST_BTN}>
+                Crear cuenta
+              </button>
+              <button type="button" onClick={() => onOpenAuth('login')} className={SECONDARY_GUEST_BTN}>
+                Iniciar sesión
+              </button>
+            </>
+          )}
         </div>
       )}
 
@@ -88,29 +103,39 @@ export function HomeHero({
 
       {activeSellerSale && onOpenSellerQr && (
         <div className="mt-2.5">
-          <button
-            type="button"
-            onClick={onOpenSellerQr}
-            aria-label={`Escanear QR para tu venta activa ${activeSellerSale.title}`}
-            className="group -my-0.5 inline-flex min-h-11 max-w-full cursor-pointer items-center rounded-full py-0.5 focus-visible:outline-none"
-          >
-            <span className="inline-flex h-10 max-w-full items-center gap-2 rounded-full border border-brand-700/20 bg-surface px-3.5 text-sm shadow-soft transition duration-150 group-hover:bg-brand-50 group-focus-visible:ring-2 group-focus-visible:ring-brand-700 group-focus-visible:ring-offset-2 group-active:scale-[0.98]">
+          <div className="inline-flex max-w-full items-center rounded-full border border-brand-700/20 bg-surface shadow-soft">
+            <Link
+              to={`/seller/sales/${activeSellerSale.id}?tab=reservations`}
+              aria-label={
+                pendingCount > 0
+                  ? `Ver ${pendingCount} ${pendingCount === 1 ? 'reserva' : 'reservas'} por entregar en ${activeSellerSale.title}`
+                  : `Gestionar tu venta ${activeSellerSale.title}`
+              }
+              className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-l-full py-1.5 pr-2.5 pl-3 text-[13px] font-medium text-ink-900 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-700 sm:gap-2 sm:pl-3.5 sm:text-sm"
+            >
               <span
                 aria-hidden="true"
                 className={`h-2 w-2 shrink-0 rounded-full ${activeSellerSale.phase === 'ACTIVE' ? 'live-dot bg-feedback-success' : 'bg-accent-500'}`}
               />
-              <span className="truncate font-medium text-ink-700">
-                {activeSellerSale.phase === 'ACTIVE' ? 'Tu venta activa' : 'En conciliación'}
+              <span className="truncate">
+                {pendingCount > 0
+                  ? `Tu venta · ${pendingCount} ${pendingCount === 1 ? 'reserva' : 'reservas'} por entregar`
+                  : activeSellerSale.phase === 'ACTIVE'
+                    ? 'Tu venta activa'
+                    : 'En conciliación'}
               </span>
-              <span aria-hidden="true" className="text-ink-500">
-                ·
-              </span>
-              <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-brand-700">
-                <QrCodeIcon aria-hidden="true" className="h-4 w-4" />
-                Escanear QR
-              </span>
-            </span>
-          </button>
+            </Link>
+            <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
+            <button
+              type="button"
+              onClick={onOpenSellerQr}
+              aria-label={`Escanear QR para tu venta ${activeSellerSale.title}`}
+              className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-r-full py-1.5 pr-3 pl-2.5 text-[13px] font-semibold whitespace-nowrap text-brand-700 transition-colors hover:bg-brand-50 active:scale-[0.98] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-700 sm:pr-3.5 sm:text-sm"
+            >
+              <QrCodeIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
+              Escanear QR
+            </button>
+          </div>
         </div>
       )}
     </section>

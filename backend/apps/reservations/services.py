@@ -510,6 +510,18 @@ def create_reservation(
             lines=_lines_for_email(lines),
             total=total,
         )
+        # Import diferido: notifications depende de sales/accounts, no al revés a nivel de módulo.
+        from apps.notifications.services import schedule_new_reservation_push
+
+        schedule_new_reservation_push(
+            seller_user_id=sale.seller.user_id,
+            sale_id=sale.id,
+            sale_title=sale.title,
+            reservation_id=reservation.id,
+            public_code=reservation.public_code,
+            total_units=sum(line.quantity for line in lines),
+            total_amount=total,
+        )
     return reservation, True
 
 

@@ -6,9 +6,11 @@ import { QrCodeIcon } from '../../../shared/components/icons'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useHealth } from '../../auth/hooks'
+import { SellerPushPromptCard } from '../../notifications'
 import { PickupQrScannerModal } from '../../qr-validation'
 import { useMySellerProfile } from '../../seller-onboarding/api'
 import { useDuplicateSellerSale, useSellerSales, type Sale } from '../api'
+import { useSellerPendingReservations } from '../useSellerPendingReservations'
 import { ActiveSaleCard } from '../components/dashboard/ActiveSaleCard'
 import { ClosedSaleRow } from '../components/dashboard/ClosedSaleRow'
 import { NewSaleFab } from '../components/dashboard/NewSaleFab'
@@ -54,6 +56,7 @@ export function SellerSalesPage() {
 
   const sellerProfileQuery = useMySellerProfile()
   const salesQuery = useSellerSales()
+  const sellerPending = useSellerPendingReservations(true)
   const healthQuery = useHealth()
   const duplicateMutation = useDuplicateSellerSale()
 
@@ -64,6 +67,10 @@ export function SellerSalesPage() {
       sales.find((sale) => sale.status === 'PUBLISHED' && sale.phase === 'ACTIVE') ??
       sales.find((sale) => sale.status === 'PUBLISHED' && sale.phase === 'RECONCILING') ??
       null,
+    [sales],
+  )
+  const hasActiveSale = useMemo(
+    () => sales.some((sale) => sale.status === 'PUBLISHED' && sale.phase === 'ACTIVE'),
     [sales],
   )
   const filteredSales = useMemo(
@@ -143,17 +150,30 @@ export function SellerSalesPage() {
             <p className="mt-0.5 truncate text-sm font-semibold text-ink-900">
               {primaryScannableSale.title}
             </p>
+            {(sellerPending.pendingCountBySaleId[primaryScannableSale.id] ?? 0) > 0 && (
+              <Link
+                to={`/seller/sales/${primaryScannableSale.id}?tab=reservations`}
+                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 underline underline-offset-4"
+              >
+                {sellerPending.pendingCountBySaleId[primaryScannableSale.id]}{' '}
+                {sellerPending.pendingCountBySaleId[primaryScannableSale.id] === 1
+                  ? 'reserva pendiente de entrega'
+                  : 'reservas pendientes de entrega'}
+              </Link>
+            )}
           </div>
           <button
             type="button"
             onClick={() => setScannerSaleId(primaryScannableSale.id)}
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-brand-700 px-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-brand-solid px-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]"
           >
             <QrCodeIcon aria-hidden="true" className="h-4 w-4" />
             Escanear QR
           </button>
         </section>
       )}
+
+      <SellerPushPromptCard hasActiveSale={hasActiveSale} />
 
       {salesQuery.isPending ? (
         <SalesSkeleton />
@@ -190,7 +210,7 @@ export function SellerSalesPage() {
                 <>
                   <Link
                     to="/seller/sales/new"
-                    className="inline-flex h-12 items-center justify-center rounded-2xl bg-brand-700 px-5 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
+                    className="inline-flex h-12 items-center justify-center rounded-2xl bg-brand-solid px-5 text-base font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]"
                   >
                     Crear venta
                   </Link>
@@ -217,6 +237,7 @@ export function SellerSalesPage() {
                           <ActiveSaleCard
                             sale={sale}
                             serverTime={serverTimeIso}
+                            pendingReservationsCount={sellerPending.pendingCountBySaleId[sale.id] ?? 0}
                             onDuplicate={() => handleDuplicate(sale.id)}
                             duplicating={isDuplicating}
                             duplicateDisabled={duplicateMutation.isPending}

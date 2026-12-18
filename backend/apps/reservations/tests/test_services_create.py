@@ -9,6 +9,7 @@ import pytest
 from django.core import mail
 from django.utils import timezone
 
+from apps.core.email import EmailService
 from apps.core.exceptions import DomainError
 from apps.penalties.models import UserPenaltyStrike, UserSuspension
 from apps.reservations import services
@@ -76,8 +77,14 @@ def test_confirmation_email_is_sent_only_after_commit(
     with django_capture_on_commit_callbacks(execute=False) as callbacks:
         reservation, _ = reserve(buyer, active_sale, [(brownie, 2)])
         assert mail.outbox == []
-    assert len(callbacks) == 1
-    callbacks[0]()
+    email_callbacks = [
+        cb
+        for cb in callbacks
+        if getattr(cb, "func", None) == EmailService.send_reservation_confirmed
+    ]
+    assert len(email_callbacks) == 1
+    for callback in callbacks:
+        callback()
     assert len(mail.outbox) == 1
     message = mail.outbox[0]
     assert message.to == [buyer.email]

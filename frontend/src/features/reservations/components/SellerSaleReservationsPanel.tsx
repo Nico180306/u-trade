@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Alert, Button, Countdown, EmptyState, Modal, Skeleton, Textarea } from '../../../shared/components'
-import { ChevronDownIcon, LockIcon } from '../../../shared/components/icons'
+import { ChevronDownIcon, LockIcon, QrCodeIcon } from '../../../shared/components/icons'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { formatEcuadorDateTime, formatUSD } from '../../../shared/utils/format'
 import { PickupQrScannerModal } from '../../qr-validation'
@@ -75,21 +75,31 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
   }, [allReservations])
 
   const filteredReservations = useMemo(() => {
+    let list: SellerReservation[]
     switch (filter) {
       case 'CONFIRMED':
-        return allReservations.filter((item) => item.status === 'CONFIRMED')
+        list = allReservations.filter((item) => item.status === 'CONFIRMED')
+        break
       case 'DELIVERED':
-        return allReservations.filter((item) => item.status === 'DELIVERED')
+        list = allReservations.filter((item) => item.status === 'DELIVERED')
+        break
       case 'CANCELLED':
-        return allReservations.filter(
+        list = allReservations.filter(
           (item) =>
             item.status === 'CANCELLED_BY_BUYER' || item.status === 'CANCELLED_BY_SELLER',
         )
+        break
       case 'NO_SHOW':
-        return allReservations.filter((item) => item.status === 'NO_SHOW')
-      default:
-        return allReservations
+        list = allReservations.filter((item) => item.status === 'NO_SHOW')
+        break
+      default: {
+        // Pendientes de entrega (CONFIRMED) siempre primero, conservando el orden de llegada.
+        const pending = allReservations.filter((item) => item.status === 'CONFIRMED')
+        const rest = allReservations.filter((item) => item.status !== 'CONFIRMED')
+        list = [...pending, ...rest]
+      }
     }
+    return list
   }, [allReservations, filter])
 
   const releaseFieldErrors = getFieldErrors(releaseMutation.error)
@@ -169,8 +179,8 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
   }
 
   return (
-    <section className="space-y-4 rounded-3xl bg-surface p-5 shadow-soft">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <section className="space-y-4 rounded-3xl bg-surface p-4 shadow-soft sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="flex items-center gap-2 text-[17px] font-semibold text-ink-900">
             Reservas
@@ -179,7 +189,9 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
             </span>
           </h2>
           <p className="mt-0.5 text-[13px] text-ink-500">
-            Por orden de llegada. Te pagan en persona al entregar.
+            {counts.confirmed > 0
+              ? `${counts.confirmed} ${counts.confirmed === 1 ? 'pendiente' : 'pendientes'} de entrega · te pagan al retirar.`
+              : 'Por orden de llegada. Te pagan en persona al entregar.'}
           </p>
         </div>
 
@@ -194,6 +206,25 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
         </Button>
       </div>
 
+      {/* Acción principal arriba para validar entregas sin hacer scroll */}
+      <div className="space-y-1.5">
+        <Button
+          type="button"
+          variant="primary"
+          size="lg"
+          fullWidth
+          disabled={!canValidatePickup}
+          onClick={() => setScannerOpen(true)}
+          className="gap-2 rounded-2xl"
+        >
+          <QrCodeIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
+          Validar entrega (QR / código)
+        </Button>
+        {!canValidatePickup && (
+          <p className="text-xs text-ink-500">{pickupDisabledReason}</p>
+        )}
+      </div>
+
       {sale.phase === 'RECONCILING' && (
         <Alert variant="warning" title="Ventana de conciliación (2 horas)">
           Durante la conciliación no se pueden liberar reservas. Usa este tiempo solo para registrar
@@ -202,16 +233,6 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
       )}
 
       {releasedNotice && <Alert variant="success">{releasedNotice}</Alert>}
-
-      <details className="group rounded-2xl bg-canvas">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 text-sm font-semibold text-ink-900 [&::-webkit-details-marker]:hidden">
-          ¿Cómo funciona liberar una reserva?
-          <ChevronDownIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-500 transition-transform duration-200 group-open:rotate-180" />
-        </summary>
-        <p className="px-4 pb-3 text-[13px] text-ink-700">
-          Con la venta en curso y tras 30 minutos de la reserva, puedes liberarla: las unidades vuelven al stock y el comprador no recibe strike.
-        </p>
-      </details>
 
       {/* Filtros rápidos por estado */}
       <div
@@ -230,7 +251,7 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
               className={[
                 'inline-flex min-h-11 cursor-pointer items-center rounded-full px-3.5 text-[13px] font-semibold transition-colors',
                 isActive
-                  ? 'bg-brand-700 text-white'
+                  ? 'bg-brand-solid text-white'
                   : 'bg-canvas text-ink-700 ring-1 ring-line-strong hover:bg-brand-50 hover:text-ink-900',
               ].join(' ')}
             >
@@ -283,7 +304,7 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-lg bg-ink-900 px-2.5 py-1 font-mono text-xs font-extrabold tracking-wider text-white tabular-nums">
+                    <span className="inline-flex items-center rounded-lg bg-scrim px-2.5 py-1 font-mono text-xs font-extrabold tracking-wider text-white tabular-nums dark:bg-[#22322c] dark:text-ink-900 dark:ring-1 dark:ring-line">
                       {reservation.public_code}
                     </span>
                     <span className="text-sm font-bold text-ink-900">{buyerName}</span>
@@ -328,63 +349,53 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
                 </p>
 
                 {statusDisplay.reasonText && (
-                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/55 dark:text-amber-100">
                     <strong>Motivo de liberación:</strong> {statusDisplay.reasonText}{' '}
                     <span>(0 strikes)</span>
                   </p>
                 )}
 
-                {isConfirmed && (
+                {isConfirmed && isActiveSale ? (
                   <div className="space-y-2">
-                    <div className="space-y-1.5">
-                      <Button
-                        type="button"
-                        variant="primary"
-                        size="md"
-                        fullWidth
-                        disabled={!canValidatePickup}
-                        onClick={() => setScannerOpen(true)}
-                      >
-                        Validar entrega (QR / código)
-                      </Button>
-                      {!canValidatePickup && (
-                        <p className="text-xs text-ink-500">{pickupDisabledReason}</p>
-                      )}
-                    </div>
+                    {!reservation.can_release && (
+                      <p className="text-center text-[13px] font-medium text-ink-700">
+                        <Countdown
+                          targetIso={reservation.release_available_at}
+                          serverTimeIso={serverTimeIso}
+                          prefix="Liberación disponible en "
+                          expiredLabel="Actualizando disponibilidad…"
+                          onExpire={() => void reservationsQuery.refetch()}
+                        />
+                      </p>
+                    )}
 
-                    {isActiveSale ? (
-                      <div className="space-y-2">
-                        {!reservation.can_release && (
-                          <p className="text-center text-[13px] font-medium text-ink-700">
-                            <Countdown
-                              targetIso={reservation.release_available_at}
-                              serverTimeIso={serverTimeIso}
-                              prefix="Liberación disponible en "
-                              expiredLabel="Actualizando disponibilidad…"
-                              onExpire={() => void reservationsQuery.refetch()}
-                            />
-                          </p>
-                        )}
-
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="md"
-                          fullWidth
-                          disabled={!reservation.can_release}
-                          onClick={() => openReleaseModal(reservation)}
-                        >
-                          Liberar reserva
-                        </Button>
-                      </div>
-                    ) : null}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="md"
+                      fullWidth
+                      disabled={!reservation.can_release}
+                      onClick={() => openReleaseModal(reservation)}
+                    >
+                      Liberar reserva
+                    </Button>
                   </div>
-                )}
+                ) : null}
               </article>
             )
           })}
         </div>
       )}
+
+      <details className="group rounded-2xl bg-canvas">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 text-sm font-semibold text-ink-900 [&::-webkit-details-marker]:hidden">
+          ¿Cómo funciona liberar una reserva?
+          <ChevronDownIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-500 transition-transform duration-200 group-open:rotate-180" />
+        </summary>
+        <p className="px-4 pb-3 text-[13px] text-ink-700">
+          Con la venta en curso y tras 30 minutos de la reserva, puedes liberarla: las unidades vuelven al stock y el comprador no recibe strike.
+        </p>
+      </details>
 
       {/* Modal motivo obligatorio para liberar reserva */}
       <Modal

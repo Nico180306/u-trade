@@ -54,6 +54,7 @@ class ScheduledSale(BaseModel):
         models.CharField(max_length=20, choices=PaymentMethod.choices)
     )
     status = models.CharField(max_length=20, choices=SaleStatus.choices, default=SaleStatus.DRAFT)
+    active_push_sent_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "venta programada"

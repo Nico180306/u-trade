@@ -62,7 +62,7 @@ export function PublicSellerProfilePage() {
             </div>
             <Link
               to="/"
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-900"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-solid px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-solid-hover"
             >
               Volver al inicio
             </Link>

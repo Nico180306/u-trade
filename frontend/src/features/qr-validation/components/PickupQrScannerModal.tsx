@@ -358,7 +358,7 @@ function PickupQrScannerBody({ saleId, onClose }: PickupQrScannerBodyProps) {
             </Alert>
           )}
 
-          <div className="relative overflow-hidden rounded-2xl border border-line bg-ink-900">
+          <div className="relative overflow-hidden rounded-2xl border border-line bg-scrim">
             <video
               ref={videoRef}
               playsInline
@@ -377,14 +377,14 @@ function PickupQrScannerBody({ saleId, onClose }: PickupQrScannerBodyProps) {
             )}
 
             {validateMutation.isPending && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-ink-900/75 px-4 text-center text-white">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-scrim/75 px-4 text-center text-white">
                 <Spinner size="lg" label={null} />
                 <p className="mt-2.5 text-sm font-semibold">Validando entrega…</p>
               </div>
             )}
 
             {!validateMutation.isPending && cameraStatus !== 'scanning' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-ink-900/80 px-4 text-center text-white">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-scrim/80 px-4 text-center text-white">
                 <p className="text-sm font-semibold">
                   {cameraStatus === 'starting'
                     ? 'Abriendo cámara trasera…'

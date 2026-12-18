@@ -81,7 +81,7 @@ export function SplashOverlay() {
           alt=""
           width={144}
           height={144}
-          className="splash-logo relative h-36 w-36 [clip-path:inset(2px_round_32px)]"
+          className="splash-logo relative h-36 w-36 object-contain"
         />
       </div>
     </div>

@@ -95,7 +95,7 @@ function ProductDetailSheetBody({
             type="button"
             disabled={ctaDisabled}
             onClick={handleConfirm}
-            className="flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-2xl bg-brand-700 px-4 py-2 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100"
+            className="flex min-h-[52px] w-full cursor-pointer items-center justify-center rounded-2xl bg-brand-solid px-4 py-2 text-base font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100"
           >
             {ctaLabel}
           </button>

@@ -151,7 +151,7 @@ export function ProductRow({
                 setConfirmingDelete(false)
                 onDelete(item.id)
               }}
-              className="min-h-11 cursor-pointer rounded-full bg-feedback-error px-4 text-sm font-semibold text-white hover:opacity-90"
+              className="min-h-11 cursor-pointer rounded-full bg-danger-solid px-4 text-sm font-semibold text-white hover:opacity-90"
             >
               Eliminar
             </button>

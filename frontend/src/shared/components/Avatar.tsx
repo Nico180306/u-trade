@@ -41,7 +41,7 @@ export function Avatar({ src, name, size = 'md', loading = 'lazy', className = '
         loading={loading}
         decoding="async"
         onError={() => setFailedSrc(src)}
-        className={`shrink-0 rounded-full object-cover shadow-xs ring-2 ring-white ${className}`}
+        className={`shrink-0 rounded-full object-cover shadow-xs ring-2 ring-surface ${className}`}
       />
     )
   }

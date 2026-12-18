@@ -6,12 +6,19 @@ import { SaleCard } from './SaleCard'
 export interface FeaturedCarouselProps {
   sales: PublicSaleSummary[]
   serverTime: string
+  sellerProfileId?: string | null
+  pendingCountBySaleId?: Record<string, number>
 }
 
 const CARD_WIDTH = 260
 const GAP = 12
 /** Carrusel horizontal con scroll-snap, sin autoplay, con puntos indicadores. */
-export function FeaturedCarousel({ sales, serverTime }: FeaturedCarouselProps) {
+export function FeaturedCarousel({
+  sales,
+  serverTime,
+  sellerProfileId = null,
+  pendingCountBySaleId,
+}: FeaturedCarouselProps) {
   const trackRef = useRef<HTMLUListElement>(null)
   const [activeIndex, setActiveIndex] = useState(0)
 
@@ -45,7 +52,14 @@ export function FeaturedCarousel({ sales, serverTime }: FeaturedCarouselProps) {
               aria-label={`${index + 1} de ${sales.length}`}
               className="w-[260px] shrink-0 snap-start"
             >
-              <SaleCard sale={sale} serverTime={serverTime} variant="featured" eagerImage={index === 0} />
+              <SaleCard
+                sale={sale}
+                serverTime={serverTime}
+                variant="featured"
+                eagerImage={index === 0}
+                isOwnSale={Boolean(sellerProfileId && sale.seller.id === sellerProfileId)}
+                pendingReservationsCount={pendingCountBySaleId?.[sale.id] ?? 0}
+              />
             </li>
           ))}
         </ul>

@@ -161,7 +161,7 @@ export function AvatarCropper({ file, src, returnFocusRef, onCancel, onConfirm }
       aria-modal="true"
       aria-labelledby="avatar-cropper-title"
       tabIndex={-1}
-      className="sheet-backdrop-in fixed inset-0 z-[60] m-0 flex flex-col bg-ink-900 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-white outline-none"
+      className="sheet-backdrop-in fixed inset-0 z-[60] m-0 flex flex-col bg-scrim pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-white outline-none"
     >
       <div className="relative px-14 pt-2 text-center">
         <h2 id="avatar-cropper-title" className="font-display text-xl font-bold">
@@ -300,7 +300,7 @@ export function AvatarCropper({ file, src, returnFocusRef, onCancel, onConfirm }
           disabled={!natural || processing}
           aria-busy={processing || undefined}
           className={[
-            'flex h-[52px] cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-700 text-base font-semibold text-white hover:bg-brand-500 disabled:opacity-60',
+            'flex h-[52px] cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-solid text-base font-semibold text-white hover:bg-brand-solid-hover disabled:opacity-60',
             processing ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed',
           ].join(' ')}
         >

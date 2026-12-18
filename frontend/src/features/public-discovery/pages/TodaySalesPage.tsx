@@ -8,7 +8,7 @@ import { useHideOnScroll } from '../../../shared/hooks/useHideOnScroll'
 import { useServerClock } from '../../../shared/hooks/useServerClock'
 import { useMyReservations } from '../../reservations'
 import { PickupQrScannerModal } from '../../qr-validation'
-import { useSellerSales } from '../../seller-sales/api'
+import { useSellerPendingReservations } from '../../seller-sales/useSellerPendingReservations'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { usePublicSales } from '../api'
@@ -80,19 +80,29 @@ export function TodaySalesPage() {
 
   // Hero personal: conteos reales, el pedido con retiro próximo (si hay sesión) y el reloj del servidor.
   const myReservationsQuery = useMyReservations(Boolean(user))
-  const sellerSalesQuery = useSellerSales('PUBLISHED', Boolean(user?.is_seller))
+  const sellerPending = useSellerPendingReservations(Boolean(user?.is_seller))
   const { nowMs } = useServerClock(overviewQuery.data?.server_time, 60_000)
+  const sellerProfileId = user?.is_seller ? user.seller_profile_id : null
 
   const activeSellerSale = useMemo(() => {
     if (!user?.is_seller) return null
-    const list = sellerSalesQuery.data ?? []
+    const scannable = sellerPending.liveSales.filter(
+      (sale) => sale.status === 'PUBLISHED' && (sale.phase === 'ACTIVE' || sale.phase === 'RECONCILING'),
+    )
     const target =
-      list.find((sale) => sale.status === 'PUBLISHED' && sale.phase === 'ACTIVE') ??
-      list.find((sale) => sale.status === 'PUBLISHED' && sale.phase === 'RECONCILING')
+      scannable.find((sale) => (sellerPending.pendingCountBySaleId[sale.id] ?? 0) > 0 && sale.phase === 'ACTIVE') ??
+      scannable.find((sale) => (sellerPending.pendingCountBySaleId[sale.id] ?? 0) > 0) ??
+      scannable.find((sale) => sale.phase === 'ACTIVE') ??
+      scannable[0]
     if (!target || (target.phase !== 'ACTIVE' && target.phase !== 'RECONCILING')) return null
     const phase: 'ACTIVE' | 'RECONCILING' = target.phase === 'ACTIVE' ? 'ACTIVE' : 'RECONCILING'
-    return { id: target.id, title: target.title, phase }
-  }, [user?.is_seller, sellerSalesQuery.data])
+    return {
+      id: target.id,
+      title: target.title,
+      phase,
+      pendingReservationsCount: sellerPending.pendingCountBySaleId[target.id] ?? 0,
+    }
+  }, [user?.is_seller, sellerPending.liveSales, sellerPending.pendingCountBySaleId])
   const greetingCounts = useMemo(() => {
     const sales = overviewQuery.data?.results
     if (!sales) return null
@@ -168,7 +178,7 @@ export function TodaySalesPage() {
   // Mismo destino que "Vender" en la barra inferior.
   function goToCreateSale() {
     if (!user) {
-      openAuthModal('login')
+      openAuthModal()
       return
     }
     navigate(user.is_seller ? '/seller/sales' : '/become-seller')
@@ -208,7 +218,7 @@ export function TodaySalesPage() {
         className={[
           'sticky top-[var(--header-h)] z-30 -mx-4 px-4 pt-2 pb-2 backdrop-blur-md',
           'transition-[transform,background-color,box-shadow] duration-200 ease-out',
-          scrolledDown ? 'bg-canvas/90 shadow-[0_8px_16px_-12px_rgba(15,61,46,0.25)]' : 'bg-canvas/70',
+          scrolledDown ? 'bg-canvas/90 shadow-[0_8px_16px_-12px_rgba(15,61,46,0.25)] dark:shadow-[0_8px_16px_-12px_rgba(0,0,0,0.6)]' : 'bg-canvas/70',
           hideSearch ? '-translate-y-14' : 'translate-y-0',
         ].join(' ')}
       >
@@ -223,7 +233,12 @@ export function TodaySalesPage() {
           va movería el feed. La espera la cubre el skeleton del feed. */}
       {showCarousel && salesQuery.data && (
         <div id="destacadas" className="scroll-mt-[calc(var(--header-h)+7rem)] pt-1">
-          <FeaturedCarousel sales={featuredSales} serverTime={salesQuery.data.server_time} />
+          <FeaturedCarousel
+            sales={featuredSales}
+            serverTime={salesQuery.data.server_time}
+            sellerProfileId={sellerProfileId}
+            pendingCountBySaleId={sellerPending.pendingCountBySaleId}
+          />
         </div>
       )}
 
@@ -285,7 +300,12 @@ export function TodaySalesPage() {
           <ul className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3">
             {visibleSales.map((sale, index) => (
               <li key={sale.id} className="card-enter" style={{ animationDelay: `${Math.min(index, 5) * 60}ms` }}>
-                <SaleTile sale={sale} serverTime={salesQuery.data.server_time} />
+                <SaleTile
+                  sale={sale}
+                  serverTime={salesQuery.data.server_time}
+                  isOwnSale={Boolean(sellerProfileId && sale.seller.id === sellerProfileId)}
+                  pendingReservationsCount={sellerPending.pendingCountBySaleId[sale.id] ?? 0}
+                />
               </li>
             ))}
           </ul>

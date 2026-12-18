@@ -62,7 +62,7 @@ export function ConsentCheckbox({
           className={[
             'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors duration-150',
             'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-500',
-            checked ? 'border-brand-700 bg-brand-700' : invalid ? 'border-accent-800 bg-surface' : 'border-line-strong bg-surface',
+            checked ? 'border-brand-solid bg-brand-solid' : invalid ? 'border-accent-800 bg-surface' : 'border-line-strong bg-surface',
           ].join(' ')}
         >
           {checked && <CheckIcon className="check-pop h-4 w-4 text-white" strokeWidth={3} />}

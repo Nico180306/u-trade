@@ -28,7 +28,7 @@ export function FilterChips({ label, options }: FilterChipsProps) {
             'inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap',
             'transition duration-150 active:scale-[0.97]',
             'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
-            option.selected ? 'bg-brand-700 text-white' : 'bg-surface text-ink-700 shadow-xs ring-1 ring-line hover:ring-ink-500/40',
+            option.selected ? 'bg-brand-solid text-white' : 'bg-surface text-ink-700 shadow-xs ring-1 ring-line hover:ring-ink-500/40',
           ].join(' ')}
         >
           {option.label}

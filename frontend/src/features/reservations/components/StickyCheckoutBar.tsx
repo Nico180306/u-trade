@@ -42,7 +42,7 @@ export function StickyCheckoutBar({
           onClick={onAction}
           disabled={disabled || loading}
           aria-busy={loading || undefined}
-          className="inline-flex h-[52px] shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-brand-700 px-5 text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100"
+          className="inline-flex h-[52px] shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-brand-solid px-5 text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100"
         >
           {loading && (
             <Spinner size="sm" label={null} />

@@ -26,6 +26,10 @@ export interface SaleCardProps {
   variant?: 'default' | 'featured'
   /** Solo la primera imagen visible se carga sin lazy. */
   eagerImage?: boolean
+  /** True si la venta pertenece al vendedor autenticado: muestra "Tu venta" y abre directo Gestión. */
+  isOwnSale?: boolean
+  /** Reservas pendientes de entrega (CONFIRMED) cuando es venta propia. */
+  pendingReservationsCount?: number
 }
 
 /** Umbral para avisar "Quedan N" en la tarjeta. */
@@ -59,12 +63,46 @@ function CoverImage({ url, alt, muted, eager = false }: { url: string | null; al
   )
 }
 
-export function SaleCard({ sale, serverTime, variant = 'default', eagerImage = false }: SaleCardProps) {
-  if (variant === 'featured') return <FeaturedSaleCard sale={sale} serverTime={serverTime} eagerImage={eagerImage} />
-  return <DefaultSaleCard sale={sale} serverTime={serverTime} />
+export function SaleCard({
+  sale,
+  serverTime,
+  variant = 'default',
+  eagerImage = false,
+  isOwnSale = false,
+  pendingReservationsCount = 0,
+}: SaleCardProps) {
+  if (variant === 'featured') {
+    return (
+      <FeaturedSaleCard
+        sale={sale}
+        serverTime={serverTime}
+        eagerImage={eagerImage}
+        isOwnSale={isOwnSale}
+        pendingReservationsCount={pendingReservationsCount}
+      />
+    )
+  }
+  return (
+    <DefaultSaleCard
+      sale={sale}
+      serverTime={serverTime}
+      isOwnSale={isOwnSale}
+      pendingReservationsCount={pendingReservationsCount}
+    />
+  )
 }
 
-function DefaultSaleCard({ sale, serverTime }: Pick<SaleCardProps, 'sale' | 'serverTime'>) {
+function getSaleCardDestination(saleId: string, isOwnSale: boolean, pendingReservationsCount: number): string {
+  if (!isOwnSale) return `/sales/${saleId}`
+  return pendingReservationsCount > 0 ? `/seller/sales/${saleId}?tab=reservations` : `/seller/sales/${saleId}`
+}
+
+function DefaultSaleCard({
+  sale,
+  serverTime,
+  isOwnSale = false,
+  pendingReservationsCount = 0,
+}: Pick<SaleCardProps, 'sale' | 'serverTime' | 'isOwnSale' | 'pendingReservationsCount'>) {
   const { nowMs } = useServerClock(serverTime, 1000)
   const timing = getSaleTiming(sale.phase, sale.starts_at, sale.ends_at, nowMs)
 
@@ -80,14 +118,17 @@ function DefaultSaleCard({ sale, serverTime }: Pick<SaleCardProps, 'sale' | 'ser
     metaItems.push({ icon: ClockIcon, text: timing.metaTime, srLabel: 'Horario: ' })
   }
 
+  const targetTo = getSaleCardDestination(sale.id, isOwnSale, pendingReservationsCount)
+
   return (
     <div className="relative">
       <Link
-        to={`/sales/${sale.id}`}
-        aria-label={`Ver venta ${sale.title} de ${sale.seller.venture_name}`}
+        to={targetTo}
+        aria-label={isOwnSale ? `Gestionar tu venta ${sale.title}` : `Ver venta ${sale.title} de ${sale.seller.venture_name}`}
         className={[
           'block rounded-3xl bg-surface p-2 shadow-soft transition duration-150 active:scale-[0.98]',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
+          isOwnSale ? 'ring-1 ring-brand-700/35' : '',
           isSoldOut ? 'opacity-75' : '',
         ].join(' ')}
       >
@@ -96,7 +137,7 @@ function DefaultSaleCard({ sale, serverTime }: Pick<SaleCardProps, 'sale' | 'ser
 
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-ink-900/50 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-scrim/60 to-transparent"
           />
 
           <div className="absolute top-2.5 left-2.5">
@@ -120,6 +161,11 @@ function DefaultSaleCard({ sale, serverTime }: Pick<SaleCardProps, 'sale' | 'ser
         </div>
 
         <div className="space-y-2.5 px-2 pt-3 pb-2">
+          {isOwnSale && (
+            <span className="inline-flex w-fit items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700 ring-1 ring-brand-700/20">
+              Tu venta
+            </span>
+          )}
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="min-w-0 truncate font-display text-lg leading-snug font-semibold text-ink-900">
               {sale.title}
@@ -153,12 +199,19 @@ function DefaultSaleCard({ sale, serverTime }: Pick<SaleCardProps, 'sale' | 'ser
  * Tarjeta destacada (carrusel del Inicio): 260 px, foto 4:3, UN chip con prioridad
  * "Cierra pronto" > "Pocas unidades" > estado, ring menta sutil y botón circular de 40 px.
  */
-function FeaturedSaleCard({ sale, serverTime, eagerImage }: Pick<SaleCardProps, 'sale' | 'serverTime' | 'eagerImage'>) {
+function FeaturedSaleCard({
+  sale,
+  serverTime,
+  eagerImage,
+  isOwnSale = false,
+  pendingReservationsCount = 0,
+}: Pick<SaleCardProps, 'sale' | 'serverTime' | 'eagerImage' | 'isOwnSale' | 'pendingReservationsCount'>) {
   const { nowMs } = useServerClock(serverTime, 30_000)
   const timing = getShortTiming(sale.phase, sale.starts_at, sale.ends_at, nowMs)
   const stock = sale.total_available_stock
   const isSoldOut = stock <= 0
   const isLowStock = !isSoldOut && stock <= LOW_STOCK_THRESHOLD
+  const targetTo = getSaleCardDestination(sale.id, isOwnSale, pendingReservationsCount)
 
   const override = timing.closingSoon
     ? { label: 'Cierra pronto', icon: FlameIcon, iconClassName: 'text-brand-spark' }
@@ -169,10 +222,11 @@ function FeaturedSaleCard({ sale, serverTime, eagerImage }: Pick<SaleCardProps, 
   return (
     <m.div {...tapSpring} className="relative h-full">
       <Link
-        to={`/sales/${sale.id}`}
-        aria-label={`Ver venta ${sale.title} de ${sale.seller.venture_name}`}
+        to={targetTo}
+        aria-label={isOwnSale ? `Gestionar tu venta ${sale.title}` : `Ver venta ${sale.title} de ${sale.seller.venture_name}`}
         className={[
-          'flex h-full flex-col rounded-3xl bg-surface p-2 shadow-[0_10px_28px_-12px_rgba(15,61,46,0.35)] ring-1 ring-brand-mint/50',
+          'flex h-full flex-col rounded-3xl bg-surface p-2 shadow-[0_10px_28px_-12px_rgba(15,61,46,0.35)] ring-1 dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.65)]',
+          isOwnSale ? 'ring-brand-700/40' : 'ring-brand-mint/50',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
           isSoldOut ? 'opacity-75' : '',
         ].join(' ')}
@@ -187,6 +241,11 @@ function FeaturedSaleCard({ sale, serverTime, eagerImage }: Pick<SaleCardProps, 
         </div>
 
         <div className="flex flex-1 flex-col px-1.5 pt-3 pb-1">
+          {isOwnSale && (
+            <span className="mb-1 inline-flex w-fit items-center rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700 ring-1 ring-brand-700/20">
+              Tu venta
+            </span>
+          )}
           <h3 className="truncate font-display text-base font-semibold text-ink-900">{sale.title}</h3>
           <div className="mt-1.5">
             <SellerMini
@@ -211,7 +270,7 @@ function FeaturedSaleCard({ sale, serverTime, eagerImage }: Pick<SaleCardProps, 
             )}
             <span
               aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-solid text-white"
             >
               <ArrowUpRightIcon className="h-4 w-4" />
             </span>

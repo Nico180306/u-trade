@@ -30,7 +30,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange, ariaLab
     <div role="tablist" aria-label={ariaLabel} className="relative flex h-11 rounded-full bg-line/60 p-1">
       <span
         aria-hidden="true"
-        className="absolute inset-y-1 left-1 rounded-full bg-surface shadow-soft transition-transform duration-200 ease-out"
+        className="absolute inset-y-1 left-1 rounded-full bg-surface shadow-soft transition-transform duration-200 ease-out motion-reduce:transition-none"
         style={{
           width: `calc((100% - 0.5rem) / ${tabs.length})`,
           transform: `translateX(${activeIndex * 100}%)`,
@@ -51,7 +51,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange, ariaLab
             onClick={() => onChange(tab.value)}
             onKeyDown={handleTabKeyDown}
             className={[
-              'relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full text-sm transition-colors duration-200',
+              'relative z-10 flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full px-1.5 text-[13px] whitespace-nowrap transition-colors duration-200 sm:gap-1.5 sm:text-sm',
               'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500',
               isActive ? 'font-semibold text-brand-700' : 'font-medium text-ink-700 hover:text-ink-900',
             ].join(' ')}
