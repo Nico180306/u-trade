@@ -24,22 +24,22 @@ export function AuthMascot({ mood, lookX }: AuthMascotProps) {
         <circle cx="60" cy="40" r="22" className="fill-[#f2c49b]" />
         <path
           d="M38.4 37.6A22 22 0 0 1 81.8 36.4C70.5 37.2 61.6 33 56 26.4 52.6 33.4 46.6 37.2 38.4 37.6Z"
-          className="fill-ink-900"
+          className="fill-[#202b2a]"
         />
         <circle cx="47" cy="49" r="3.5" className="fill-[#eaa985] opacity-60" />
         <circle cx="73" cy="49" r="3.5" className="fill-[#eaa985] opacity-60" />
-        <g className="mascot-brows stroke-ink-900" strokeWidth={2} strokeLinecap="round">
+        <g className="mascot-brows stroke-[#202b2a]" strokeWidth={2} strokeLinecap="round">
           <path d="M48 36.5l6 1.5" />
           <path d="M72 36.5l-6 1.5" />
         </g>
         <g className="mascot-eyes">
-          <g className="mascot-pupils fill-ink-900">
+          <g className="mascot-pupils fill-[#202b2a]">
             <ellipse cx="52" cy="42" rx="2.6" ry="3.2" />
             <ellipse cx="68" cy="42" rx="2.6" ry="3.2" />
           </g>
         </g>
-        <path d="M54 51q6 5 12 0" strokeWidth={2.2} strokeLinecap="round" className="mascot-smile stroke-ink-900" />
-        <path d="M54 54q6-4 12 0" strokeWidth={2.2} strokeLinecap="round" className="mascot-frown stroke-ink-900" />
+        <path d="M54 51q6 5 12 0" strokeWidth={2.2} strokeLinecap="round" className="mascot-smile stroke-[#202b2a]" />
+        <path d="M54 54q6-4 12 0" strokeWidth={2.2} strokeLinecap="round" className="mascot-frown stroke-[#202b2a]" />
       </g>
       <g className="mascot-hand mascot-hand-left">
         <rect x="40" y="92" width="14" height="22" rx="7" className="fill-brand-500" />

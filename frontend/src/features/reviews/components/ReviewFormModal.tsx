@@ -135,7 +135,7 @@ export function ReviewFormModal({
                       'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-xl border transition-colors',
                       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
                       isSelected
-                        ? 'border-accent-800 bg-accent-100 text-accent-800 hover:bg-amber-200'
+                        ? 'border-accent-800 bg-accent-100 text-accent-800 hover:bg-amber-200 dark:hover:bg-accent-100/80'
                         : 'border-ink-500 bg-surface text-ink-500 hover:border-accent-800 hover:bg-accent-100/70 hover:text-accent-800',
                     ].join(' ')}
                   >

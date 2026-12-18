@@ -112,7 +112,7 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
         <Avatar key={popKey} src={photo} name={name} size="2xl" loading="eager" className={popKey > 0 ? 'avatar-pop' : ''} />
 
         {uploading && (
-          <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center rounded-full bg-ink-900/30">
+          <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center rounded-full bg-scrim/40">
             <Spinner size="lg" label={null} className="text-white" />
           </span>
         )}
@@ -120,7 +120,7 @@ export function AvatarUploader({ userId, name, avatarUrl = null }: AvatarUploade
         {/* Insignia de cámara: el botón entero (88 px) es el área táctil. */}
         <span
           aria-hidden="true"
-          className="absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-brand-700 bg-white text-brand-700 shadow-xs transition group-hover:bg-brand-50"
+          className="absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-brand-solid bg-surface text-brand-700 shadow-xs transition group-hover:bg-brand-50"
         >
           <CameraIcon className="h-4 w-4" />
         </span>

@@ -30,7 +30,7 @@ function pluralizeSaved(count: number): string {
 }
 
 const PRIMARY_LINK =
-  'inline-flex min-h-12 items-center justify-center rounded-2xl bg-brand-700 px-5 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]'
+  'inline-flex min-h-12 items-center justify-center rounded-2xl bg-brand-solid px-5 text-base font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]'
 
 export function FavoritesPage() {
   usePageTitle('Favoritos')

@@ -45,7 +45,7 @@ function useScrolledPast(offsetPx = 120): boolean {
 }
 
 const PRIMARY_GUEST_BTN =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-2xl bg-brand-700 px-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]'
+  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-2xl bg-brand-solid px-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]'
 const SECONDARY_GUEST_BTN =
   'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-2xl bg-surface px-4 text-sm font-semibold text-brand-700 ring-1 ring-brand-700/25 shadow-soft transition duration-150 hover:bg-brand-50 active:scale-[0.98]'
 
@@ -111,7 +111,7 @@ export function HomeHero({
                   ? `Ver ${pendingCount} ${pendingCount === 1 ? 'reserva' : 'reservas'} por entregar en ${activeSellerSale.title}`
                   : `Gestionar tu venta ${activeSellerSale.title}`
               }
-              className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-l-full py-1.5 pr-2.5 pl-3 text-[13px] font-medium text-ink-800 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-700 sm:gap-2 sm:pl-3.5 sm:text-sm"
+              className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-l-full py-1.5 pr-2.5 pl-3 text-[13px] font-medium text-ink-900 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-700 sm:gap-2 sm:pl-3.5 sm:text-sm"
             >
               <span
                 aria-hidden="true"

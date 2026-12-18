@@ -115,7 +115,7 @@ export function BottomSheet({
   // m-0: si la hoja queda dentro de un contenedor con space-y, el margen no la separa del borde inferior.
   return createPortal(
     <div
-      className="sheet-backdrop-in fixed inset-0 z-50 m-0 flex items-end justify-center bg-ink-900/40 backdrop-blur-sm sm:items-center sm:p-4"
+      className="sheet-backdrop-in fixed inset-0 z-50 m-0 flex items-end justify-center bg-scrim/45 backdrop-blur-sm sm:items-center sm:p-4 dark:bg-scrim/70"
       onClick={dismissible ? onClose : undefined}
     >
       <div
@@ -127,7 +127,7 @@ export function BottomSheet({
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
         style={dragOffset > 0 ? { transform: `translateY(${dragOffset}px)`, transition: 'none' } : undefined}
-        className="sheet-slide-up flex max-h-[90vh] w-full max-w-md flex-col rounded-t-3xl bg-surface shadow-2xl transition-transform duration-200 outline-none sm:rounded-3xl"
+        className="sheet-slide-up flex max-h-[90vh] w-full max-w-md flex-col rounded-t-3xl bg-surface shadow-2xl transition-transform duration-200 outline-none sm:rounded-3xl dark:ring-1 dark:ring-line"
       >
         <div
           onPointerDown={handlePointerDown}
@@ -168,7 +168,7 @@ export function BottomSheet({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">{children}</div>
 
         {footer && (
-          <div className="shrink-0 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-10px_20px_-16px_rgba(15,92,69,0.35)]">
+          <div className="shrink-0 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-10px_20px_-16px_rgba(15,92,69,0.35)] dark:border-t dark:border-line/60 dark:shadow-[0_-10px_20px_-16px_rgba(0,0,0,0.7)]">
             {footer}
           </div>
         )}

@@ -137,7 +137,7 @@ function DefaultSaleCard({
 
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-ink-900/50 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-scrim/60 to-transparent"
           />
 
           <div className="absolute top-2.5 left-2.5">
@@ -225,7 +225,7 @@ function FeaturedSaleCard({
         to={targetTo}
         aria-label={isOwnSale ? `Gestionar tu venta ${sale.title}` : `Ver venta ${sale.title} de ${sale.seller.venture_name}`}
         className={[
-          'flex h-full flex-col rounded-3xl bg-surface p-2 shadow-[0_10px_28px_-12px_rgba(15,61,46,0.35)] ring-1',
+          'flex h-full flex-col rounded-3xl bg-surface p-2 shadow-[0_10px_28px_-12px_rgba(15,61,46,0.35)] ring-1 dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.65)]',
           isOwnSale ? 'ring-brand-700/40' : 'ring-brand-mint/50',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700',
           isSoldOut ? 'opacity-75' : '',
@@ -270,7 +270,7 @@ function FeaturedSaleCard({
             )}
             <span
               aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-solid text-white"
             >
               <ArrowUpRightIcon className="h-4 w-4" />
             </span>

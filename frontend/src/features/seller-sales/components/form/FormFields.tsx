@@ -183,7 +183,7 @@ export function QuickChips({ label, chips, disabled = false }: { label: string; 
           className={[
             // 36 px visibles; el ::after amplía la zona tocable a 44 px sin agrandar el chip.
             'relative inline-flex min-h-9 max-w-full cursor-pointer items-center rounded-full px-3 after:absolute after:inset-x-0 after:-inset-y-1 text-[13px] font-semibold transition duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60',
-            chip.selected ? 'bg-brand-700 text-white' : 'bg-brand-50 text-brand-700 hover:bg-brand-100',
+            chip.selected ? 'bg-brand-solid text-white' : 'bg-brand-50 text-brand-700 hover:bg-brand-100',
           ].join(' ')}
         >
           <span className="truncate">{chip.label}</span>

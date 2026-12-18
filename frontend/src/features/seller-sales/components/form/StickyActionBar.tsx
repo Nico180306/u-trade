@@ -17,7 +17,7 @@ export function StickyActionBar({ children }: { children: ReactNode }) {
         keyboardOpen ? 'bottom-0 pb-2' : 'bottom-[calc(4rem+env(safe-area-inset-bottom)+0.5rem)]',
       ].join(' ')}
     >
-      <div className="mx-auto max-w-2xl rounded-3xl bg-surface/90 p-3 shadow-[0_-4px_24px_rgba(15,92,69,0.12)] backdrop-blur-md">
+      <div className="mx-auto max-w-2xl rounded-3xl bg-surface/90 p-3 shadow-[0_-4px_24px_rgba(15,92,69,0.12)] backdrop-blur-md dark:shadow-[0_-4px_24px_rgba(0,0,0,0.55)] dark:ring-1 dark:ring-line/70">
         {children}
       </div>
     </div>

@@ -251,7 +251,7 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
               className={[
                 'inline-flex min-h-11 cursor-pointer items-center rounded-full px-3.5 text-[13px] font-semibold transition-colors',
                 isActive
-                  ? 'bg-brand-700 text-white'
+                  ? 'bg-brand-solid text-white'
                   : 'bg-canvas text-ink-700 ring-1 ring-line-strong hover:bg-brand-50 hover:text-ink-900',
               ].join(' ')}
             >
@@ -304,7 +304,7 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-lg bg-ink-900 px-2.5 py-1 font-mono text-xs font-extrabold tracking-wider text-white tabular-nums">
+                    <span className="inline-flex items-center rounded-lg bg-scrim px-2.5 py-1 font-mono text-xs font-extrabold tracking-wider text-white tabular-nums dark:bg-[#22322c] dark:text-ink-900 dark:ring-1 dark:ring-line">
                       {reservation.public_code}
                     </span>
                     <span className="text-sm font-bold text-ink-900">{buyerName}</span>
@@ -349,7 +349,7 @@ export function SellerSaleReservationsPanel({ sale }: SellerSaleReservationsPane
                 </p>
 
                 {statusDisplay.reasonText && (
-                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/55 dark:text-amber-100">
                     <strong>Motivo de liberación:</strong> {statusDisplay.reasonText}{' '}
                     <span>(0 strikes)</span>
                   </p>

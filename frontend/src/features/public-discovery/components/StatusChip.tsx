@@ -18,7 +18,7 @@ export function StatusChip({ tone, label }: StatusChipProps) {
     <span
       className={[
         'inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold shadow-xs backdrop-blur-md tabular-nums',
-        tone === 'urgent' ? 'bg-accent-100/95 text-accent-800' : 'bg-white/85 text-ink-900',
+        tone === 'urgent' ? 'bg-accent-100/95 text-accent-800' : 'bg-surface/90 text-ink-900 dark:ring-1 dark:ring-line/60',
       ].join(' ')}
     >
       <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT_CLASSES[tone]}`} />

@@ -80,7 +80,7 @@ export function OrderCard({ reservation, nowMs, availableOffline = false, highli
         </div>
         <Link
           to={detailHref}
-          className="inline-flex h-11 shrink-0 items-center gap-1 rounded-2xl bg-brand-700 pr-3 pl-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
+          className="inline-flex h-11 shrink-0 items-center gap-1 rounded-2xl bg-brand-solid pr-3 pl-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]"
         >
           Ver detalle
           <ChevronRightIcon className="h-4 w-4" />

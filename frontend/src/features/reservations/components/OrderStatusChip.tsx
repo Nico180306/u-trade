@@ -12,7 +12,7 @@ type ChipTone = 'confirmed' | 'ready' | 'delivered' | 'problem'
 
 const TONE_CLASSES: Record<ChipTone, { chip: string; dot: string }> = {
   confirmed: { chip: 'bg-brand-50 text-brand-700', dot: 'bg-brand-500' },
-  ready: { chip: 'bg-brand-700 text-white', dot: 'bg-brand-mint' },
+  ready: { chip: 'bg-brand-solid text-white', dot: 'bg-brand-mint' },
   delivered: { chip: 'bg-canvas text-ink-700', dot: 'bg-ink-500' },
   problem: { chip: 'bg-feedback-error-bg text-feedback-error', dot: 'bg-feedback-error' },
 }

@@ -12,8 +12,8 @@ export function NewSaleFab() {
       to="/seller/sales/new"
       aria-label="Nueva venta"
       className={[
-        'fixed right-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] z-30 flex h-[52px] items-center justify-center gap-2 rounded-full bg-brand-700 text-[15px] font-semibold text-white sm:bottom-6',
-        'shadow-[0_8px_20px_rgba(15,92,69,0.35)] transition-[width,padding,background-color] duration-200 ease-out hover:bg-brand-900 active:scale-95',
+        'fixed right-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] z-30 flex h-[52px] items-center justify-center gap-2 rounded-full bg-brand-solid text-[15px] font-semibold text-white sm:bottom-6',
+        'shadow-[0_8px_20px_rgba(15,92,69,0.35)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition-[width,padding,background-color] duration-200 ease-out hover:bg-brand-solid-hover active:scale-95',
         compact ? 'w-[52px] px-0' : 'w-auto px-5',
       ].join(' ')}
     >

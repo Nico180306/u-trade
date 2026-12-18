@@ -39,7 +39,7 @@ export function FavoriteButton({ saleId, saleTitle, className = '', onRemove }: 
       aria-label={isSaved ? `Quitar ${saleTitle} de guardados` : `Guardar venta ${saleTitle}`}
       className={`group flex h-11 w-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-none ${className}`}
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/85 shadow-xs backdrop-blur-md transition duration-150 group-focus-visible:ring-2 group-focus-visible:ring-brand-500 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-white group-active:scale-90">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface/90 shadow-xs backdrop-blur-md transition duration-150 group-focus-visible:ring-2 group-focus-visible:ring-brand-500 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-surface group-active:scale-90 dark:ring-1 dark:ring-line/70">
         <HeartIcon
           key={popKey}
           className={[

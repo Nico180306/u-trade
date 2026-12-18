@@ -62,7 +62,9 @@ export function AppHeader({ user, isPending, sellerPendingCount = 0 }: AppHeader
     <header
       className={[
         'sticky top-0 z-40 pt-[env(safe-area-inset-top)] backdrop-blur-md transition-[background-color,box-shadow] duration-200',
-        scrolled ? 'bg-surface/80 shadow-[0_1px_12px_rgba(15,92,69,0.06)]' : 'bg-canvas/80 shadow-none',
+        scrolled
+          ? 'bg-surface/85 shadow-[0_1px_12px_rgba(15,92,69,0.06)] dark:shadow-[0_1px_16px_rgba(0,0,0,0.45)]'
+          : 'bg-canvas/80 shadow-none',
       ].join(' ')}
     >
       <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-2 px-3 sm:px-4">

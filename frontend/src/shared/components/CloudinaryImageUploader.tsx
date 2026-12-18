@@ -384,7 +384,7 @@ export function CloudinaryImageUploader({
             <div
               role="status"
               aria-live="polite"
-              className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink-900/50 text-sm font-semibold text-white"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-scrim/60 text-sm font-semibold text-white"
             >
               <Spinner size="lg" label={null} />
               {busyText}
@@ -449,7 +449,7 @@ export function CloudinaryImageUploader({
             {isUploading && (
               <div
                 aria-hidden="true"
-                className="absolute inset-0 flex items-center justify-center bg-ink-900/50"
+                className="absolute inset-0 flex items-center justify-center bg-scrim/60"
               >
                 <Spinner size="md" label={null} className="text-white" />
               </div>

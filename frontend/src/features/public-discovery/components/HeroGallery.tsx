@@ -22,7 +22,7 @@ export function HeroGallery({ imageUrl, alt, overlay, topLeft }: HeroGalleryProp
       {imageUrl && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-ink-900/30 to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-scrim/40 to-transparent"
         />
       )}
       {topLeft && <div className="absolute top-5 left-4 sm:top-4">{topLeft}</div>}

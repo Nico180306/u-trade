@@ -55,7 +55,7 @@ export function SuccessHero({ title, subtitle, celebrate = false }: SuccessHeroP
         </div>
         <span
           aria-hidden="true"
-          className="badge-pop absolute right-1 bottom-2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-white ring-4 ring-surface"
+          className="badge-pop absolute right-1 bottom-2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-brand-solid text-white ring-4 ring-surface"
         >
           <CheckIcon className="h-4 w-4" strokeWidth={3} />
         </span>

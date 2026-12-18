@@ -99,7 +99,7 @@ export function AvatarActionSheet({
                 setConfirmingRemove(false)
                 onRemove()
               }}
-              className="h-11 cursor-pointer rounded-2xl bg-feedback-error text-sm font-semibold text-white hover:opacity-90"
+              className="h-11 cursor-pointer rounded-2xl bg-danger-solid text-sm font-semibold text-white hover:opacity-90"
             >
               Quitar
             </button>

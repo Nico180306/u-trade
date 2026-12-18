@@ -32,7 +32,7 @@ export function Sheet({ open, onClose, title, description, footer, dismissible =
       dismissible={dismissible}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-ink-900/40 backdrop-blur-sm" />
+        <Drawer.Overlay className="fixed inset-0 z-50 bg-scrim/45 backdrop-blur-sm dark:bg-scrim/70" />
         <Drawer.Content
           ref={contentRef}
           tabIndex={-1}
@@ -42,7 +42,7 @@ export function Sheet({ open, onClose, title, description, footer, dismissible =
             contentRef.current?.focus({ preventScroll: true })
           }}
           {...(description ? {} : { 'aria-describedby': undefined })}
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-3xl bg-surface shadow-2xl outline-none"
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-3xl bg-surface shadow-2xl outline-none dark:ring-1 dark:ring-line"
         >
           <div className="shrink-0 px-5 pt-2.5 pb-4 select-none">
             <div aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-line" />
@@ -76,7 +76,7 @@ export function Sheet({ open, onClose, title, description, footer, dismissible =
           {footer && (
             <div
               data-vaul-no-drag
-              className="shrink-0 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-10px_20px_-16px_rgba(15,92,69,0.35)]"
+              className="shrink-0 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-10px_20px_-16px_rgba(15,92,69,0.35)] dark:border-t dark:border-line/60 dark:shadow-[0_-10px_20px_-16px_rgba(0,0,0,0.7)]"
             >
               {footer}
             </div>

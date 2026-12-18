@@ -37,7 +37,7 @@ export function Modal({ open, onClose, title, description, children }: ModalProp
 
   return (
     <div
-      className="modal-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-ink-900/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="modal-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-scrim/60 p-0 backdrop-blur-xs sm:items-center sm:p-4 dark:bg-scrim/75"
       onClick={onClose}
     >
       <div
@@ -48,7 +48,7 @@ export function Modal({ open, onClose, title, description, children }: ModalProp
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        className="modal-sheet-in max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 sm:rounded-2xl"
+        className="modal-sheet-in max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 sm:rounded-2xl dark:ring-1 dark:ring-line"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

@@ -63,7 +63,7 @@ export function PickupCodeBlock({
               onClick={onToggleQr}
               aria-expanded={qrVisible}
               aria-label={qrVisible ? `Ocultar QR del código ${publicCode}` : `Ver QR del código ${publicCode}`}
-              className="flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-700 text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
+              className="flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-solid text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]"
             >
               <QrCodeIcon className="h-5 w-5" />
               {qrVisible ? 'Ocultar QR' : 'Ver QR'}
@@ -73,7 +73,7 @@ export function PickupCodeBlock({
               <Link
                 to={qrHref}
                 aria-label={`Ver QR del código ${publicCode}`}
-                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-700 text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-solid text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]"
               >
                 <QrCodeIcon className="h-5 w-5" />
                 Ver QR
@@ -131,7 +131,7 @@ export function PickupCodeBlock({
         <Link
           to={qrHref}
           aria-label={`Ver QR del código ${publicCode}`}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white shadow-soft transition duration-150 hover:bg-brand-900 active:scale-95"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-solid text-white shadow-soft transition duration-150 hover:bg-brand-solid-hover active:scale-95"
         >
           <QrCodeIcon className="h-5 w-5" />
         </Link>

@@ -69,7 +69,7 @@ export function OverflowMenu({ label, items, size = 'md' }: OverflowMenuProps) {
         <div
           id={menuId}
           role="menu"
-          className="card-enter absolute top-11 right-0 z-20 w-52 rounded-2xl bg-surface p-1.5 shadow-[0_8px_32px_rgba(15,92,69,0.18)]"
+          className="card-enter absolute top-11 right-0 z-20 w-52 rounded-2xl bg-surface p-1.5 shadow-[0_8px_32px_rgba(15,92,69,0.18)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.55)] dark:ring-1 dark:ring-line"
         >
           {items.map((item) => {
             const Icon = item.icon

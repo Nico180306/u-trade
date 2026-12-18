@@ -144,8 +144,8 @@ export function BottomNav({
       aria-hidden={keyboardOpen || undefined}
       inert={keyboardOpen}
       className={[
-        'fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-surface/90 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden',
-        'shadow-[0_-4px_24px_rgba(15,92,69,0.08)] transition-transform duration-200 ease-out',
+        'fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-surface/90 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg sm:hidden dark:ring-1 dark:ring-line/70',
+        'shadow-[0_-4px_24px_rgba(15,92,69,0.08)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.5)] transition-transform duration-200 ease-out',
         keyboardOpen ? 'translate-y-full' : 'translate-y-0',
       ].join(' ')}
     >

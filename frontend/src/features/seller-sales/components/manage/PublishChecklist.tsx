@@ -57,7 +57,7 @@ export function PublishChecklist({ steps, publishing, onPublish, notice, error, 
         {steps.map((step) => (
           <li key={step.key} className="flex items-center gap-3">
             {step.done ? (
-              <span className="check-pop flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white">
+              <span className="check-pop flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-solid text-white">
                 <CheckIcon aria-hidden="true" className="h-4 w-4" />
               </span>
             ) : (
@@ -84,7 +84,7 @@ export function PublishChecklist({ steps, publishing, onPublish, notice, error, 
         }}
         className={[
           'mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl text-base font-semibold transition duration-150',
-          ready ? 'cursor-pointer bg-brand-700 text-white hover:bg-brand-900 active:scale-[0.98]' : 'cursor-not-allowed bg-line text-ink-500',
+          ready ? 'cursor-pointer bg-brand-solid text-white hover:bg-brand-solid-hover active:scale-[0.98]' : 'cursor-not-allowed bg-line text-ink-500',
           publishing ? 'cursor-wait' : '',
         ].join(' ')}
       >

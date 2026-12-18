@@ -43,23 +43,23 @@ export function BootstrapCheckPage() {
       <BackButton to="/" label="Inicio" ariaLabel="Volver al inicio" />
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-bold tracking-tight text-slate-950">
+          <h1 className="text-xl font-bold tracking-tight text-ink-900">
             Verificación de Bootstrap
           </h1>
           <Badge variant={isOnline ? 'success' : 'warning'}>
             {isOnline ? 'En línea' : 'Sin conexión'}
           </Badge>
         </div>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-ink-700">
           Diagnóstico de salud del backend, hora del servidor en Ecuador, cookie CSRF y
           persistencia de sesión Django.
         </p>
       </div>
 
       {/* Health check */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-slate-900">1. Salud API (/api/v1/health/)</h2>
+          <h2 className="text-base font-bold text-ink-900">1. Salud API (/api/v1/health/)</h2>
           <Button
             variant="ghost"
             size="md"
@@ -81,22 +81,22 @@ export function BootstrapCheckPage() {
             <Alert variant="error">{getErrorMessage(healthQuery.error)}</Alert>
           ) : (
             <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-              <div className="rounded-xl bg-slate-50 p-3">
-                <dt className="text-xs font-medium text-slate-500">Estado API</dt>
-                <dd className="mt-1 font-semibold text-emerald-700">{healthQuery.data.status}</dd>
+              <div className="rounded-xl bg-canvas p-3">
+                <dt className="text-xs font-medium text-ink-500">Estado API</dt>
+                <dd className="mt-1 font-semibold text-feedback-success">{healthQuery.data.status}</dd>
               </div>
-              <div className="rounded-xl bg-slate-50 p-3">
-                <dt className="text-xs font-medium text-slate-500">Base de datos</dt>
-                <dd className="mt-1 font-semibold text-slate-900">{healthQuery.data.database}</dd>
+              <div className="rounded-xl bg-canvas p-3">
+                <dt className="text-xs font-medium text-ink-500">Base de datos</dt>
+                <dd className="mt-1 font-semibold text-ink-900">{healthQuery.data.database}</dd>
               </div>
-              <div className="rounded-xl bg-slate-50 p-3 sm:col-span-2">
-                <dt className="text-xs font-medium text-slate-500">
+              <div className="rounded-xl bg-canvas p-3 sm:col-span-2">
+                <dt className="text-xs font-medium text-ink-500">
                   Hora del servidor (America/Guayaquil, UTC-5)
                 </dt>
-                <dd className="mt-1 font-semibold text-slate-900">
+                <dd className="mt-1 font-semibold text-ink-900">
                   {formatEcuadorDateTimeWithSeconds(healthQuery.data.server_time)}
                 </dd>
-                <p className="mt-1 font-mono text-xs text-slate-500">
+                <p className="mt-1 font-mono text-xs text-ink-500">
                   UTC: {healthQuery.data.server_time}
                 </p>
               </div>
@@ -106,15 +106,15 @@ export function BootstrapCheckPage() {
       </section>
 
       {/* Cookie CSRF */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-slate-900">2. Cookie CSRF (/api/v1/auth/csrf/)</h2>
+          <h2 className="text-base font-bold text-ink-900">2. Cookie CSRF (/api/v1/auth/csrf/)</h2>
           <Badge variant={currentCsrf ? 'success' : 'warning'}>
             {currentCsrf ? 'Cookie csrftoken presente' : 'Cookie ausente'}
           </Badge>
         </div>
 
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-ink-700">
           {currentCsrf
             ? `Prefijo visible: ${currentCsrf.slice(0, 8)}… (se envía automáticamente en X-CSRFToken).`
             : 'No se detectó la cookie csrftoken todavía. Asegúrate de que el backend esté activo vía proxy /api.'}
@@ -139,9 +139,9 @@ export function BootstrapCheckPage() {
       </section>
 
       {/* Persistencia de sesión */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-base font-bold text-ink-900">
             3. Sesión persistente (/api/v1/auth/me/)
           </h2>
           {userQuery.isPending ? (
@@ -157,16 +157,16 @@ export function BootstrapCheckPage() {
           {userQuery.isError ? (
             <Alert variant="error">{getErrorMessage(userQuery.error)}</Alert>
           ) : userQuery.data ? (
-            <div className="rounded-xl bg-emerald-50/70 p-3 text-emerald-950">
+            <div className="rounded-xl bg-brand-50 p-3 text-brand-900">
               <p className="font-semibold">{userQuery.data.full_name || 'Sin nombre registrado'}</p>
-              <p className="text-xs text-emerald-800">{userQuery.data.email}</p>
-              <p className="mt-1 text-xs text-emerald-700">
+              <p className="text-xs text-brand-700">{userQuery.data.email}</p>
+              <p className="mt-1 text-xs text-ink-700">
                 Recarga la página para comprobar que la cookie HttpOnly <code>sessionid</code>{' '}
                 mantiene tu sesión activa sin usar <code>localStorage</code>.
               </p>
             </div>
           ) : (
-            <p className="text-slate-600">
+            <p className="text-ink-700">
               No hay sesión activa. Inicia sesión y luego recarga la página para validar la
               persistencia por cookies.
             </p>
@@ -209,14 +209,14 @@ export function BootstrapCheckPage() {
         </div>
       </section>
       {/* Spike QR móvil */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <section className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-base font-bold text-ink-900">
             4. Spike físico de Escáner QR (/spike-qr)
           </h2>
           <Badge variant="info">Diagnóstico cámara</Badge>
         </div>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-ink-700">
           Prueba la cámara trasera, el motor nativo <code>BarcodeDetector</code> vs fallback{' '}
           <code>qr-scanner</code>, la latencia de detección en ms y la entrada manual de respaldo
           en Safari iOS y Chrome Android sobre HTTPS.
@@ -224,7 +224,7 @@ export function BootstrapCheckPage() {
         <div className="mt-4">
           <Link
             to="/spike-qr"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-900"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-solid px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-solid-hover"
           >
             Abrir diagnóstico de escáner QR (/spike-qr)
           </Link>

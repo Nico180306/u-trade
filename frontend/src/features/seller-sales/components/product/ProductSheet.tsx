@@ -285,7 +285,7 @@ function ProductForm({
         />
         <span
           aria-hidden="true"
-          className="relative h-7 w-12 shrink-0 rounded-full bg-line-strong transition-colors duration-200 peer-checked:bg-brand-700 after:absolute after:top-0.5 after:left-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow-xs after:transition-transform after:duration-200 peer-checked:after:translate-x-5"
+          className="relative h-7 w-12 shrink-0 rounded-full bg-line-strong transition-colors duration-200 peer-checked:bg-brand-solid after:absolute after:top-0.5 after:left-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow-xs after:transition-transform after:duration-200 peer-checked:after:translate-x-5"
         />
       </label>
 
@@ -348,7 +348,7 @@ export function ProductSheet({
         <button
           type="button"
           onClick={discard}
-          className="h-12 cursor-pointer rounded-2xl bg-feedback-error text-sm font-semibold text-white hover:opacity-90"
+          className="h-12 cursor-pointer rounded-2xl bg-danger-solid text-sm font-semibold text-white hover:opacity-90"
         >
           Salir
         </button>
@@ -367,7 +367,7 @@ export function ProductSheet({
         className={[
           'flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl text-base font-semibold transition duration-150',
           canSave || isSubmitting
-            ? 'cursor-pointer bg-brand-700 text-white hover:bg-brand-900 active:scale-[0.98]'
+            ? 'cursor-pointer bg-brand-solid text-white hover:bg-brand-solid-hover active:scale-[0.98]'
             : 'cursor-not-allowed bg-line text-ink-500',
           isSubmitting ? 'cursor-wait' : '',
         ].join(' ')}

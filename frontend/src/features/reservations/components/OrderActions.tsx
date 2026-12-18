@@ -8,7 +8,7 @@ export interface OrderActionsProps {
 }
 
 const PRIMARY =
-  'flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-brand-700 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]'
+  'flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-brand-solid text-base font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]'
 const GHOST =
   'flex h-12 w-full items-center justify-center rounded-2xl text-[15px] font-semibold text-brand-700 transition duration-150 hover:bg-brand-50 active:scale-[0.98]'
 

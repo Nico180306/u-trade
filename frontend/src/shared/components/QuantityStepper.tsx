@@ -32,7 +32,7 @@ export function QuantityStepper({ value, min, max, itemName, disabled = false, o
         onClick={() => onChange(value + 1)}
         disabled={disabled || value >= max}
         aria-label={`Agregar una unidad de ${itemName}`}
-        className={`${circleClass} bg-brand-700 text-white hover:bg-brand-900 disabled:bg-line disabled:text-ink-500`}
+        className={`${circleClass} bg-brand-solid text-white hover:bg-brand-solid-hover disabled:bg-line disabled:text-ink-500`}
       >
         <PlusIcon className="h-4 w-4" />
       </button>

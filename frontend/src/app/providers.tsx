@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { fetchCsrfCookie } from '../api/client'
 import { AUTH_QUERY_KEYS } from '../features/auth/hooks'
+import { ThemeProvider } from '../shared/theme'
 
 export interface AppProvidersProps {
   children: ReactNode
@@ -39,5 +40,9 @@ export function AppProviders({ children }: AppProvidersProps) {
     return () => window.removeEventListener('online', handleOnline)
   }, [queryClient])
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  return (
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    </ThemeProvider>
+  )
 }

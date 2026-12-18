@@ -81,7 +81,7 @@ export function PublicSaleDetailPage() {
             </p>
             <Link
               to="/"
-              className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white"
+              className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-solid px-4 text-sm font-semibold text-white hover:bg-brand-solid-hover"
             >
               Volver a Ventas de hoy
             </Link>

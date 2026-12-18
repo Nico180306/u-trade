@@ -86,7 +86,7 @@ export function SellerPushPromptCard({ hasActiveSale }: SellerPushPromptCardProp
           type="button"
           onClick={() => void handleEnable()}
           disabled={enableMutation.isPending}
-          className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-3.5 text-[13px] font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98] motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-brand-solid px-3.5 text-[13px] font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98] motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60"
         >
           {enableMutation.isPending && <Spinner size="sm" label={null} />}
           Activar

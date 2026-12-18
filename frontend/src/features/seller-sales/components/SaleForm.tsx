@@ -499,7 +499,7 @@ export function SaleForm({
                   key={option.value}
                   className={[
                     'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-500',
-                    checked ? 'bg-brand-700 text-white' : 'bg-surface text-ink-700 ring-1 ring-line-strong hover:bg-canvas',
+                    checked ? 'bg-brand-solid text-white' : 'bg-surface text-ink-700 ring-1 ring-line-strong hover:bg-canvas',
                     fieldsDisabled ? 'cursor-not-allowed opacity-60' : '',
                   ].join(' ')}
                 >
@@ -541,7 +541,7 @@ export function SaleForm({
               }}
               className={[
                 'flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-base font-semibold transition duration-150 active:scale-[0.98]',
-                isFormValid || isSubmitting ? 'bg-brand-700 text-white hover:bg-brand-900' : 'bg-line text-ink-500',
+                isFormValid || isSubmitting ? 'bg-brand-solid text-white hover:bg-brand-solid-hover' : 'bg-line text-ink-500',
                 isSubmitting ? 'cursor-wait' : '',
               ].join(' ')}
             >
