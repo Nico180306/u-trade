@@ -24,9 +24,7 @@ export function ProfileHero({ fullName, email, isEmailVerified, isSeller, isStaf
       subtitle={email}
       leading={
         avatar ?? (
-          <span className="rounded-full ring-4 ring-white">
-            <SellerAvatar ventureName={displayName} logoUrl={null} size="xl" />
-          </span>
+          <SellerAvatar ventureName={displayName} logoUrl={null} size="xl" frame="hero-lg" />
         )
       }
     >

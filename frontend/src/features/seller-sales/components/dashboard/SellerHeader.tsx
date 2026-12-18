@@ -14,11 +14,7 @@ export function SellerHeader({ ventureName, logoUrl }: SellerHeaderProps) {
     <PageHero
       title="Mis ventas"
       subtitle={ventureName}
-      leading={
-        <span className="block rounded-full ring-2 ring-white">
-          <SellerAvatar ventureName={ventureName} logoUrl={logoUrl} size="md" />
-        </span>
-      }
+      leading={<SellerAvatar ventureName={ventureName} logoUrl={logoUrl} size="md" frame="hero" />}
       actions={
         <Link
           to="/seller/profile"

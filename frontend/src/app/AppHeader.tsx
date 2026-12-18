@@ -5,6 +5,9 @@ import { useProfilePhoto } from '../features/auth/components/avatar/profilePhoto
 import { Skeleton } from '../shared/components'
 import { Avatar } from '../shared/components/Avatar'
 import { buttonClassName } from '../shared/components/buttonClassName'
+import { Icon } from '../shared/components/Icon'
+import { CircleHalf } from '../shared/components/icons'
+import { useTheme } from '../shared/theme'
 import { HeaderAction } from './HeaderAction'
 import { StatusDot } from './StatusDot'
 
@@ -48,6 +51,9 @@ export function AppHeader({ user, isPending, sellerPendingCount = 0 }: AppHeader
   const scrolled = useScrolledPastTop()
   const { pathname } = useLocation()
   const hasSignedIn = useDeviceHasSignedIn()
+  const { resolvedTheme, setPreference } = useTheme()
+  const isDark = resolvedTheme === 'dark'
+  const themeToggleLabel = isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
   // /profile sin sesión (user === null) ya muestra su tarjeta con acceso; con error se deja.
   const hideAuthButton = AUTH_PATHS.has(pathname) || (pathname === '/profile' && user === null)
   const primaryAuthTo = hasSignedIn ? '/login' : '/register'
@@ -58,10 +64,30 @@ export function AppHeader({ user, isPending, sellerPendingCount = 0 }: AppHeader
   // Misma foto que el perfil: lee user.avatar_url del backend y comparte la vista previa optimista.
   const profilePhoto = useProfilePhoto(user?.id, user?.avatar_url)
 
+  const themeToggleButton = (
+    <button
+      type="button"
+      onClick={() => setPreference(resolvedTheme === 'dark' ? 'light' : 'dark')}
+      aria-label={themeToggleLabel}
+      title={themeToggleLabel}
+      className="inline-flex h-10 w-10 min-h-[40px] min-w-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-line/80 bg-surface/90 text-ink-700 transition-[background-color,border-color,color,transform] duration-150 hover:border-brand-500/40 hover:bg-brand-50 hover:text-brand-700 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 motion-reduce:transition-none motion-reduce:active:scale-100"
+    >
+      <Icon
+        icon={CircleHalf}
+        size="md"
+        weight="fill"
+        className={[
+          'transition-transform duration-200 motion-reduce:transition-none',
+          isDark ? 'rotate-180' : '',
+        ].join(' ')}
+      />
+    </button>
+  )
+
   return (
     <header
       className={[
-        'sticky top-0 z-40 pt-[env(safe-area-inset-top)] backdrop-blur-md transition-[background-color,box-shadow] duration-200',
+        'sticky top-0 z-40 pt-[env(safe-area-inset-top)] backdrop-blur-md transition-[background-color,box-shadow] duration-200 motion-reduce:transition-none',
         scrolled
           ? 'bg-surface/85 shadow-[0_1px_12px_rgba(15,92,69,0.06)] dark:shadow-[0_1px_16px_rgba(0,0,0,0.45)]'
           : 'bg-canvas/80 shadow-none',
@@ -71,7 +97,7 @@ export function AppHeader({ user, isPending, sellerPendingCount = 0 }: AppHeader
         <Link
           to="/"
           aria-label="U-Trade, ir al inicio"
-          className="-ml-1 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-1 transition duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+          className="-ml-1 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-1 transition duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500 motion-reduce:transition-none"
         >
           {/* Logo sin cambios: mismo archivo y proporción; solo cambia su contenedor. */}
           <img
@@ -85,7 +111,7 @@ export function AppHeader({ user, isPending, sellerPendingCount = 0 }: AppHeader
           <span className="font-display text-[17px] font-bold tracking-tight text-ink-900">U-Trade</span>
         </Link>
 
-        <nav aria-label="Navegación principal" className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+        <nav aria-label="Navegación principal" className="flex min-w-0 items-center gap-1.5">
           {showStatusDot && <StatusDot />}
 
           {/* Computadora: Favoritos también para invitados (se guardan en el dispositivo). */}
@@ -103,15 +129,13 @@ export function AppHeader({ user, isPending, sellerPendingCount = 0 }: AppHeader
           </NavLink>
 
           {isPending ? (
-            <Skeleton className="h-10 w-10 rounded-full sm:h-11 sm:w-24 sm:rounded-xl" />
+            <>
+              {themeToggleButton}
+              <Skeleton className="h-10 w-10 rounded-full sm:h-11 sm:w-24 sm:rounded-xl" />
+            </>
           ) : user ? (
             <>
-              {/* Celular: solo el avatar (el resto vive en la barra inferior). */}
-              <HeaderAction to="/profile" ariaLabel={`Ir a tu perfil, ${displayName}`} className="sm:hidden">
-                <Avatar src={profilePhoto} name={displayName} size="xs" loading="eager" />
-              </HeaderAction>
-
-              {/* Computadora: enlaces de texto, como antes. */}
+              {/* Computadora: enlaces de texto antes del selector rápido de tema y del avatar. */}
               <div className="hidden items-center gap-1.5 sm:flex">
                 {user.is_seller && (
                   <NavLink
@@ -144,27 +168,41 @@ export function AppHeader({ user, isPending, sellerPendingCount = 0 }: AppHeader
                 >
                   Mis pedidos
                 </NavLink>
-                <NavLink
-                  to="/profile"
-                  className={({ isActive }) =>
-                    [
-                      'inline-flex min-h-11 max-w-[160px] items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-semibold transition-colors',
-                      isActive ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-100' : 'bg-canvas text-ink-900 hover:bg-brand-50',
-                    ].join(' ')
-                  }
-                >
-                  <Avatar src={profilePhoto} name={displayName} size="xs" loading="eager" />
-                  <span className="truncate">{displayName}</span>
-                </NavLink>
               </div>
+
+              {themeToggleButton}
+
+              {/* Celular: solo el avatar (el resto vive en la barra inferior). */}
+              <HeaderAction to="/profile" ariaLabel={`Ir a tu perfil, ${displayName}`} className="sm:hidden">
+                <Avatar src={profilePhoto} name={displayName} size="xs" loading="eager" />
+              </HeaderAction>
+
+              {/* Computadora: píldora con avatar y nombre. */}
+              <NavLink
+                to="/profile"
+                className={({ isActive }) =>
+                  [
+                    'hidden min-h-11 min-w-0 max-w-[160px] items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-semibold transition-colors sm:inline-flex',
+                    isActive ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-100' : 'bg-canvas text-ink-900 hover:bg-brand-50',
+                  ].join(' ')
+                }
+              >
+                <Avatar src={profilePhoto} name={displayName} size="xs" loading="eager" />
+                <span className="truncate">{displayName}</span>
+              </NavLink>
             </>
-          ) : hideAuthButton ? null : (
-            <Link
-              to={primaryAuthTo}
-              className={buttonClassName({ size: 'md', className: 'shrink-0 whitespace-nowrap rounded-2xl' })}
-            >
-              {primaryAuthLabel}
-            </Link>
+          ) : (
+            <>
+              {themeToggleButton}
+              {!hideAuthButton && (
+                <Link
+                  to={primaryAuthTo}
+                  className={buttonClassName({ size: 'md', className: 'shrink-0 whitespace-nowrap rounded-2xl' })}
+                >
+                  {primaryAuthLabel}
+                </Link>
+              )}
+            </>
           )}
         </nav>
       </div>
