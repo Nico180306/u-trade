@@ -584,3 +584,6 @@ export function BellIcon(props: IconProps) {
     </IconBase>
   )
 }
+
+// Ícono de Phosphor (mitad claro / mitad oscuro) para el botón rápido de apariencia en AppHeader.
+export { CircleHalf } from '@phosphor-icons/react'
