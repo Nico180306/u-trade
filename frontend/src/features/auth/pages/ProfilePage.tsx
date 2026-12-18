@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuthModal } from '../../../app/authModalContext'
 import { Alert, BottomSheet, Button, Sheet, Skeleton } from '../../../shared/components'
 import {
+  BellIcon,
   EyeIcon,
   HelpCircleIcon,
   LockIcon,
@@ -17,6 +18,7 @@ import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage, getFieldErrors } from '../../../shared/utils/errorMessages'
 import { normalizeEcuadorMobile, validateEcuadorMobile } from '../../../shared/utils/phone'
 import { useMyPenalties } from '../../penalties/api'
+import { PushNotificationsSheet } from '../../notifications'
 import { StrikesPanel } from '../../penalties/components/StrikesPanel'
 import { useMyReservations } from '../../reservations/api'
 import { BuyerEmailVerificationModal } from '../../seller-onboarding/components/BuyerEmailVerificationModal'
@@ -43,7 +45,7 @@ import { AvatarUploader } from '../components/avatar/AvatarUploader'
 import { notify } from '../../../shared/lib/notify'
 import { Spinner } from '../../../shared/components/Spinner'
 
-type ProfileSheet = 'personal' | 'strikes' | 'security' | 'verification' | null
+type ProfileSheet = 'personal' | 'notifications' | 'strikes' | 'security' | 'verification' | null
 
 const PERSONAL_FORM_ID = 'profile-personal-form'
 const PASSWORD_FORM_ID = 'profile-password-form'
@@ -246,6 +248,12 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
             onClick={() => setOpenSheet('personal')}
           />
           <SettingsRow
+            icon={BellIcon}
+            title="Notificaciones"
+            subtitle="Alertas de ventas activas y reservas"
+            onClick={() => setOpenSheet('notifications')}
+          />
+          <SettingsRow
             icon={ShieldAlertIcon}
             title="Strikes y disputas"
             subtitle={
@@ -338,6 +346,12 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
           onSubmit={handleProfileSubmit}
         />
       </BottomSheet>
+
+      <PushNotificationsSheet
+        open={openSheet === 'notifications'}
+        onClose={() => setOpenSheet(null)}
+        isSeller={user.is_seller}
+      />
 
       <Sheet open={openSheet === 'strikes'} onClose={() => setOpenSheet(null)} title="Strikes y disputas">
         <StrikesPanel />

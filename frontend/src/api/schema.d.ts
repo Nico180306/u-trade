@@ -247,6 +247,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/push/config/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Configuración pública de Web Push (VAPID).
+         * @description Devuelve si Web Push está habilitado y la llave pública VAPID (nunca la privada).
+         */
+        get: operations["notifications_push_config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/push/preferences/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtiene las preferencias Web Push del usuario actual.
+         * @description Consulta y actualiza las preferencias push del usuario autenticado.
+         */
+        get: operations["notifications_push_preferences_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Actualiza las preferencias Web Push en todas las suscripciones del usuario.
+         * @description Consulta y actualiza las preferencias push del usuario autenticado.
+         */
+        patch: operations["notifications_push_preferences_update"];
+        trace?: never;
+    };
+    "/api/v1/notifications/push/subscriptions/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registra o reasigna una suscripción Web Push para este dispositivo.
+         * @description Registra/actualiza o elimina una suscripción Web Push de un dispositivo.
+         */
+        post: operations["notifications_push_subscriptions_upsert"];
+        /**
+         * Elimina la suscripción Web Push del dispositivo actual (idempotente).
+         * @description Registra/actualiza o elimina una suscripción Web Push de un dispositivo.
+         */
+        delete: operations["notifications_push_subscriptions_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/penalties/{id}/dispute/": {
         parameters: {
             query?: never;
@@ -1004,6 +1072,10 @@ export interface components {
             avatar_url?: string | null;
             avatar_public_id?: string | null;
         };
+        PatchedPushPreferencesUpdateRequest: {
+            notify_new_reservations?: boolean;
+            notify_active_sales?: boolean;
+        };
         /**
          * @description Incluye initial_stock y available_stock para que, en una venta publicada, el servicio
          *     responda STOCK_EDIT_REQUIRES_DELTA en lugar de ignorarlos en silencio.
@@ -1194,6 +1266,38 @@ export interface components {
          * @enum {string}
          */
         PurposeEnum: "BUYER_EMAIL" | "UISEK_SELLER";
+        PushConfig: {
+            enabled: boolean;
+            public_key: string;
+        };
+        PushPreferences: {
+            notify_new_reservations: boolean;
+            notify_active_sales: boolean;
+            active_subscriptions_count: number;
+        };
+        PushSubscription: {
+            /** Format: uuid */
+            id: string;
+            endpoint: string;
+            notify_new_reservations: boolean;
+            notify_active_sales: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PushSubscriptionCreateRequest: {
+            endpoint: string;
+            keys: components["schemas"]["PushSubscriptionKeysRequest"];
+            /** @default  */
+            user_agent: string;
+            notify_new_reservations?: boolean;
+            notify_active_sales?: boolean;
+        };
+        PushSubscriptionKeysRequest: {
+            p256dh: string;
+            auth: string;
+        };
         RegisterRequest: {
             /** Format: email */
             email: string;
@@ -2296,6 +2400,183 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notifications_push_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushConfig"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notifications_push_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushPreferences"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notifications_push_preferences_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPushPreferencesUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushPreferences"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notifications_push_subscriptions_upsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionCreateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscription"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscription"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notifications_push_subscriptions_delete: {
+        parameters: {
+            query?: {
+                /** @description Endpoint de la suscripción a eliminar (alternativa al cuerpo JSON). */
+                endpoint?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

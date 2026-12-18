@@ -6,6 +6,7 @@ import { QrCodeIcon } from '../../../shared/components/icons'
 import { usePageTitle } from '../../../shared/hooks/usePageTitle'
 import { getErrorMessage } from '../../../shared/utils/errorMessages'
 import { useHealth } from '../../auth/hooks'
+import { SellerPushPromptCard } from '../../notifications'
 import { PickupQrScannerModal } from '../../qr-validation'
 import { useMySellerProfile } from '../../seller-onboarding/api'
 import { useDuplicateSellerSale, useSellerSales, type Sale } from '../api'
@@ -66,6 +67,10 @@ export function SellerSalesPage() {
       sales.find((sale) => sale.status === 'PUBLISHED' && sale.phase === 'ACTIVE') ??
       sales.find((sale) => sale.status === 'PUBLISHED' && sale.phase === 'RECONCILING') ??
       null,
+    [sales],
+  )
+  const hasActiveSale = useMemo(
+    () => sales.some((sale) => sale.status === 'PUBLISHED' && sale.phase === 'ACTIVE'),
     [sales],
   )
   const filteredSales = useMemo(
@@ -167,6 +172,8 @@ export function SellerSalesPage() {
           </button>
         </section>
       )}
+
+      <SellerPushPromptCard hasActiveSale={hasActiveSale} />
 
       {salesQuery.isPending ? (
         <SalesSkeleton />

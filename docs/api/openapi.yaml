@@ -487,6 +487,154 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+  /api/v1/notifications/push/config/:
+    get:
+      operationId: notifications_push_config
+      description: Devuelve si Web Push está habilitado y la llave pública VAPID (nunca
+        la privada).
+      summary: Configuración pública de Web Push (VAPID).
+      tags:
+      - notifications
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushConfig'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/notifications/push/preferences/:
+    get:
+      operationId: notifications_push_preferences_get
+      description: Consulta y actualiza las preferencias push del usuario autenticado.
+      summary: Obtiene las preferencias Web Push del usuario actual.
+      tags:
+      - notifications
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushPreferences'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    patch:
+      operationId: notifications_push_preferences_update
+      description: Consulta y actualiza las preferencias push del usuario autenticado.
+      summary: Actualiza las preferencias Web Push en todas las suscripciones del
+        usuario.
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPushPreferencesUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushPreferences'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/notifications/push/subscriptions/:
+    post:
+      operationId: notifications_push_subscriptions_upsert
+      description: Registra/actualiza o elimina una suscripción Web Push de un dispositivo.
+      summary: Registra o reasigna una suscripción Web Push para este dispositivo.
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushSubscriptionCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushSubscription'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushSubscription'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    delete:
+      operationId: notifications_push_subscriptions_delete
+      description: Registra/actualiza o elimina una suscripción Web Push de un dispositivo.
+      summary: Elimina la suscripción Web Push del dispositivo actual (idempotente).
+      parameters:
+      - in: query
+        name: endpoint
+        schema:
+          type: string
+        description: Endpoint de la suscripción a eliminar (alternativa al cuerpo
+          JSON).
+      tags:
+      - notifications
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/penalties/{id}/dispute/:
     post:
       operationId: penalties_dispute_create
@@ -2376,6 +2524,13 @@ components:
           type: string
           nullable: true
           maxLength: 255
+    PatchedPushPreferencesUpdateRequest:
+      type: object
+      properties:
+        notify_new_reservations:
+          type: boolean
+        notify_active_sales:
+          type: boolean
     PatchedSaleItemUpdateRequest:
       type: object
       description: |-
@@ -2886,6 +3041,89 @@ components:
       description: |-
         * `BUYER_EMAIL` - Correo personal del comprador
         * `UISEK_SELLER` - Correo institucional del vendedor
+    PushConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        public_key:
+          type: string
+      required:
+      - enabled
+      - public_key
+    PushPreferences:
+      type: object
+      properties:
+        notify_new_reservations:
+          type: boolean
+        notify_active_sales:
+          type: boolean
+        active_subscriptions_count:
+          type: integer
+          minimum: 0
+      required:
+      - active_subscriptions_count
+      - notify_active_sales
+      - notify_new_reservations
+    PushSubscription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        endpoint:
+          type: string
+        notify_new_reservations:
+          type: boolean
+        notify_active_sales:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - endpoint
+      - id
+      - notify_active_sales
+      - notify_new_reservations
+      - updated_at
+    PushSubscriptionCreateRequest:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          minLength: 1
+          maxLength: 500
+        keys:
+          $ref: '#/components/schemas/PushSubscriptionKeysRequest'
+        user_agent:
+          type: string
+          default: ''
+          maxLength: 255
+        notify_new_reservations:
+          type: boolean
+        notify_active_sales:
+          type: boolean
+      required:
+      - endpoint
+      - keys
+    PushSubscriptionKeysRequest:
+      type: object
+      properties:
+        p256dh:
+          type: string
+          minLength: 1
+          maxLength: 255
+        auth:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+      - auth
+      - p256dh
     RegisterRequest:
       type: object
       properties:
