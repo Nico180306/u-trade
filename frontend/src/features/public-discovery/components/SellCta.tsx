@@ -24,7 +24,7 @@ export function SellCta({ onCreateSale, isSeller = false }: SellCtaProps) {
   return (
     <section
       aria-labelledby="sell-cta-title"
-      className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-brand-950 to-brand-800 p-5 pr-24 text-white"
+      className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-brand-950 to-brand-800 p-5 pr-24 text-white dark:from-[#0b2b21] dark:to-[#134c3a]"
     >
       <div
         aria-hidden="true"
@@ -43,10 +43,10 @@ export function SellCta({ onCreateSale, isSeller = false }: SellCtaProps) {
       <button
         type="button"
         onClick={onCreateSale}
-        className="mt-4 inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-white pr-2 pl-4 text-[15px] font-semibold text-brand-950 transition duration-150 hover:bg-brand-50 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-950"
+        className="mt-4 inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-white pr-2 pl-4 text-[15px] font-semibold text-[#0f3d2e] transition duration-150 hover:bg-[#eef8f4] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f3d2e]"
       >
         {isSeller ? 'Nueva venta' : 'Empezar a vender'}
-        <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-950 text-white">
+        <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0f3d2e] text-white">
           <ArrowRightIcon className="h-3.5 w-3.5" />
         </span>
       </button>

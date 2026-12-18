@@ -65,7 +65,7 @@ function SwitchRow({
         <span
           aria-hidden="true"
           className={`relative inline-flex h-7 w-12 items-center rounded-full p-1 transition-colors duration-150 motion-reduce:transition-none ${
-            checked ? 'bg-brand-700' : 'bg-line-strong/45'
+            checked ? 'bg-brand-solid' : 'bg-line-strong/45'
           }`}
         >
           <span

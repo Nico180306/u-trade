@@ -595,7 +595,7 @@ export function SellerSaleDetailPage() {
               aria-busy={cancelMutation.isPending || undefined}
               disabled={cancelMutation.isPending}
               onClick={handleConfirmCancel}
-              className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-feedback-error text-sm font-semibold text-white hover:opacity-90 disabled:cursor-wait"
+              className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-danger-solid text-sm font-semibold text-white hover:opacity-90 disabled:cursor-wait"
             >
               {cancelMutation.isPending && (
                 <Spinner size="sm" label={null} />

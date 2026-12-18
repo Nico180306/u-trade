@@ -142,7 +142,7 @@ export function ActiveSaleCard({
           <button
             type="button"
             onClick={onScanQr}
-            className="flex h-12 w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-brand-700 px-3 text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
+            className="flex h-12 w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-brand-solid px-3 text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]"
           >
             <QrCodeIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
             Escanear QR
@@ -153,7 +153,7 @@ export function ActiveSaleCard({
           className={
             canScanQr
               ? 'flex h-12 w-full items-center justify-center gap-1 rounded-2xl border border-brand-700/20 bg-brand-50/70 px-3 text-[15px] font-semibold text-brand-700 transition duration-150 hover:bg-brand-50 active:scale-[0.98]'
-              : 'flex h-12 w-full items-center justify-center gap-1 rounded-2xl bg-brand-700 text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]'
+              : 'flex h-12 w-full items-center justify-center gap-1 rounded-2xl bg-brand-solid text-[15px] font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]'
           }
         >
           Gestionar

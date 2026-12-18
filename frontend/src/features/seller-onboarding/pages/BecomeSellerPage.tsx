@@ -53,7 +53,7 @@ function SellerOnboardingGuide() {
         >
           <span
             aria-hidden="true"
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-solid text-xs font-bold text-white"
           >
             1
           </span>
@@ -270,7 +270,7 @@ function StepUisekVerification({ defaultEmail }: StepUisekVerificationProps) {
               type="submit"
               disabled={!isEmailValid || requestUisekOtpMutation.isPending || isRateLimited}
               aria-busy={requestUisekOtpMutation.isPending || undefined}
-              className="flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-700 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100"
+              className="flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-solid text-base font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100"
             >
               {requestUisekOtpMutation.isPending ? (
                 <>

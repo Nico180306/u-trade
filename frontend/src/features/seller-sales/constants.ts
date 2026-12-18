@@ -38,7 +38,7 @@ export function getSalePhaseBadgeMeta(
     return {
       label: 'Borrador',
       variant: 'warning',
-      dotClass: 'bg-amber-600',
+      dotClass: 'bg-amber-600 dark:bg-amber-400',
       description: 'Solo visible para ti. Agrega al menos un producto antes de publicar.',
     }
   }
@@ -47,7 +47,7 @@ export function getSalePhaseBadgeMeta(
     return {
       label: 'Cancelada',
       variant: 'danger',
-      dotClass: 'bg-rose-600',
+      dotClass: 'bg-rose-600 dark:bg-rose-400',
       description: 'Esta venta fue cancelada y ya no admite cambios ni reservas.',
     }
   }
@@ -71,7 +71,7 @@ export function getSalePhaseBadgeMeta(
       return {
         label: 'Conciliación (2 h)',
         variant: 'warning',
-        dotClass: 'bg-amber-600',
+        dotClass: 'bg-amber-600 dark:bg-amber-400',
         description:
           'Cerrada al público. Ventana de 2 horas para conciliar entregas antes del cierre final.',
       }

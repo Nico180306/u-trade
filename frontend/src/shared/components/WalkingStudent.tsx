@@ -32,7 +32,7 @@ export function WalkingStudent({ className, pose = 'walk' }: WalkingStudentProps
         <circle cx="25" cy="13" r="7.5" className="fill-[#f2c49b]" />
         <path
           d="M17.6 12.2A7.5 7.5 0 0 1 32.4 11.6C28.5 11.8 25.5 10.4 23.6 8.2 22.4 10.6 20.4 12 17.6 12.2Z"
-          className="fill-ink-900"
+          className="fill-[#202b2a]"
         />
         <line
           x1="24"

@@ -10,7 +10,7 @@ export function SellCtaCard({ isUisekVerified }: SellCtaCardProps) {
   return (
     <section aria-labelledby="sell-cta-heading" className="rounded-3xl bg-linear-to-b from-brand-50 to-surface p-5 shadow-soft">
       <div className="flex items-start gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-solid text-white">
           <StoreIcon aria-hidden="true" className="h-6 w-6" />
         </span>
         <div className="min-w-0">
@@ -30,7 +30,7 @@ export function SellCtaCard({ isUisekVerified }: SellCtaCardProps) {
       </p>
       <Link
         to="/become-seller"
-        className="mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-brand-700 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
+        className="mt-4 flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-brand-solid text-base font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]"
       >
         Quiero vender
         <ArrowRightIcon aria-hidden="true" className="h-5 w-5" />

@@ -142,7 +142,7 @@ export function ProductCard({ item, quantity, min, max, disabled, onQuantityChan
               }}
               disabled={disabled || isSoldOut}
               aria-label={`Agregar ${item.name}`}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-brand-700 px-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-brand-solid px-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100"
             >
               {!isSoldOut && <PlusIcon className="h-4 w-4" />}
               {isSoldOut ? 'Agotado' : 'Agregar'}

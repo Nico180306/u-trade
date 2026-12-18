@@ -52,7 +52,7 @@ export function ProductsSection({ count, editable, hint, onAdd, children, classN
             <button
               type="button"
               onClick={onAdd}
-              className="mt-4 inline-flex h-12 cursor-pointer items-center gap-2 rounded-2xl bg-brand-700 px-5 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
+              className="mt-4 inline-flex h-12 cursor-pointer items-center gap-2 rounded-2xl bg-brand-solid px-5 text-base font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]"
             >
               <PlusIcon aria-hidden="true" className="h-5 w-5" />
               Agregar producto

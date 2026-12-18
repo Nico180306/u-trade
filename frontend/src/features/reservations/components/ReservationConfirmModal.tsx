@@ -117,7 +117,7 @@ export function ReservationConfirmModal({
           'flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-2 text-center text-[15px] leading-tight font-semibold sm:text-base',
           'transition-[background-color,color,transform] duration-200 active:scale-[0.98]',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
-          primaryLooksEnabled ? 'bg-brand-700 text-white hover:bg-brand-900' : 'bg-line text-ink-700',
+          primaryLooksEnabled ? 'bg-brand-solid text-white hover:bg-brand-solid-hover' : 'bg-line text-ink-700',
           isSubmitting ? 'cursor-wait active:scale-100' : '',
         ].join(' ')}
       >
@@ -150,7 +150,7 @@ export function ReservationConfirmModal({
     >
       {succeeded ? (
         <div role="status" className="flex flex-col items-center py-8 text-center">
-          <span className="success-pop flex h-16 w-16 items-center justify-center rounded-full bg-brand-700 text-white">
+          <span className="success-pop flex h-16 w-16 items-center justify-center rounded-full bg-brand-solid text-white">
             <CheckIcon className="check-pop h-8 w-8" strokeWidth={3} />
           </span>
           <p className="mt-4 font-display text-xl font-bold text-ink-900">¡Reserva confirmada!</p>

@@ -30,7 +30,7 @@ export function HomePage() {
             <>
               <Link
                 to="/profile"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-700 px-5 text-base font-semibold text-white transition-colors hover:bg-brand-900 sm:w-auto"
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-solid px-5 text-base font-semibold text-white transition-colors hover:bg-brand-solid-hover sm:w-auto"
               >
                 Ir a mi perfil
               </Link>

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* Tipografías auto-hospedadas para cumplir CSP estricta ('self') y funcionar offline en PWA. */
 /* Atkinson Hyperlegible 400 (latin-ext / latin) */
@@ -85,6 +86,12 @@
   --color-brand-900: #12392f;
   /* "Negro premium" de la marca: base del degradado del hero del Inicio (brand-950 → brand-800). */
   --color-brand-950: #0f3d2e;
+  /* Fondos sólidos para CTAs y controles con texto blanco: en oscuro mantiene contraste ≥ 5.3:1. */
+  --color-brand-solid: #0b5b45;
+  --color-brand-solid-hover: #12392f;
+  --color-danger-solid: #b42318;
+  /* Superficie oscura fija para overlays, backdrops y lectores de cámara en ambos modos. */
+  --color-scrim: #202b2a;
   /* Menta = "en vivo / disponible". Solo decorativo: nunca texto sobre blanco ni fondos grandes. */
   --color-brand-mint: #47d599;
   /* Naranja del logo = destacado / celebración. Solo decorativo (estrellas, confeti), nunca texto. */
@@ -238,6 +245,10 @@
   background-size: 50% 100%;
   background-repeat: no-repeat;
   animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+.dark .skeleton-shimmer {
+  background-image: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.1) 50%, transparent 100%);
 }
 
 /* El estudiante camina en su sitio; el suelo se desplaza al ritmo de un paso completo (2 × 360 ms). */
@@ -602,6 +613,60 @@
 /* Alto de la barra superior (56 px + zona segura): lo usan los bloques fijos bajo el header. */
 :root {
   --header-h: calc(3.5rem + env(safe-area-inset-top));
+  color-scheme: light dark;
+}
+
+/* Paleta oscura U-Trade: carbón verdoso cálido (sin #000 puro) con contraste WCAG AA (≥ 4.5:1 texto, ≥ 3:1 bordes). */
+:root.dark {
+  color-scheme: dark;
+
+  --color-canvas: #0e1412;
+  --color-surface: #16201d;
+  --color-line: #273731;
+  --color-line-strong: #627a72;
+
+  --color-ink-900: #eef4f1;
+  --color-ink-700: #bfd0c9;
+  --color-ink-500: #8ea69e;
+
+  --color-brand-50: #132c24;
+  --color-brand-100: #1c4034;
+  --color-brand-500: #34c78d;
+  --color-brand-700: #4dd89f;
+  --color-brand-800: #5ce0a8;
+  --color-brand-900: #d5f4e6;
+  --color-brand-950: #0b2b21;
+  --color-brand-solid: #147a5b;
+  --color-brand-solid-hover: #11664c;
+  --color-danger-solid: #c83228;
+  --color-scrim: #060b09;
+  --color-brand-mint: #5ce0a8;
+  --color-brand-spark: #ffa35c;
+
+  --color-empty-mint: #122a22;
+  --color-empty-peach: #2a1e16;
+  --color-empty-green: #142b23;
+
+  --color-accent-100: #332610;
+  --color-accent-500: #f0b138;
+  --color-accent-800: #f8ca6b;
+  --color-star: #f3b53f;
+
+  --color-stock-available: #4dd89f;
+  --color-stock-low: #f8ca6b;
+  --color-stock-empty: #94aba3;
+
+  --color-phase-upcoming: #7cb3ff;
+  --color-phase-active: #4dd89f;
+
+  --color-feedback-error: #ff8a82;
+  --color-feedback-error-bg: #33181a;
+  --color-feedback-success: #4dd89f;
+  --color-feedback-success-bg: #132c24;
+
+  --shadow-soft: 0 4px 24px rgba(0, 0, 0, 0.36);
+  --shadow-bar: 0 -8px 24px rgba(0, 0, 0, 0.48);
+  --shadow-lift: 0 14px 32px -10px rgba(0, 0, 0, 0.65);
 }
 
 
@@ -654,6 +719,13 @@
 }
 
 @layer base {
+  html,
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink-900);
+    accent-color: var(--color-brand-solid);
+  }
+
   :where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--color-brand-700);
     outline-offset: 2px;

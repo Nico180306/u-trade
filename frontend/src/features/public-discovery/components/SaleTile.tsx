@@ -100,7 +100,7 @@ export function SaleTile({
             <span
               className={[
                 'absolute bottom-2 left-2 rounded-full px-2 py-0.5 text-[11px] font-semibold',
-                isSoldOut ? 'bg-white/90 text-ink-700' : 'bg-accent-100 text-accent-800',
+                isSoldOut ? 'bg-surface/90 text-ink-700' : 'bg-accent-100 text-accent-800',
               ].join(' ')}
             >
               {isSoldOut ? 'Agotado' : `Quedan ${stock}`}
@@ -149,7 +149,7 @@ export function SaleTile({
             )}
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-950 text-white transition duration-150 group-hover:bg-brand-800"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-950 text-white transition duration-150 group-hover:bg-brand-800 dark:bg-brand-solid dark:group-hover:bg-brand-solid-hover"
             >
               <ArrowRightIcon className="h-4 w-4" />
             </span>

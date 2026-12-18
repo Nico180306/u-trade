@@ -18,7 +18,7 @@ export function StatusDot() {
     >
       <span
         aria-hidden="true"
-        className={`h-2.5 w-2.5 rounded-full ring-2 ring-white ${isOnline ? 'bg-brand-mint' : 'bg-accent-500'}`}
+        className={`h-2.5 w-2.5 rounded-full ring-2 ring-surface ${isOnline ? 'bg-brand-mint' : 'bg-accent-500'}`}
       />
     </Link>
   )

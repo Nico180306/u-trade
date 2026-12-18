@@ -120,14 +120,14 @@ export function NoShowDisputeCard({ strikeId }: NoShowDisputeCardProps) {
 
   return (
     <>
-      <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+      <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-700/60 dark:bg-amber-950/55">
         <div>
-          <h2 className="text-base font-bold text-amber-950">¿Crees que hubo un error?</h2>
-          <p className="mt-1 break-words text-sm leading-relaxed text-amber-900">
+          <h2 className="text-base font-bold text-amber-950 dark:text-amber-50">¿Crees que hubo un error?</h2>
+          <p className="mt-1 break-words text-sm leading-relaxed text-amber-900 dark:text-amber-100">
             Puedes disputar este No-Show hasta el{' '}
             <strong>{formatEcuadorDateTime(strike.dispute_deadline_at)} (hora Ecuador)</strong>.
           </p>
-          <p className="mt-1 text-sm font-semibold text-amber-950">
+          <p className="mt-1 text-sm font-semibold text-amber-950 dark:text-amber-50">
             <Countdown
               targetIso={strike.dispute_deadline_at}
               serverTimeIso={penalties.server_time}

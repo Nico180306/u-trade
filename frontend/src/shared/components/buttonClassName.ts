@@ -3,13 +3,13 @@ export type ButtonSize = 'md' | 'lg'
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-brand-700 text-white hover:bg-brand-900 active:bg-brand-900 disabled:bg-line disabled:text-ink-500',
+    'bg-brand-solid text-white hover:bg-brand-solid-hover active:bg-brand-solid-hover disabled:bg-line disabled:text-ink-500',
   secondary:
     'border border-line-strong bg-surface text-ink-900 hover:bg-canvas active:bg-brand-50 disabled:bg-canvas disabled:text-ink-500',
   ghost:
     'bg-transparent text-ink-700 hover:bg-canvas active:bg-brand-50 disabled:text-ink-500',
   danger:
-    'bg-feedback-error text-white hover:brightness-90 active:brightness-75 disabled:opacity-50',
+    'bg-danger-solid text-white hover:brightness-90 active:brightness-75 disabled:opacity-50',
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

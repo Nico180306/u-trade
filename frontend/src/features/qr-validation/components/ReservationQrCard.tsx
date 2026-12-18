@@ -51,7 +51,7 @@ export function ReservationQrCard({
         role="status"
         aria-live="polite"
         aria-busy="true"
-        className="mt-4 rounded-2xl border border-line bg-white p-4 shadow-xs"
+        className="mt-4 rounded-2xl border border-line bg-surface p-4 shadow-xs"
       >
         <span className="sr-only">Cargando código QR de retiro…</span>
         <div className="mx-auto flex max-w-xs flex-col items-center space-y-3">
@@ -66,7 +66,7 @@ export function ReservationQrCard({
 
   if (qrQuery.isError || !qrSvgModel) {
     return (
-      <div className="mt-4 space-y-3 rounded-2xl border border-line bg-white p-4 shadow-xs">
+      <div className="mt-4 space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-xs">
         <Alert variant="error" title="No pudimos cargar tu código QR">
           <p>{getErrorMessage(qrQuery.error)}</p>
           <div className="mt-3">
@@ -91,7 +91,7 @@ export function ReservationQrCard({
   }
 
   return (
-    <div className="mt-4 rounded-2xl border border-line bg-white p-4 text-center shadow-xs">
+    <div className="mt-4 rounded-2xl border border-line bg-surface p-4 text-center shadow-xs">
       <p className="text-xs font-bold uppercase tracking-wider text-ink-700">
         Código QR de entrega
       </p>
@@ -99,8 +99,11 @@ export function ReservationQrCard({
         Sube el brillo de tu pantalla para facilitar el escaneo.
       </p>
 
-      {/* Contenedor blanco puro con alto contraste y quiet-zone estándar */}
-      <div className="mx-auto mt-3 flex w-full max-w-[240px] items-center justify-center rounded-2xl border border-line bg-white p-3">
+      {/* Contenedor blanco fijo con alto contraste y quiet-zone generosa también en modo oscuro */}
+      <div
+        data-qr-container="true"
+        className="mx-auto mt-3 flex w-full max-w-[248px] items-center justify-center rounded-2xl border border-line bg-white p-4 shadow-xs dark:border-white/20"
+      >
         <svg
           role="img"
           aria-label={`Código QR de retiro ${displayPublicCode}`}

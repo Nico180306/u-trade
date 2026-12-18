@@ -218,7 +218,7 @@ export function TodaySalesPage() {
         className={[
           'sticky top-[var(--header-h)] z-30 -mx-4 px-4 pt-2 pb-2 backdrop-blur-md',
           'transition-[transform,background-color,box-shadow] duration-200 ease-out',
-          scrolledDown ? 'bg-canvas/90 shadow-[0_8px_16px_-12px_rgba(15,61,46,0.25)]' : 'bg-canvas/70',
+          scrolledDown ? 'bg-canvas/90 shadow-[0_8px_16px_-12px_rgba(15,61,46,0.25)] dark:shadow-[0_8px_16px_-12px_rgba(0,0,0,0.6)]' : 'bg-canvas/70',
           hideSearch ? '-translate-y-14' : 'translate-y-0',
         ].join(' ')}
       >

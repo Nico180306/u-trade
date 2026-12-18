@@ -165,7 +165,7 @@ export function SellerSalesPage() {
           <button
             type="button"
             onClick={() => setScannerSaleId(primaryScannableSale.id)}
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-brand-700 px-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-brand-solid px-4 text-sm font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]"
           >
             <QrCodeIcon aria-hidden="true" className="h-4 w-4" />
             Escanear QR
@@ -210,7 +210,7 @@ export function SellerSalesPage() {
                 <>
                   <Link
                     to="/seller/sales/new"
-                    className="inline-flex h-12 items-center justify-center rounded-2xl bg-brand-700 px-5 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
+                    className="inline-flex h-12 items-center justify-center rounded-2xl bg-brand-solid px-5 text-base font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]"
                   >
                     Crear venta
                   </Link>

@@ -24,6 +24,7 @@ import { useMyReservations } from '../../reservations/api'
 import { BuyerEmailVerificationModal } from '../../seller-onboarding/components/BuyerEmailVerificationModal'
 import { useDeviceHasSignedIn } from '../authDeviceHint'
 import type { UserMe } from '../api'
+import { AppearanceSelector } from '../components/profile/AppearanceSelector'
 import { DeleteAccountSheet } from '../components/profile/DeleteAccountSheet'
 import { PasswordForm } from '../components/profile/PasswordForm'
 import { PersonalDataForm } from '../components/profile/PersonalDataForm'
@@ -51,7 +52,7 @@ const PERSONAL_FORM_ID = 'profile-personal-form'
 const PASSWORD_FORM_ID = 'profile-password-form'
 
 const SHEET_PRIMARY =
-  'flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-700 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100'
+  'flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-solid text-base font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-500 disabled:active:scale-100'
 
 interface AuthenticatedProfileProps {
   user: UserMe
@@ -288,7 +289,11 @@ function AuthenticatedProfile({ user }: AuthenticatedProfileProps) {
         </SettingsList>
       </div>
 
-      <div className="card-enter space-y-2 pt-2" style={stagger(4)}>
+      <div className="card-enter" style={stagger(4)}>
+        <AppearanceSelector />
+      </div>
+
+      <div className="card-enter space-y-2 pt-2" style={stagger(5)}>
         {logoutMutation.isError && <Alert variant="error">{getErrorMessage(logoutMutation.error)}</Alert>}
         <button
           type="button"
@@ -507,6 +512,8 @@ export function ProfilePage() {
             )}
           </div>
         </section>
+
+        <AppearanceSelector />
 
         <SettingsList label="Soporte">
           <SettingsRow

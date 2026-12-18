@@ -34,7 +34,7 @@ export function TimeChip({ timing, size = 'regular', override, className = '' }:
       className={[
         'inline-flex min-w-0 items-center gap-1 rounded-full font-semibold whitespace-nowrap shadow-xs backdrop-blur-md',
         size === 'compact' ? 'h-6 px-2 text-[11px]' : 'h-7 px-2.5 text-xs',
-        isSoon ? 'bg-accent-100/95 text-accent-800' : 'bg-white/90 text-ink-900',
+        isSoon ? 'bg-accent-100/95 text-accent-800' : 'bg-surface/90 text-ink-900 dark:ring-1 dark:ring-line/60',
         className,
       ].join(' ')}
     >

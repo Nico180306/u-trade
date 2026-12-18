@@ -320,7 +320,7 @@ export function ReservationDetailPage() {
       <a
         href={formatTelHref(visibleContactPhone)}
         aria-label={`Llamar a ${reservation.seller.venture_name}`}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand-700 text-white transition duration-150 hover:bg-brand-900 active:scale-95"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand-solid text-white transition duration-150 hover:bg-brand-solid-hover active:scale-95"
       >
         <PhoneIcon className="h-5 w-5" />
       </a>
@@ -430,7 +430,7 @@ export function ReservationDetailPage() {
 
       {reservation.status === 'DELIVERED' && (
         <section className="success-pop rounded-3xl bg-surface p-5 text-center shadow-soft">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-500 text-white">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-solid text-white">
             <CheckIcon className="h-7 w-7" />
           </span>
           <h2 className="mt-3 font-display text-xl font-semibold text-ink-900">Pedido entregado</h2>
@@ -468,7 +468,7 @@ export function ReservationDetailPage() {
 
           <Link
             to="/"
-            className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-brand-700 px-5 text-base font-semibold text-white transition duration-150 hover:bg-brand-900 active:scale-[0.98]"
+            className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-brand-solid px-5 text-base font-semibold text-white transition duration-150 hover:bg-brand-solid-hover active:scale-[0.98]"
           >
             Volver al inicio
           </Link>
