@@ -5,6 +5,7 @@
 import { toast } from 'sonner'
 
 const SUCCESS_MS = 2600
+const INFO_MS = 6000
 const ERROR_MS = 6000
 const UNDO_MS = 6000
 
@@ -12,6 +13,18 @@ export const notify = {
   /** Confirmación breve (ej. "Cambios guardados"). */
   success(message: string) {
     return toast.success(message, { duration: SUCCESS_MS })
+  },
+
+  /** Aviso informativo con acción rápida opcional (ej. nueva reserva para vendedor). */
+  info(message: string, options: { actionLabel?: string; onAction?: () => void } = {}) {
+    const { actionLabel, onAction } = options
+    return toast(message, {
+      duration: INFO_MS,
+      action:
+        actionLabel && onAction
+          ? { label: actionLabel, onClick: () => onAction() }
+          : undefined,
+    })
   },
 
   /** Error; con `retry` muestra el botón "Reintentar". */

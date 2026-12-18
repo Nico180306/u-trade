@@ -33,7 +33,12 @@ export function SaleActionsMenu({
     },
   ]
   if (isPublished) {
-    items.push({ key: 'preview', label: 'Ver como cliente', icon: EyeIcon, to: `/sales/${saleId}` })
+    items.push({
+      key: 'preview',
+      label: 'Ver como comprador',
+      icon: EyeIcon,
+      to: `/sales/${saleId}?preview=buyer`,
+    })
   }
   if (onCancel) {
     items.push({ key: 'cancel', label: 'Cancelar venta', icon: XCircleIcon, tone: 'danger', disabled, onSelect: onCancel })

@@ -9,6 +9,7 @@ import { useHealth } from '../../auth/hooks'
 import { PickupQrScannerModal } from '../../qr-validation'
 import { useMySellerProfile } from '../../seller-onboarding/api'
 import { useDuplicateSellerSale, useSellerSales, type Sale } from '../api'
+import { useSellerPendingReservations } from '../useSellerPendingReservations'
 import { ActiveSaleCard } from '../components/dashboard/ActiveSaleCard'
 import { ClosedSaleRow } from '../components/dashboard/ClosedSaleRow'
 import { NewSaleFab } from '../components/dashboard/NewSaleFab'
@@ -54,6 +55,7 @@ export function SellerSalesPage() {
 
   const sellerProfileQuery = useMySellerProfile()
   const salesQuery = useSellerSales()
+  const sellerPending = useSellerPendingReservations(true)
   const healthQuery = useHealth()
   const duplicateMutation = useDuplicateSellerSale()
 
@@ -143,6 +145,17 @@ export function SellerSalesPage() {
             <p className="mt-0.5 truncate text-sm font-semibold text-ink-900">
               {primaryScannableSale.title}
             </p>
+            {(sellerPending.pendingCountBySaleId[primaryScannableSale.id] ?? 0) > 0 && (
+              <Link
+                to={`/seller/sales/${primaryScannableSale.id}?tab=reservations`}
+                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 underline underline-offset-4"
+              >
+                {sellerPending.pendingCountBySaleId[primaryScannableSale.id]}{' '}
+                {sellerPending.pendingCountBySaleId[primaryScannableSale.id] === 1
+                  ? 'reserva pendiente de entrega'
+                  : 'reservas pendientes de entrega'}
+              </Link>
+            )}
           </div>
           <button
             type="button"
@@ -217,6 +230,7 @@ export function SellerSalesPage() {
                           <ActiveSaleCard
                             sale={sale}
                             serverTime={serverTimeIso}
+                            pendingReservationsCount={sellerPending.pendingCountBySaleId[sale.id] ?? 0}
                             onDuplicate={() => handleDuplicate(sale.id)}
                             duplicating={isDuplicating}
                             duplicateDisabled={duplicateMutation.isPending}

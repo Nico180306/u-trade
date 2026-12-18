@@ -20,6 +20,7 @@ import { useMyPenalties } from '../../penalties/api'
 import { StrikesPanel } from '../../penalties/components/StrikesPanel'
 import { useMyReservations } from '../../reservations/api'
 import { BuyerEmailVerificationModal } from '../../seller-onboarding/components/BuyerEmailVerificationModal'
+import { useDeviceHasSignedIn } from '../authDeviceHint'
 import type { UserMe } from '../api'
 import { DeleteAccountSheet } from '../components/profile/DeleteAccountSheet'
 import { PasswordForm } from '../components/profile/PasswordForm'
@@ -441,6 +442,7 @@ function ProfileSkeleton() {
 export function ProfilePage() {
   usePageTitle('Mi perfil')
   const { openAuthModal } = useAuthModal()
+  const hasSignedIn = useDeviceHasSignedIn()
   const { data: user, isPending, isError, error } = useCurrentUser()
 
   if (isPending) {
@@ -464,15 +466,31 @@ export function ProfilePage() {
             Inicia sesión o crea tu cuenta para reservar en las ventas del campus, guardar tus códigos QR y gestionar tu emprendimiento.
           </p>
           <div className="mt-5 flex flex-col gap-2.5">
-            <Button size="lg" fullWidth className="h-[52px] rounded-2xl" onClick={() => openAuthModal('login')}>
-              Iniciar sesión
-            </Button>
-            <Link
-              to="/register"
-              className="inline-flex h-[52px] w-full items-center justify-center rounded-2xl border border-brand-700/25 bg-brand-50/70 px-4 text-base font-semibold text-brand-700 transition duration-150 hover:bg-brand-50 active:scale-[0.98]"
-            >
-              Crear cuenta
-            </Link>
+            {hasSignedIn ? (
+              <>
+                <Button size="lg" fullWidth className="h-[52px] rounded-2xl" onClick={() => openAuthModal('login')}>
+                  Iniciar sesión
+                </Button>
+                <Link
+                  to="/register"
+                  className="inline-flex h-[52px] w-full items-center justify-center rounded-2xl border border-brand-700/25 bg-brand-50/70 px-4 text-base font-semibold text-brand-700 transition duration-150 hover:bg-brand-50 active:scale-[0.98]"
+                >
+                  Crear cuenta
+                </Link>
+              </>
+            ) : (
+              <>
+                <Button size="lg" fullWidth className="h-[52px] rounded-2xl" onClick={() => openAuthModal('register')}>
+                  Crear cuenta
+                </Button>
+                <Link
+                  to="/login"
+                  className="inline-flex h-[52px] w-full items-center justify-center rounded-2xl border border-brand-700/25 bg-brand-50/70 px-4 text-base font-semibold text-brand-700 transition duration-150 hover:bg-brand-50 active:scale-[0.98]"
+                >
+                  Iniciar sesión
+                </Link>
+              </>
+            )}
           </div>
         </section>
 

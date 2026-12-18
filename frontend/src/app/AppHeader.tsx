@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import type { AuthModalTab } from '../features/auth/components/AuthModal'
+import { useDeviceHasSignedIn } from '../features/auth/authDeviceHint'
 import { useProfilePhoto } from '../features/auth/components/avatar/profilePhotoStore'
-import { Button, Skeleton } from '../shared/components'
+import { Skeleton } from '../shared/components'
 import { Avatar } from '../shared/components/Avatar'
+import { buttonClassName } from '../shared/components/buttonClassName'
 import { HeaderAction } from './HeaderAction'
 import { StatusDot } from './StatusDot'
 
@@ -20,7 +21,7 @@ export interface AppHeaderProps {
     | null
     | undefined
   isPending: boolean
-  onRequireAuth: (tab?: AuthModalTab) => void
+  sellerPendingCount?: number
 }
 
 /** La sombra aparece solo cuando hay scroll; arriba del todo la barra se funde con el fondo. */
@@ -43,11 +44,14 @@ const AUTH_PATHS = new Set(['/login', '/register', '/forgot-password', '/reset-p
 const DESKTOP_LINK =
   'inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl px-2.5 text-sm font-semibold transition-colors'
 
-export function AppHeader({ user, isPending, onRequireAuth }: AppHeaderProps) {
+export function AppHeader({ user, isPending, sellerPendingCount = 0 }: AppHeaderProps) {
   const scrolled = useScrolledPastTop()
   const { pathname } = useLocation()
-  // /profile sin sesión (user === null) ya muestra su tarjeta con "Iniciar sesión"; con error se deja.
-  const hideLoginButton = AUTH_PATHS.has(pathname) || (pathname === '/profile' && user === null)
+  const hasSignedIn = useDeviceHasSignedIn()
+  // /profile sin sesión (user === null) ya muestra su tarjeta con acceso; con error se deja.
+  const hideAuthButton = AUTH_PATHS.has(pathname) || (pathname === '/profile' && user === null)
+  const primaryAuthTo = hasSignedIn ? '/login' : '/register'
+  const primaryAuthLabel = hasSignedIn ? 'Iniciar sesión' : 'Crear cuenta'
   // Indicador técnico visible solo en desarrollo o para staff; /status sigue accesible por URL directa.
   const showStatusDot = import.meta.env.DEV || Boolean(user?.is_staff)
   const displayName = user?.full_name?.trim() || user?.email?.split('@')[0] || 'Mi perfil'
@@ -110,11 +114,24 @@ export function AppHeader({ user, isPending, onRequireAuth }: AppHeaderProps) {
                 {user.is_seller && (
                   <NavLink
                     to="/seller/sales"
+                    aria-label={
+                      sellerPendingCount > 0
+                        ? `Mis ventas, ${sellerPendingCount} ${sellerPendingCount === 1 ? 'reserva pendiente de entrega' : 'reservas pendientes de entrega'}`
+                        : undefined
+                    }
                     className={({ isActive }) =>
-                      [DESKTOP_LINK, isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-canvas hover:text-ink-900'].join(' ')
+                      [DESKTOP_LINK, 'gap-1.5', isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-700 hover:bg-canvas hover:text-ink-900'].join(' ')
                     }
                   >
-                    Mis ventas
+                    <span>Mis ventas</span>
+                    {sellerPendingCount > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-700 px-1.5 text-[11px] leading-none font-bold text-white tabular-nums"
+                      >
+                        {sellerPendingCount > 9 ? '9+' : sellerPendingCount}
+                      </span>
+                    )}
                   </NavLink>
                 )}
                 <NavLink
@@ -139,10 +156,13 @@ export function AppHeader({ user, isPending, onRequireAuth }: AppHeaderProps) {
                 </NavLink>
               </div>
             </>
-          ) : hideLoginButton ? null : (
-            <Button size="md" className="rounded-2xl" onClick={() => onRequireAuth('login')}>
-              Iniciar sesión
-            </Button>
+          ) : hideAuthButton ? null : (
+            <Link
+              to={primaryAuthTo}
+              className={buttonClassName({ size: 'md', className: 'shrink-0 whitespace-nowrap rounded-2xl' })}
+            >
+              {primaryAuthLabel}
+            </Link>
           )}
         </nav>
       </div>
